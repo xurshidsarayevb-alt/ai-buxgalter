@@ -1,0 +1,30 @@
+name: Backend verification
+
+on:
+  push:
+    paths: ['backend/**', 'infra/compose.test.yaml', 'scripts/verify.py', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', 'infra/compose.test.yaml', 'scripts/verify.py', '.github/workflows/backend.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: PostgreSQL, Redis, migrations, RLS, concurrency and live HTTP
+        run: python3 scripts/verify.py
+      - name: Save verification evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-verification
+          path: artifacts/verification/
+          if-no-files-found: error
+          retention-days: 14

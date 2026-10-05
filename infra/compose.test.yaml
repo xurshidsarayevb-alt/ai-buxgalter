@@ -1,0 +1,38 @@
+name: ai-buxgalter-tests
+services:
+  postgres-test:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: ai_buxgalter_test
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test-only-password
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U test -d ai_buxgalter_test]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  redis-test:
+    image: redis:7-bookworm
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  tests:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile.test
+    command: [uv, run, --frozen, python, -m, scripts.verify_backend, --output-dir, /artifacts]
+    volumes:
+      - type: bind
+        source: ${VERIFY_OUTPUT_DIR:-../artifacts/verification}
+        target: /artifacts
+    environment:
+      TEST_DATABASE_URL: postgresql+psycopg://test:test-only-password@postgres-test:5432/ai_buxgalter_test
+      TEST_OWNER_DATABASE_URL: postgresql+psycopg://ai_buxgalter_owner:owner-test-only-password@postgres-test:5432/ai_buxgalter_test
+      TEST_APP_DATABASE_URL: postgresql+psycopg://ai_buxgalter_app:app-test-only-password@postgres-test:5432/ai_buxgalter_test
+      TEST_REDIS_URL: redis://redis-test:6379/15
+    depends_on:
+      postgres-test: {condition: service_healthy}
+      redis-test: {condition: service_healthy}

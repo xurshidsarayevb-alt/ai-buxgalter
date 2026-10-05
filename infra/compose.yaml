@@ -1,0 +1,81 @@
+name: ai-buxgalter
+
+x-backend: &backend
+  build:
+    context: ../backend
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Generate .env first}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  redis:
+    image: redis:7-bookworm
+    command: [redis-server, --save, '', --appendonly, 'no']
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  bootstrap:
+    <<: *backend
+    command: [python, scripts/bootstrap_db.py]
+    environment:
+      ADMIN_DATABASE_URL: ${ADMIN_DATABASE_URL:?Set admin URL}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?Set owner password}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Set app password}
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: 'no'
+  migrate:
+    <<: *backend
+    command: [alembic, upgrade, head]
+    environment:
+      APP_ENV: development
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:?Set owner URL}
+      REDIS_URL: ${REDIS_URL:?Set Redis URL}
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?Generate JWT key}
+    depends_on:
+      bootstrap: {condition: service_completed_successfully}
+    restart: 'no'
+  backend:
+    <<: *backend
+    # Only runtime credentials: no admin or migration password is passed here.
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: ${DATABASE_URL:?Set restricted app URL}
+      REDIS_URL: ${REDIS_URL:?Set Redis URL}
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?Generate JWT key}
+      CORS_ORIGINS: ${CORS_ORIGINS:-[]}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-["localhost","127.0.0.1"]}
+      DOCS_ENABLED: ${DOCS_ENABLED:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports: ['127.0.0.1:8000:8000']
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      start_period: 10s
+      retries: 3
+    restart: unless-stopped
+volumes:
+  postgres_data:

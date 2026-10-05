@@ -1,0 +1,66 @@
+{
+  "version": "0.4.1",
+  "date": "2026-10-04",
+  "status": "integration_verification_pending",
+  "pytest": {
+    "passed": 109,
+    "skipped": 56,
+    "warning_count": 1,
+    "total": 165,
+    "new_gate_regression_tests": 25
+  },
+  "coverage": {
+    "overall_percent": 57,
+    "sales_domain_percent": 100
+  },
+  "static_checks": {
+    "ruff_lint": "passed",
+    "ruff_format": "passed",
+    "uv_lock_check": "passed",
+    "alembic_offline_sql": "passed"
+  },
+  "openapi": {
+    "paths": 45,
+    "operations": 60
+  },
+  "preflight_checks": {
+    "required_pytest_without_services": {
+      "status": "expected_failure",
+      "exit_code": 4
+    },
+    "backend_runner_without_services": {
+      "status": "blocked",
+      "exit_code": 2
+    },
+    "docker_launcher_without_docker": {
+      "status": "blocked",
+      "exit_code": 2
+    }
+  },
+  "delivered": [
+    "test target validation",
+    "required integration pytest gate",
+    "Docker verification launcher",
+    "backend verification runner",
+    "live HTTP smoke script",
+    "GitHub Actions workflow"
+  ],
+  "not_run": [
+    "PostgreSQL migration round-trip",
+    "RLS and grants against PostgreSQL",
+    "Concurrent sales and account transfers",
+    "Live Uvicorn/DB readiness and financial HTTP smoke",
+    "Docker verification success path",
+    "GitHub Actions execution"
+  ],
+  "blocker": "Runtime supports only root UID/GID; PostgreSQL requires non-root; user namespace unavailable; Docker absent.",
+  "next_command": "python scripts/verify.py",
+  "full_gate_acceptance": {
+    "pytest_passed_expected": 165,
+    "skipped": 0,
+    "xfail": 0,
+    "live_http_status": "passed",
+    "launcher_status": "passed",
+    "backend_status": "passed"
+  }
+}

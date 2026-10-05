@@ -1,0 +1,33 @@
+....................................                                     [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  <project>/backend/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.14-final-0 _______________
+
+Name                      Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------
+app/__init__.py               0      0      0      0   100%
+app/api/__init__.py           0      0      0      0   100%
+app/api/v1/__init__.py        0      0      0      0   100%
+app/api/v1/health.py         17      0      2      0   100%
+app/api/v1/router.py          4      0      0      0   100%
+app/common/__init__.py        0      0      0      0   100%
+app/common/responses.py      18      0      0      0   100%
+app/core/__init__.py          0      0      0      0   100%
+app/core/config.py           78      1     24      1    98%   88
+app/core/errors.py           29      1      2      1    94%   27
+app/core/logging.py          20      0      4      0   100%
+app/core/middleware.py       65      1     16      1    98%   82
+app/core/resources.py        44      1      2      1    96%   26
+app/db/__init__.py            0      0      0      0   100%
+app/db/base.py                4      4      0      0     0%   1-6
+app/db/session.py            11      2      0      0    82%   19-20
+app/main.py                  27      0      0      0   100%
+app/modules/__init__.py       0      0      0      0   100%
+---------------------------------------------------------------------
+TOTAL                       317     10     50      4    96%
+36 passed, 1 warning in 4.86s

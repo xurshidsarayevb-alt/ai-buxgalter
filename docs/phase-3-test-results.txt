@@ -1,0 +1,61 @@
+........................................................................ [ 75%]
+........................                                                 [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  <project>/backend/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.14-final-0 _______________
+
+Name                                 Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------
+app/__init__.py                          0      0      0      0   100%
+app/api/__init__.py                      0      0      0      0   100%
+app/api/v1/__init__.py                   0      0      0      0   100%
+app/api/v1/health.py                    17      0      2      0   100%
+app/api/v1/router.py                    12      0      0      0   100%
+app/common/__init__.py                   0      0      0      0   100%
+app/common/money.py                     44      2     16      3    92%   20->24, 27, 65
+app/common/responses.py                 18      0      0      0   100%
+app/core/__init__.py                     0      0      0      0   100%
+app/core/config.py                      92      2     26      2    97%   31, 104
+app/core/errors.py                      29      1      2      1    94%   27
+app/core/logging.py                     20      0      4      0   100%
+app/core/middleware.py                  65      1     16      1    98%   82
+app/core/permissions.py                 19      0      2      0   100%
+app/core/rate_limit.py                  19      0      6      0   100%
+app/core/resources.py                   49      1      4      1    96%   26
+app/core/security.py                    36      0      4      0   100%
+app/core/tenant.py                      69      4     20      4    91%   22, 28, 82, 86
+app/db/__init__.py                       0      0      0      0   100%
+app/db/base.py                           4      0      0      0   100%
+app/db/session.py                       11      2      0      0    82%   19-20
+app/main.py                             30      0      0      0   100%
+app/modules/__init__.py                  0      0      0      0   100%
+app/modules/accounting/__init__.py       0      0      0      0   100%
+app/modules/accounting/models.py        14      0      0      0   100%
+app/modules/auth/__init__.py             0      0      0      0   100%
+app/modules/auth/models.py              34      0      0      0   100%
+app/modules/auth/router.py              58      1      4      1    97%   71
+app/modules/auth/schemas.py             51      2      6      0    96%   11-12
+app/modules/auth/service.py             69      2     12      2    95%   91, 129
+app/modules/companies/__init__.py        0      0      0      0   100%
+app/modules/companies/models.py         61      0      0      0   100%
+app/modules/companies/router.py        111      2      6      0    98%   196-197
+app/modules/companies/schemas.py        58      5      6      3    88%   24, 30, 35, 75, 77
+app/modules/companies/service.py        72      7     16      4    88%   88, 98-99, 121, 140-141, 166
+app/modules/inventory/__init__.py        0      0      0      0   100%
+app/modules/inventory/domain.py         31      0      8      0   100%
+app/modules/inventory/models.py         73      0      0      0   100%
+app/modules/inventory/router.py        139     11     28      9    88%   58, 70, 112->126, 224, 228, 273-274, 294, 315-316, 318, 335
+app/modules/inventory/schemas.py        44      0      4      0   100%
+app/modules/inventory/service.py       139      2     58      2    98%   49, 231
+app/modules/products/__init__.py         0      0      0      0   100%
+app/modules/products/models.py          31      0      0      0   100%
+app/modules/products/router.py         107      2     22      2    97%   125, 176
+app/modules/products/schemas.py         39      2      6      2    91%   52, 54
+--------------------------------------------------------------------------------
+TOTAL                                 1665     49    278     37    96%
+96 passed, 1 warning in 44.44s
