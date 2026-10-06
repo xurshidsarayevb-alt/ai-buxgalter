@@ -443,6 +443,8 @@ def test_sales_finance_role_permissions(client, role, sell, cost, transfer):
             headers=h,
             json={"scope_mode": "ASSIGNED", "branch_ids": [branches[0]]},
         )
+    customer = client.post("/api/v1/customers", headers=rh, json={"name": "Role customer"})
+    assert customer.status_code == (201 if sell else 403), customer.text
     response = post(client, "/sales", rh, sale_body(w[0], p[0], a[0]), status=201 if sell else 403)
     if sell:
         assert ("cogs_amount" in response.json()["data"]) == cost

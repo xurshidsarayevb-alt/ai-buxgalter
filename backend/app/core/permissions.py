@@ -13,7 +13,11 @@ class Role(StrEnum):
     VIEWER = "VIEWER"
 
 
-READ = {"company.read", "branches.read", "products.read", "warehouses.read", "inventory.read"}
+# Role grants must be immutable: CASHIER and VIEWER share the base reads, and
+# adding permissions to one role must never mutate the other role's grants.
+READ = frozenset(
+    {"company.read", "branches.read", "products.read", "warehouses.read", "inventory.read"}
+)
 STOCK_WRITES = {
     "inventory.opening",
     "inventory.receipt",
@@ -22,7 +26,7 @@ STOCK_WRITES = {
     "inventory.adjustment",
 }
 CATALOG_WRITES = {"products.write", "warehouses.write"}
-PERMISSIONS = {
+PERMISSIONS: dict[Role, frozenset[str]] = {
     Role.OWNER: READ
     | {
         "company.write",
