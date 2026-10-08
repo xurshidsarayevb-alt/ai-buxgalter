@@ -33,8 +33,13 @@ async def set_context(session: AsyncSession, key: str, value: UUID | None) -> No
 
 
 @asynccontextmanager
-async def user_transaction(request: Request, claims: dict):
+async def user_transaction(request: Request, claims: dict, *, snapshot: bool = False):
     async with transaction_session(request.app.state.resources.sessions) as session:
+        if snapshot:
+            # Must precede the first query: every total in a report sees one committed snapshot.
+            await session.execute(
+                text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            )
         user = await session.get(User, claims["sub"])
         auth_session = await session.get(AuthSession, claims["sid"])
         if (
@@ -62,9 +67,17 @@ class TenantContext:
 
 @asynccontextmanager
 async def tenant_transaction(
-    request: Request, claims: dict, company_id: UUID, permission: str, *, write: bool = False
+    request: Request,
+    claims: dict,
+    company_id: UUID,
+    permission: str,
+    *,
+    write: bool = False,
+    snapshot: bool = False,
 ):
-    async with user_transaction(request, claims) as (session, user, _):
+    if write and snapshot:
+        raise ValueError("A read snapshot cannot be used for mutations")
+    async with user_transaction(request, claims, snapshot=snapshot) as (session, user, _):
         query = select(Membership).where(
             Membership.company_id == company_id,
             Membership.user_id == user.id,

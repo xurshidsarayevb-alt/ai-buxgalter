@@ -1,6 +1,6 @@
 [project]
 name = "ai-buxgalter-backend"
-version = "0.5.0"
+version = "0.6.0"
 description = "AI Buxgalter modular monolith — backend foundation"
 requires-python = ">=3.12,<3.14"
 dependencies = [
@@ -14,6 +14,8 @@ dependencies = [
   "argon2-cffi>=23.1,<26",
   "PyJWT>=2.10,<3",
   "email-validator>=2.2,<3",
+  "openpyxl>=3.1,<4",
+  "reportlab>=4.4,<5",
 ]
 
 [dependency-groups]

@@ -155,6 +155,15 @@ def main(argv=None):
     report["finished_at"] = datetime.now(UTC).isoformat()
     write_json(report_path, report)
     print("Verification: " + report["status"], flush=True)
+    # Evidence stays inspectable through the Actions logs when artifact download is unavailable.
+    print("VERIFICATION_JSON=" + json.dumps(report), flush=True)
+    if (output / "smoke.json").is_file():
+        print("SMOKE_JSON=" + (output / "smoke.json").read_text(), flush=True)
+    if (output / "coverage.xml").is_file():
+        coverage = ET.parse(output / "coverage.xml").getroot().attrib
+        print("COVERAGE_JSON=" + json.dumps(coverage), flush=True)
+    if report["status"] != "passed" and (output / "pytest.log").is_file():
+        print((output / "pytest.log").read_text()[-20000:], flush=True)
     return result
 
 

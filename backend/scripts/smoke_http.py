@@ -273,6 +273,13 @@ def run_smoke():
         require(
             balances() == (["8.00", "20.00"], "8.000000", "80.00"), "Expense/debt ledger mismatch"
         )
+        dashboard = call("GET", "/dashboard", headers=headers)["data"]
+        require(dashboard["sales"]["revenue"] == "35.00", "Report revenue mismatch")
+        require(dashboard["profit_loss"]["operating_result"] == "7.00", "Report profit mismatch")
+        require(dashboard["cashflow"]["closing"] == "28.00", "Report cash mismatch")
+        require(dashboard["debts"]["receivable"] == "4.00", "Report receivable mismatch")
+        require(dashboard["debts"]["payable"] == "5.00", "Report payable mismatch")
+        require(dashboard["inventory"]["inventory_value"] == "80.00", "Report stock mismatch")
     return {
         "status": "passed",
         "version": version,
@@ -290,6 +297,7 @@ def run_smoke():
             "partial debt payment and retry",
             "expense and payable",
             "debt payment reversal",
+            "dashboard accrual/cash/debt/inventory reconciliation",
         ],
     }
 

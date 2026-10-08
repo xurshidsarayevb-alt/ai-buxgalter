@@ -80,3 +80,8 @@ for role in (Role.OWNER, Role.ACCOUNTANT):
     PERMISSIONS[role] |= {"expenses.write", "debts.opening", "debts.pay", "debts.reverse"}
 for role in (Role.OWNER, Role.ACCOUNTANT, Role.CASHIER):
     PERMISSIONS[role] |= {"debts.collect"}
+
+for role in (Role.OWNER, Role.DIRECTOR, Role.ACCOUNTANT, Role.MANAGER, Role.VIEWER):
+    PERMISSIONS[role] |= {"reports.read"}
+for role in (Role.OWNER, Role.DIRECTOR, Role.ACCOUNTANT):
+    PERMISSIONS[role] |= {"reports.profit"}
