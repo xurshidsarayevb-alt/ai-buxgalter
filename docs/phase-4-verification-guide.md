@@ -4,7 +4,7 @@ Versiya: **0.4.1**. Ushbu hujjat tayyor runnerni tushuntiradi; muvaffaqiyatli DB
 
 ## Bitta buyruq
 
-Python 3.10+ va Docker Compose v2 bor kompyuterda ZIPni oching, terminalni `ai-buxgalter` papkasida ochib bajaring:
+Python 3.10+ va Docker Compose v2 bor kompyuterda repozitoriyni oling, terminalni `ai-buxgalter` papkasida ochib bajaring:
 
 ```bash
 python scripts/verify.py
@@ -23,7 +23,7 @@ Har ishga tushirish alohida tasodifiy Compose project nomiga ega. Testlar tugaga
 5. Alohida Uvicorn process haqiqiy TCP orqali sinaladi: readiness/OpenAPI → register/login → mahsulot kirimi → split paymentli savdo va nasiya → sale retry → account transfer/retry → yetishmayotgan stock va o‘zgarmagan balanslar.
 6. Natija yoziladi va test konteynerlari tozalanadi.
 
-Hozirgi kutiladigan mezon: **165 pytest testi o‘tgan, 0 skip/xfail, live HTTP smoke passed**. Kelajakda test soni oshishi mumkin; runner aniq sonni hardcode qilmaydi. U to‘liq test katalogini tanlaydi, integration test borligini, testlarning bajarilganini va HTTP yakunini talab qiladi.
+Hozirgi kutiladigan mezon: **167 pytest testi o‘tgan, 0 skip/xfail, live HTTP smoke passed**. Kelajakda test soni oshishi mumkin; runner aniq sonni hardcode qilmaydi. U to‘liq test katalogini tanlaydi, integration test borligini, testlarning bajarilganini va HTTP yakunini talab qiladi.
 
 ## Natijalar
 
@@ -42,9 +42,9 @@ Haqiqiy HTTP ssenariysi alohida processda ishlaydi va uning qamrovi pytest cover
 
 ## GitHub CI
 
-ZIPdagi `ai-buxgalter` papkasining ichidagilar repository ildizida bo‘lishi kerak. Tayyor `.github/workflows/backend.yml` backend/runner o‘zgarishlariga push yoki pull request bo‘lganda ishlaydi; Actions sahifasidan qo‘lda ham boshlash mumkin. `Backend verification` workflow `python3 scripts/verify.py`ni bajaradi. `backend-verification` artifactida natijalar saqlanadi.
+Loyiha fayllari [GitHub repozitoriy](https://github.com/xurshidsarayevb-alt/ai-buxgalter) ildizida joylashgan. Tayyor `.github/workflows/backend.yml` backend/runner o‘zgarishlariga push yoki pull request bo‘lganda ishlaydi; Actions sahifasidan qo‘lda ham boshlash mumkin. `Backend verification` workflow `python3 scripts/verify.py`ni bajaradi. `backend-verification` artifactida natijalar saqlanadi.
 
-Workflow uchun production DB yoki bank credentiallari kerak emas. Bu topshirishda GitHub repository yaratilmagan, kod push qilinmagan va workflow bajarilmagan. Fayl tayyor holatda paket ichida berilgan.
+Workflow uchun production DB yoki bank credentiallari kerak emas. [06.10.2026dagi workflow](https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/37431944734) muvaffaqiyatli yakunlandi. Tekshirilgan commit: `33e880d6bae9c9ec37972a0f0f8730dde99d5878`. Artifactlar 14 kun saqlanadi; doimiy natija qaydi `phase-4-verification.json` va `test-results.txt`da.
 
 ## Docker ishlatmaydigan dasturchi uchun
 
@@ -76,7 +76,9 @@ Servissiz unit/contract ishlari uchun oddiy `pytest -q` qolgan; barcha TEST sozl
 
 ## Joriy sessiyadagi dalil
 
-109 test o‘tdi, 56 integration test SKIPPED. Yangi 25 test ulanishlarni tekshirish va runnerning yolg‘on muvaffaqiyat qaytarmasligini sinaydi; ular PG/RLS/parallel yozuvlarni tasdiqlamaydi. Ruff, format, lock va offline SQL testlari o‘tdi. Docker yo‘qligida launcher va TEST URLlarisiz backend runner `blocked`, exit code 2 qaytardi. Haqiqiy PostgreSQL, Docker, CI va live HTTP ssenariysi hali ochiq.
+06.10.2026: **167 passed, 0 failed, 0 skipped/xfail**, 1 Starlette TestClient deprecation warning. Barcha 56 integration test haqiqiy PostgreSQL/Redis bilan bajarildi; umumiy line/branch coverage 95%. Lock/lint/format/bootstrap, live HTTP smoke (26 hisoblangan API so‘rovi va readiness/OpenAPI), Docker launcher va cleanup o‘tdi.
+
+Birinchi CI topgan CASHIER → VIEWER ruxsatlar tarqalishi immutable grantlar bilan tuzatildi; savdo va mijoz yaratish uchun ikki regression test qo‘shildi. Oldingi 109 passed / 56 skipped natijasi 04.10.2026dagi servissiz muhitga tegishli tarixiy qayddir.
 
 ## Ishlatilgan rasmiy qo‘llanmalar
 

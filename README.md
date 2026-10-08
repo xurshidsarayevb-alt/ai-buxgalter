@@ -1,28 +1,28 @@
 # AI Buxgalter — PHASE 4
 
-Versiya **0.4.1** · 04.10.2026 · Savdo va kassa backend kodi, majburiy test tekshiruvi.
+Versiya **0.4.1** · 06.10.2026 · Savdo va kassa backend, PostgreSQL/Redis bilan tekshirilgan.
 
 Mahsulot sotish, sotilgan tovar tannarxi (COGS), satr va umumiy chegirma, naqd/bank/karta hisoblariga bo‘lib to‘lash, nasiya qarzining boshlang‘ich yozuvi, mijozlar, hisoblarning boshlang‘ich qoldig‘i va ichki pul o‘tkazmalari qo‘shildi. Paket PHASE 1–3 kodlarini ham o‘z ichiga oladi.
 
-**Tekshiruv holati: 109 ta unit/API kontrakt testi o‘tdi, 56 ta PostgreSQL/Redis integratsion test SKIPPED.** Hozirgi umumiy coverage 57%; sof savdo hisoblash domeni 100%. Integratsion tekshiruv tugallanmagan — bu paketni hali tekshirilgan production relizi deb bo‘lmaydi.
+**Tekshiruv holati: 167 passed, 0 failed, 0 skipped/xfail.** Barcha 56 PostgreSQL/Redis integratsion test bajarildi. Umumiy line/branch coverage **95%**; savdo hisoblash domeni va posting servisi **100%**. Alohida Uvicorn orqali haqiqiy HTTP smoke ham o‘tdi. [GitHub CI natijasi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/37431944734) · tekshirilgan commit `33e880d6bae9c9ec37972a0f0f8730dde99d5878`. Production deployment va yuklama testi hali bajarilmagan.
 
 0.4.1da test ulanishlari xavfsizligi tuzatildi: admin, owner va app bir xil `_test` bazasiga ulanishi hamda Redis DB 15 ajratilgani tekshiriladi. To‘liq tekshiruvda birorta skip/xfail ham muvaffaqiyat hisoblanmaydi. Docker runner, GitHub Actions workflow va haqiqiy Uvicorn orqali savdo/kassa smoke ssenariysi qo‘shildi. API va biznes migratsiyasi o‘zgarmadi.
 
-Yangi ish muhiti faqat root UIDni qo‘llaydi. PostgreSQL root ostida ishlamaydi, oddiy foydalanuvchi yaratish/UIDni almashtirishga muhit ruxsat bermadi; Docker ham mavjud emas. PostgreSQL himoyasi chetlab o‘tilmadi. Oldingi PHASE 3dagi 96 test / 96% natija tarixiy qayd bo‘lib, ushbu o‘zgargan kod uchun dalil emas.
+Birinchi CI tekshiruvi umumiy o‘zgaruvchan ruxsatlar to‘plami sabab CASHIER yozish ruxsatlari VIEWERga ham o‘tishini aniqladi. Bazaviy ruxsatlar `frozenset` bilan o‘zgarmas qilindi; savdo va mijoz yaratish uchun ikki regression test hamda haqiqiy API rol tekshiruvlari qo‘shildi. VIEWER endi bu amallarda 403 oladi, o‘qish huquqi saqlanadi. Lokal PostgreSQL cheklovi GitHub Actionsdagi alohida test konteynerlari orqali hal qilindi.
 
-## Avval integratsion testlarni bajarish
+## To‘liq tekshiruvni qayta bajarish
 
-Python 3.10+ va Docker Compose v2 bor kompyuterda ZIPni ochib, `ai-buxgalter` papkasida:
+Python 3.10+ va Docker Compose v2 bor kompyuterda repozitoriyning `ai-buxgalter` papkasida:
 
 ```bash
 python scripts/verify.py
 ```
 
-Windowsda kerak bo‘lsa `py scripts/verify.py` ishlating. Runner PostgreSQL 17 va Redis 7 bilan har safar alohida test muhitini yaratadi; tugagach faqat o‘sha test konteynerlarini tozalaydi. Testlar bazani downgrade/upgrade qiladi; haqiqiy biznes bazasiga yo‘naltirmang. Muvaffaqiyat mezoni — **165 test, 0 skipped/xfail**, so‘ng haqiqiy HTTP smoke muvaffaqiyati. Ushbu natija hozircha olinmagan.
+Windowsda kerak bo‘lsa `py scripts/verify.py` ishlating. Runner PostgreSQL 17 va Redis 7 bilan har safar alohida test muhitini yaratadi; tugagach faqat o‘sha test konteynerlarini tozalaydi. Testlar bazani downgrade/upgrade qiladi; haqiqiy biznes bazasiga yo‘naltirmang. Muvaffaqiyat mezoni — **167 test, 0 skipped/xfail**, so‘ng haqiqiy HTTP smoke muvaffaqiyati. 06.10.2026dagi CI shu mezondan o‘tdi; backend, launcher va cleanup holati `passed`.
 
 Natijalar `artifacts/verification/`ga yoziladi: `launcher.json`, `verification.json`, `junit.xml`, `coverage.xml`, `smoke.json` va bosqich loglari. `passed` faqat barcha bosqich tugaganda yoziladi; Docker yo‘q bo‘lsa `blocked` va exit code 2 qaytadi. `docs/phase-4-verification-guide.md`da to‘liq tartib bor.
 
-GitHubga loyiha papkasining ichidagilarni repository ildizi qilib joylashtirsangiz, qo‘shilgan workflow shu buyruqni push/PRda bajaradi va natijalarni artifact sifatida saqlaydi. Workflow fayli tayyor; bu sessiyada GitHubga yuborilmadi yoki ishga tushirilmadi.
+Kod [yopiq GitHub repozitoriyda](https://github.com/xurshidsarayevb-alt/ai-buxgalter). `Backend verification` workflow backend/runner o‘zgarishlariga push/PRda ishlaydi. `backend-verification` artifacti 14 kun saqlanadi; joriy natijaning doimiy qaydi `docs/phase-4-verification.json` va `docs/test-results.txt`da.
 
 ## Lokal ilovani ishga tushirish
 
@@ -91,7 +91,7 @@ Listlarda `limit=1..100`, UUID `after` cursori va `meta.next_cursor` bor. Tartib
 - `is_overdue` kompaniyaning Asia/Tashkent sanasi bilan hisoblanadi. Settlement status va muddati o‘tganlik alohida. Hozir yangi qarz OPEN bo‘ladi.
 - Savdo darhol POSTED, server vaqti bilan. Manfiy qoldiq, bekor qilingan mahsulot/ombor/hisob/mijoz va ortiqcha to‘lov rad etiladi. Narxi nol bo‘lgan yoki vakolatli rol to‘liq chegirma bergan tovar ham real COGS bilan yoziladi.
 
-Sale, satrlar, inventory ledger, stock projection, payment/allocation, money ledger, account projection, debt, idempotency va audit bitta SQLAlchemy tranzaksiyasida yaratiladi. Kompaniya qatori locki yozuvlarni ketma-ketlaydi; ombor va hisob qatorlari barqaror UUID tartibida qulflanadi. Bir satr yoki audit xato bo‘lsa hammasi rollback qilinishi uchun yozilgan; bu xususiyatlarning PostgreSQL integratsion tekshiruvi hali ochiq.
+Sale, satrlar, inventory ledger, stock projection, payment/allocation, money ledger, account projection, debt, idempotency va audit bitta SQLAlchemy tranzaksiyasida yaratiladi. Kompaniya qatori locki yozuvlarni ketma-ketlaydi; ombor va hisob qatorlari barqaror UUID tartibida qulflanadi. Bir satr yoki audit xato bo‘lsa hammasi rollback qilinadi; PostgreSQL testlari bu holatlarni, parallel retry va qoldiqni ortiqcha sarflash himoyasini tasdiqladi.
 
 ## Hisoblar va xavfsizlik
 
@@ -117,7 +117,7 @@ Moliyaviy idempotency doirasi: kompaniya + user + amal turi + kalit. Kalit 8–1
 
 ## Migratsiya, testlar va chegaralar
 
-`0004_sales_cash` o‘nta jadval qo‘shadi: parties, financial_accounts, money_transactions, account_transfers, payments, payment_allocations, sales, sale_items, debts, command_keys. Yangi tenant jadvallarda FORCE RLS, composite foreign keylar va summaga CHECKlar yozilgan. DB app roliga moliyaviy hujjatlarni UPDATE/DELETE qilish granti berilmagan; faqat party va account projectionlari yangilanadi. Actual grant/RLS/lock ishlashi DB testidan o‘tishi kerak.
+`0004_sales_cash` o‘nta jadval qo‘shadi: parties, financial_accounts, money_transactions, account_transfers, payments, payment_allocations, sales, sale_items, debts, command_keys. Yangi tenant jadvallarda FORCE RLS, composite foreign keylar va summaga CHECKlar yozilgan. DB app roliga moliyaviy hujjatlarni UPDATE/DELETE qilish granti berilmagan; faqat party va account projectionlari yangilanadi. Grant/RLS/lock ishlashi, migratsiya downgrade/upgrade round-trip va Alembic schema drift haqiqiy PostgreSQLda tekshirildi.
 
 Servislarsiz tekshirish:
 
@@ -129,8 +129,8 @@ uv run --frozen ruff format --check app tests migrations scripts
 uv run --frozen pytest -q --cov=app --cov-report=term-missing
 ```
 
-Oxirgi buyruqda barcha test servis sozlamalari yo‘q bo‘lsa integration testlar SKIPPED bo‘ladi. Qisman yoki noto‘g‘ri sozlama esa darhol xato. To‘liq test uchun README boshidagi `python scripts/verify.py`ni ishlating. Barcha 165 test va live HTTP smoke o‘tmaguncha PHASE 4 tekshiruvini yopmang.
+Oxirgi buyruqda barcha test servis sozlamalari yo‘q bo‘lsa integration testlar SKIPPED bo‘ladi. Qisman yoki noto‘g‘ri sozlama esa darhol xato. To‘liq test uchun README boshidagi `python scripts/verify.py`ni ishlating. Barcha testlar, live HTTP smoke va cleanup birga o‘tishi shart; 06.10.2026dagi CI natijasi 167 passed bo‘ldi.
 
 Qaytarish/reversal, keyingi debt payment, xarajat, kreditor, to‘liq buxgalteriya, soliq, fiskal chek, bank integratsiyasi, UI va AI bu bosqichga kirmaydi. Qaytarishning pul/qarz siyosati kelishilmagani sababli returns posting yoqilmadi. Auth verifikatsiya, recovery va MFA ham hali yo‘q.
 
-Kod va tekshiruv qaydi: `docs/phase-4-handoff.md`. Natijalar: `docs/test-results.txt`. Fayllar: `docs/files.md`. PHASE 4ning ochiq integratsion tekshiruvidan keyingi reja — **PHASE 5: Expenses + Debts**.
+Kod va tekshiruv qaydi: `docs/phase-4-handoff.md`. Natijalar: `docs/test-results.txt`. Fayllar: `docs/files.md`. PHASE 4 tekshiruvi yakunlandi. Keyingi bosqich — **PHASE 5: Expenses + Debts**.

@@ -1,66 +1,131 @@
 {
   "version": "0.4.1",
-  "date": "2026-10-04",
-  "status": "integration_verification_pending",
+  "date": "2026-10-06",
+  "status": "passed",
+  "repository": "https://github.com/xurshidsarayevb-alt/ai-buxgalter",
+  "verified_commit": "33e880d6bae9c9ec37972a0f0f8730dde99d5878",
+  "ci": {
+    "run_id": 37431944734,
+    "run_url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/37431944734",
+    "artifact_id": 11397401387,
+    "artifact_sha256": "d3a83b6689a5f62c08efa618ce7d953558c17a52069bf0b1460538db2aa080a9",
+    "artifact_expires_at": "2026-10-20T07:49:56Z"
+  },
   "pytest": {
-    "passed": 109,
-    "skipped": 56,
+    "passed": 167,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "xfail": 0,
     "warning_count": 1,
-    "total": 165,
-    "new_gate_regression_tests": 25
+    "total": 167,
+    "integration": 56,
+    "unit_and_api_contract": 111,
+    "new_gate_regression_tests": 25,
+    "new_role_regression_tests": 2
   },
   "coverage": {
-    "overall_percent": 57,
-    "sales_domain_percent": 100
-  },
-  "static_checks": {
-    "ruff_lint": "passed",
-    "ruff_format": "passed",
-    "uv_lock_check": "passed",
-    "alembic_offline_sql": "passed"
+    "overall_line_branch_percent_rounded": 95,
+    "line_percent": 96.61,
+    "branch_percent": 87.21,
+    "lines_covered": 2423,
+    "lines_valid": 2508,
+    "branches_covered": 382,
+    "branches_valid": 438,
+    "sales_domain_percent": 100,
+    "sales_service_percent": 100,
+    "includes_live_http_process": false
   },
   "openapi": {
     "paths": 45,
     "operations": 60
   },
-  "preflight_checks": {
-    "required_pytest_without_services": {
-      "status": "expected_failure",
-      "exit_code": 4
+  "backend_report": {
+    "version": "0.4.1",
+    "started_at": "2026-10-06T07:48:52.131313+00:00",
+    "status": "passed",
+    "steps": [
+      {
+        "name": "lock",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "lint",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "format",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "bootstrap",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "pytest",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "live-http",
+        "status": "passed"
+      }
+    ],
+    "pytest": {
+      "tests": 167,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
     },
-    "backend_runner_without_services": {
-      "status": "blocked",
-      "exit_code": 2
-    },
-    "docker_launcher_without_docker": {
-      "status": "blocked",
-      "exit_code": 2
-    }
+    "duration_seconds": 63.15,
+    "finished_at": "2026-10-06T07:49:55.276590+00:00"
   },
-  "delivered": [
-    "test target validation",
-    "required integration pytest gate",
-    "Docker verification launcher",
-    "backend verification runner",
-    "live HTTP smoke script",
-    "GitHub Actions workflow"
+  "launcher_report": {
+    "started_at": "2026-10-06T07:48:16.303747+00:00",
+    "project": "ai-buxgalter-verify-8e0b58dcacb0",
+    "status": "passed",
+    "cleanup": "passed",
+    "finished_at": "2026-10-06T07:49:56.062467+00:00"
+  },
+  "smoke_report": {
+    "status": "passed",
+    "version": "0.4.1",
+    "api_requests": 26,
+    "checks": [
+      "live readiness",
+      "OpenAPI",
+      "register/login",
+      "receipt",
+      "split sale",
+      "debt",
+      "sale retry",
+      "transfer retry",
+      "stock failure rollback"
+    ]
+  },
+  "fixed_issue": "Shared mutable READ grants leaked CASHIER sales.create/customers.write to VIEWER; immutable role grants and regression tests prevent it.",
+  "previous_ci": {
+    "date": "2026-10-05",
+    "run_url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/37341144886",
+    "passed": 164,
+    "failed": 1,
+    "skipped": 0
+  },
+  "historical_local_result": {
+    "date": "2026-10-04",
+    "passed": 109,
+    "skipped": 56,
+    "overall_coverage_percent": 57,
+    "limitation": "Only root UID available and no Docker; superseded by successful GitHub CI."
+  },
+  "remaining_scope": [
+    "Phase 5 expenses and debt settlement",
+    "Production deployment and load testing",
+    "Web/mobile UI and later planned modules"
   ],
-  "not_run": [
-    "PostgreSQL migration round-trip",
-    "RLS and grants against PostgreSQL",
-    "Concurrent sales and account transfers",
-    "Live Uvicorn/DB readiness and financial HTTP smoke",
-    "Docker verification success path",
-    "GitHub Actions execution"
-  ],
-  "blocker": "Runtime supports only root UID/GID; PostgreSQL requires non-root; user namespace unavailable; Docker absent.",
-  "next_command": "python scripts/verify.py",
-  "full_gate_acceptance": {
-    "pytest_passed_expected": 165,
-    "skipped": 0,
-    "xfail": 0,
-    "live_http_status": "passed",
-    "launcher_status": "passed",
-    "backend_status": "passed"
-  }
+  "rerun_command": "python scripts/verify.py"
 }

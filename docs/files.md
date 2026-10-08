@@ -1,6 +1,6 @@
 # Loyiha fayllari — 0.4.1
 
-124 ta fayl. Virtual muhit, cache, credentiallar va vaqtinchalik tekshiruv artifactlari paketga kiritilmagan.
+125 ta fayl. Virtual muhit, cache, credentiallar va vaqtinchalik tekshiruv artifactlari repozitoriyga kiritilmagan.
 
 - `.env.example`
 - `.github/workflows/backend.yml`
@@ -101,6 +101,7 @@
 - `backend/tests/unit/test_integration_gate.py`
 - `backend/tests/unit/test_inventory_domain.py`
 - `backend/tests/unit/test_migration.py`
+- `backend/tests/unit/test_permissions.py`
 - `backend/tests/unit/test_resources.py`
 - `backend/tests/unit/test_sales_domain.py`
 - `backend/tests/unit/test_verification_runner.py`

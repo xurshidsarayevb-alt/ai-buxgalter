@@ -1,6 +1,8 @@
-# PHASE 4 — topshirish va ochiq tekshiruvlar
+# PHASE 4 — topshirish va tekshiruv natijalari
 
-Sana: **04.10.2026**. Versiya: **0.4.1**. Holat: **kod va majburiy test runner tayyor; PostgreSQL integratsion tekshiruvi yakunlanmagan**.
+Sana: **06.10.2026**. Versiya: **0.4.1**. Holat: **PostgreSQL/Redis integratsion tekshiruvi va haqiqiy HTTP smoke muvaffaqiyatli yakunlandi**.
+
+[GitHub CI](https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/37431944734) · tekshirilgan commit `33e880d6bae9c9ec37972a0f0f8730dde99d5878`. **167 passed, 0 failed, 0 skipped/xfail**, 1 deprecation warning. Backend, launcher va cleanup: `passed`.
 
 ## 0.4.1 yangilanishi
 
@@ -10,7 +12,11 @@ Oldingi test fixturelari faqat ayrim DB URLlarining `_test` nomini tekshirar edi
 
 `scripts/verify.py` alohida Compose project yaratadi va tozalaydi. `backend/scripts/verify_backend.py` lock/lint/format → role bootstrap → barcha testlar → live HTTP ketma-ketligini bajarib, JSON/JUnit/coverage/log natijalarini saqlaydi. `backend/scripts/smoke_http.py` alohida Uvicorn process orqali login, kirim, bo‘lib to‘langan savdo, nasiya, retry, transfer va qoldiq yetishmasligidagi rollbackni tekshirish uchun yozildi. API processiga faqat cheklangan app DB roli beriladi.
 
-GitHub Actions workflow shu runnerga ulangan. **Docker/CI va live HTTP ssenariysining haqiqiy servislar bilan muvaffaqiyatli ishlashi hali tasdiqlanmagan.** Lokal preflightda backend runner ham, Docker launcher ham to‘g‘ri `blocked`, exit code 2 qaytardi. Migratsiya head’i hamon `0004_sales_cash`; yangi biznes jadvali yoki endpoint yo‘q.
+GitHub Actions workflow shu runnerni Ubuntu 24.04da PostgreSQL 17 va Redis 7 konteynerlari bilan bajardi. Lock/lint/format, role bootstrap, pytest, live HTTP va cleanup o‘tdi. Migratsiya head’i `0004_sales_cash`; ushbu tuzatishda yangi biznes jadvali yoki endpoint qo‘shilmadi.
+
+## CI aniqlagan ruxsat xatosi
+
+05.10.2026dagi birinchi CI: **164 passed, 1 failed, 0 skipped**. `CASHIER` va `VIEWER` bir xil mutable `READ` setiga murojaat qilgan; kassir uchun `|=` bilan qo‘shilgan savdo/mijoz yozish ruxsatlari VIEWERga ham o‘tgan. `READ` va undan hosil bo‘lgan rol grantlari `frozenset` qilindi. Ikki yangi unit regression testi eski kodda xatoni qaytardi va tuzatishdan keyin o‘tdi. Mavjud integratsion rol testi endi mijoz yaratishni ham tekshiradi. Keyingi to‘liq CI barcha 167 test va live HTTP bilan o‘tdi. Hech bir test skip qilinmadi, DB app huquqlari kengaytirilmadi.
 
 ## Natija
 
@@ -49,15 +55,17 @@ Revision: `0003_inventory → 0004_sales_cash`.
 
 Har bir yangi tenant jadvalida FORCE RLS va tegishli composite FK bor. App roliga SELECT/INSERT; UPDATE faqat party va financial account uchun. Posted sale/payment/debt/ledger/command hujjatlariga UPDATE/DELETE granti yo‘q. Hozir debt o‘zgarmas boshlang‘ich yozuv; keyingi lifecycle uchun yangi migration zarur.
 
-Offline upgrade/downgrade SQL yaratish unit testi o‘tdi. **Haqiqiy PostgreSQLda yangi migratsiyani qo‘llash, downgrade/upgrade round-trip va Alembic schema drift tekshiruvi bu safar bajarilmadi.**
+Offline SQL yaratish, haqiqiy PostgreSQLda migratsiyani qo‘llash, downgrade/upgrade round-trip va Alembic schema drift tekshiruvi o‘tdi.
 
 ## Bajarilgan tekshiruvlar
 
 | Tekshiruv | Natija |
 |---|---|
-| Pytest | **109 passed, 56 skipped**, 1 deprecation warning |
+| Pytest | **167 passed, 0 failed, 0 skipped/xfail**, 1 deprecation warning |
 | Sof savdo hisoblash domeni | **100%** line/branch coverage |
-| Umumiy backend coverage | **57%**, integration testlar kirmagan |
+| Umumiy backend coverage | **95%** birlashgan line/branch; line 96.61%, branch 87.21% |
+| Savdo posting servisi | **100%** line/branch coverage |
+| PostgreSQL/Redis integratsion testlari | **56/56 o‘tdi** |
 | 500 deterministik savatdagi chegirma invariantlari | O‘tdi |
 | 0.01 satrlar, maksimal summalar, nol chegirma | O‘tdi |
 | Qisman/to‘liq/nol to‘lov va nasiya validatsiyasi | O‘tdi, sof domen testi |
@@ -68,17 +76,18 @@ Offline upgrade/downgrade SQL yaratish unit testi o‘tdi. **Haqiqiy PostgreSQLd
 | OpenAPI generatsiyasi | 0.4.1, **45 path / 60 amal** |
 | Majburiy test rejimi va runner himoyalari | 25 yangi regression test o‘tdi |
 | Servissiz backend/Docker runner | Ikkalasi `blocked`, exit code 2; kutilgan natija |
-| Haqiqiy DB bilan Uvicorn readiness / HTTP smoke | **Bajarilmadi** |
+| Haqiqiy DB bilan Uvicorn readiness / HTTP smoke | **O‘tdi**, 26 hisoblangan API so‘rovi va readiness/OpenAPI |
+| Docker launcher va test konteynerlarini tozalash | Ikkalasi **passed** |
 
 `test-results.txt` joriy natijadir. PHASE 3ning 96 passed / 96% hisoboti `phase-3-test-results.txt`da tarixiy qayd sifatida saqlangan; u yangi kodni tekshirgan deb ko‘rsatilmaydi. Starlette TestClient/httpx deprecation warningi testni to‘xtatmadi.
 
-## Nega PostgreSQL sinovlari ochiq qoldi
+## Oldingi lokal tekshiruv
 
-Yangi execution muhiti UID/GID xaritasida faqat rootga ega. PostgreSQL initdb/pg_ctl oddiy foydalanuvchi talab qiladi. Test katalogini `nobody` foydalanuvchisiga berish muvaffaqiyatsiz bo‘ldi; oddiy user namespace yaratish ham Operation not permitted qaytardi. Docker bajariluvchi fayli yo‘q. PostgreSQLning root himoyasi o‘zgartirilmadi. Shu sabab live DB/Redis testlari o‘tgan deb da’vo qilinmaydi.
+04.10.2026dagi lokal tekshiruv 109 passed / 56 skipped / 57% coverage edi: muhit faqat root UIDni qo‘lladi va Docker yo‘q edi. Bu tarixiy natija endi joriy tekshiruv hisoblanmaydi. 06.10.2026da GitHub Actionsdagi alohida test muhiti barcha haqiqiy servis testlarini bajardi; PostgreSQL root himoyasi chetlab o‘tilmadi.
 
-## Yozilgan, ammo bu safar bajarilmagan integratsion testlar
+## Muvaffaqiyatli bajarilgan integratsion testlar
 
-Yangi `tests/integration/test_sales_cash.py`da 17 ta test holati bor. Barcha bosqichlar bilan birga 56 integration test kutmoqda.
+`tests/integration/test_sales_cash.py`dagi 17 ta holat va oldingi bosqichlar bilan jami **56 integration test** haqiqiy PostgreSQL/Redisda o‘tdi.
 
 - Savdo + split payment + nasiya + weighted COGS + stock qiymati.
 - Payment allocation yig‘indisi, balansning pul ledgeriga mosligi.
@@ -91,9 +100,9 @@ Yangi `tests/integration/test_sales_cash.py`da 17 ta test holati bor. Barcha bos
 - Customer/account archive, version conflict va sale pagination.
 - Kontekstsiz RLS, moliyaviy hujjatlarni UPDATE/DELETE qilish taqiqi, nonnegative balance.
 
-Bular yozilgan testlardir; ishlashi hali haqiqiy PostgreSQLda tekshirilishi shart.
+Live HTTP ssenariysi pytestdan alohida Uvicorn processda o‘tdi; uning coverage’i 95% pytest ko‘rsatkichiga qo‘shilmagan. To‘liq JSON qaydi: `phase-4-verification.json`.
 
-## Keyingi aniq qadam
+## Qayta tekshirish va keyingi bosqich
 
 Python va Docker bo‘lgan muhitda loyiha ildizidan:
 
@@ -101,9 +110,16 @@ Python va Docker bo‘lgan muhitda loyiha ildizidan:
 python scripts/verify.py
 ```
 
-Kutiladigan muvaffaqiyat mezoni: **165 passed, 0 skipped/xfail va live HTTP smoke passed**. Muammo chiqsa kod va testni haqiqiy sababga ko‘ra tuzating; testni skip qilish yoki app roliga superuser/BYPASSRLS berish bilan yopmang. `artifacts/verification/verification.json` va `launcher.json` ikkalasi `passed` bo‘lishi kerak. Qo‘shimcha ko‘rsatma: `phase-4-verification-guide.md`. Shundan keyin PHASE 4 tekshiruv darvozasi yopiladi.
+Joriy muvaffaqiyat mezoni: **167 passed, 0 skipped/xfail va live HTTP smoke passed**. `artifacts/verification/verification.json`, `launcher.json` va cleanup holati `passed` bo‘lishi kerak. Runner bu mezondan o‘tdi; PHASE 4 tekshiruvi yopildi. Qo‘shimcha ko‘rsatma: `phase-4-verification-guide.md`.
 
-Keyingi reja: **PHASE 5 — Expenses + Debts**, jumladan xarajatlar, qarzni qisman to‘lash va nazoratli reversal. Joriy `remaining_amount`ni qo‘lda o‘zgartirib yoki eski savdoga yana POST yuborib to‘lov yozilmaydi.
+Keyingi reja: **PHASE 5 — Expenses + Debts**. Ketma-ket ishlar:
+
+1. Xarajat kategoriyalari, xarajat hujjati va kreditor yozuvlari uchun model/migratsiya.
+2. Debitor/kreditor qarzini qisman yoki to‘liq to‘lash: alohida payment/allocation, pul ledgeri va qarz projectioni bitta tranzaksiyada.
+3. Scope/RBAC, idempotency, ortiqcha to‘lov va parallel to‘lov himoyalari; nazoratli kompensatsion reversal qoidalari.
+4. Haqiqiy PostgreSQL/Redis testlari, HTTP ssenariysi, API misollari va topshirish hujjatlari.
+
+Joriy `remaining_amount`ni qo‘lda o‘zgartirib yoki eski savdoga yana POST yuborib to‘lov yozilmaydi. PHASE 5 kodi ushbu topshirishga kirmaydi.
 
 ## Hali qo‘shilmaganlar
 
