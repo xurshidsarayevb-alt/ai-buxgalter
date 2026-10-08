@@ -1,6 +1,6 @@
-# Loyiha fayllari — 0.4.1
+# Loyiha fayllari — 0.5.0
 
-125 ta fayl. Virtual muhit, cache, credentiallar va vaqtinchalik tekshiruv artifactlari repozitoriyga kiritilmagan.
+141 ta fayl. Muhit, cache va credentiallar kiritilmagan.
 
 - `.env.example`
 - `.github/workflows/backend.yml`
@@ -61,6 +61,13 @@
 - `backend/app/modules/debts/__init__.py`
 - `backend/app/modules/debts/models.py`
 - `backend/app/modules/debts/router.py`
+- `backend/app/modules/debts/schemas.py`
+- `backend/app/modules/debts/service.py`
+- `backend/app/modules/expenses/__init__.py`
+- `backend/app/modules/expenses/models.py`
+- `backend/app/modules/expenses/router.py`
+- `backend/app/modules/expenses/schemas.py`
+- `backend/app/modules/expenses/service.py`
 - `backend/app/modules/inventory/__init__.py`
 - `backend/app/modules/inventory/domain.py`
 - `backend/app/modules/inventory/models.py`
@@ -77,12 +84,15 @@
 - `backend/app/modules/sales/router.py`
 - `backend/app/modules/sales/schemas.py`
 - `backend/app/modules/sales/service.py`
+- `backend/app/modules/suppliers/__init__.py`
+- `backend/app/modules/suppliers/router.py`
 - `backend/migrations/env.py`
 - `backend/migrations/script.py.mako`
 - `backend/migrations/versions/0001_foundation.py`
 - `backend/migrations/versions/0002_auth_tenants.py`
 - `backend/migrations/versions/0003_inventory.py`
 - `backend/migrations/versions/0004_sales_cash.py`
+- `backend/migrations/versions/0005_expenses_debts.py`
 - `backend/pyproject.toml`
 - `backend/scripts/__init__.py`
 - `backend/scripts/bootstrap_db.py`
@@ -92,12 +102,14 @@
 - `backend/tests/conftest.py`
 - `backend/tests/contract/test_api.py`
 - `backend/tests/integration/test_auth_tenants.py`
+- `backend/tests/integration/test_expenses_debts.py`
 - `backend/tests/integration/test_inventory.py`
 - `backend/tests/integration/test_postgres_redis.py`
 - `backend/tests/integration/test_sales_cash.py`
 - `backend/tests/integration_gate.py`
 - `backend/tests/unit/test_auth_security.py`
 - `backend/tests/unit/test_config.py`
+- `backend/tests/unit/test_expense_debt_schemas.py`
 - `backend/tests/unit/test_integration_gate.py`
 - `backend/tests/unit/test_inventory_domain.py`
 - `backend/tests/unit/test_migration.py`
@@ -120,8 +132,12 @@
 - `docs/phase-3-test-results.txt`
 - `docs/phase-4-api-examples.md`
 - `docs/phase-4-handoff.md`
+- `docs/phase-4-readme.md`
+- `docs/phase-4-test-results.txt`
 - `docs/phase-4-verification-guide.md`
 - `docs/phase-4-verification.json`
+- `docs/phase-5-handoff.md`
+- `docs/phase-5-verification.json`
 - `docs/test-results.txt`
 - `infra/compose.test.yaml`
 - `infra/compose.yaml`

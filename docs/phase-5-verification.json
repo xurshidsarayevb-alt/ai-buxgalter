@@ -1,0 +1,22 @@
+{
+  "phase": 5,
+  "version": "0.5.0",
+  "head_sha": "d7559be5c43a97041d871f1792e26d7c0dfc30a1",
+  "workflow_run_id": 37755799887,
+  "url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/37755799887",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-10-08T09:19:03Z",
+  "updated_at": "2026-10-08T09:21:11Z",
+  "artifact": {
+    "id": 11539449348,
+    "name": "backend-verification",
+    "sha256": "8d7a98139c2406269cd7171841663e6b55aa32568927768f93e9e59bbda01a60"
+  },
+  "evidence": "GitHub workflow and job log: all stages passed. Artifact bytes could not be retrieved in this session; exact coverage is not claimed.",
+  "local": {
+    "passed": 128,
+    "skipped": 73,
+    "collected": 201
+  }
+}
