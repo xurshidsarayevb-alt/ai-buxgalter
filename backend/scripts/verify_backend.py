@@ -158,7 +158,9 @@ def main(argv=None):
     # Evidence stays inspectable through the Actions logs when artifact download is unavailable.
     print("VERIFICATION_JSON=" + json.dumps(report), flush=True)
     if (output / "smoke.json").is_file():
-        print("SMOKE_JSON=" + (output / "smoke.json").read_text(), flush=True)
+        print(
+            "SMOKE_JSON=" + json.dumps(json.loads((output / "smoke.json").read_text())), flush=True
+        )
     if (output / "coverage.xml").is_file():
         coverage = ET.parse(output / "coverage.xml").getroot().attrib
         print("COVERAGE_JSON=" + json.dumps(coverage), flush=True)

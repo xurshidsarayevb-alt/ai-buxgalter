@@ -58,6 +58,7 @@ def test_period_is_local_half_open_day_and_handles_dst(monkeypatch):
     "begin,end",
     [
         (date(2026, 10, 8), date(2026, 10, 7)),
+        (date(1, 1, 1), date(1, 1, 1)),
         (date(2020, 1, 1), date(2026, 1, 1)),
         (date(9999, 1, 1), date(9999, 12, 31)),
     ],

@@ -70,6 +70,32 @@ LABELS = {
 }
 
 
+VALUE_LABELS = {
+    "AS_OF_DATE_TO": "Davr oxiridagi qoldiq",
+    "PERIOD": "Tanlangan davr harakatlari",
+    "NO_DUE_DATE": "Muddat belgilanmagan",
+    "NOT_DUE": "Muddati kelmagan",
+    "1_30": "1–30 kun",
+    "31_60": "31–60 kun",
+    "61_90": "61–90 kun",
+    "OVER_90": "90 kundan ortiq",
+    "RECEIVABLE": "Debitor",
+    "PAYABLE": "Kreditor",
+    "CASH": "Naqd pul",
+    "BANK": "Bank",
+    "CARD": "Karta",
+    "OTHER": "Boshqa",
+}
+
+
+def display_cell(key, value):
+    if key == "metric":
+        return title(value)
+    if key in {"type", "age_bucket", "bucket"}:
+        return VALUE_LABELS.get(value, value)
+    return value
+
+
 def title(value):
     return LABELS.get(value, value)
 
@@ -91,7 +117,7 @@ def metadata(data):
         ("Valyuta", data["currency"]),
         ("Vaqt zonasi", data["timezone"]),
         ("Filial", data["branch_id"] or "Vakolatdagi filiallar"),
-        ("Hisoblash", data["basis"]),
+        ("Hisoblash", VALUE_LABELS[data["basis"]]),
         ("Yaratilgan", data["generated_at"]),
         ("Aniqlik", "Pul va miqdorlar aniq decimal matn sifatida saqlanadi."),
     ]
@@ -121,7 +147,7 @@ def xlsx_bytes(data):
     columns = list(data["rows"][0]) if data["rows"] else ["Natija"]
     append(rows, [title(c) for c in columns], heading=True)
     for row in data["rows"]:
-        append(rows, [title(row.get(c)) if c == "metric" else row.get(c) for c in columns])
+        append(rows, [display_cell(c, row.get(c)) for c in columns])
     rows.freeze_panes = "A2"
     rows.auto_filter.ref = rows.dimensions
     for cell in rows[1]:
@@ -130,7 +156,7 @@ def xlsx_bytes(data):
         aging = book.create_sheet("Qarz yoshi")
         append(aging, ["Turi", "Davr", "Summa", "Soni"], heading=True)
         for row in data["aging"]:
-            append(aging, [row[k] for k in ("type", "bucket", "amount", "count")])
+            append(aging, [display_cell(k, row[k]) for k in ("type", "bucket", "amount", "count")])
     stream = BytesIO()
     book.save(stream)
     return stream.getvalue()
@@ -160,9 +186,7 @@ def pdf_bytes(data):
     if columns:
         grid = [[paragraph(title(k)) for k in columns]]
         for row in data["rows"]:
-            grid.append(
-                [paragraph(title(row.get(k)) if k == "metric" else row.get(k)) for k in columns]
-            )
+            grid.append([paragraph(display_cell(k, row.get(k))) for k in columns])
         table = LongTable(
             grid,
             colWidths=[(landscape(A4)[0] - 56) / len(columns)] * len(columns),
@@ -191,7 +215,8 @@ def pdf_bytes(data):
     if "aging" in data:
         story.extend([Spacer(1, 12), paragraph("Qarz yoshi", heading)])
         for r in data["aging"]:
-            story.append(paragraph(f"{r['type']} / {r['bucket']}: {r['amount']} ({r['count']})"))
+            label = display_cell("type", r["type"]) + " / " + display_cell("bucket", r["bucket"])
+            story.append(paragraph(f"{label}: {r['amount']} ({r['count']})"))
     stream = BytesIO()
     doc = SimpleDocTemplate(
         stream,

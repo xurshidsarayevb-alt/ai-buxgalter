@@ -36,7 +36,7 @@ class Period:
         today = now().astimezone(zone).date()
         finish = date_to or today
         begin = date_from or finish.replace(day=1)
-        if begin > finish or (finish - begin).days > 365 or finish > today:
+        if begin.year < 1970 or begin > finish or (finish - begin).days > 365 or finish > today:
             raise AppError("INVALID_PERIOD", "Davr 1–366 kun va kelajakda bo‘lmasligi kerak", 422)
         start = datetime.combine(begin, time.min, zone).astimezone(UTC)
         end = datetime.combine(finish + timedelta(days=1), time.min, zone).astimezone(UTC)
