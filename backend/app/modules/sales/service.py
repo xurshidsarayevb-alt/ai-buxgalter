@@ -268,6 +268,7 @@ async def post_sale(request, ctx, payload, key):
                 operation_id=operation.id,
                 party_id=payload.customer_id,
                 sale_id=sale.id,
+                branch_id=sale.branch_id,
                 original_amount=debt,
                 remaining_amount=debt,
                 due_date=payload.due_date,

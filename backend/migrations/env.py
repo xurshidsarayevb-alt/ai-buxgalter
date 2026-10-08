@@ -13,6 +13,7 @@ from app.modules.cash import models as cash_models  # noqa: F401
 from app.modules.companies import models as company_models  # noqa: F401
 from app.modules.customers import models as customer_models  # noqa: F401
 from app.modules.debts import models as debt_models  # noqa: F401
+from app.modules.expenses import models as expense_models  # noqa: F401
 from app.modules.inventory import models as inventory_models  # noqa: F401
 from app.modules.products import models as products_models  # noqa: F401
 from app.modules.sales import models as sale_models  # noqa: F401

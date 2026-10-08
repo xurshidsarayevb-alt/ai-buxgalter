@@ -235,6 +235,44 @@ def run_smoke():
         )
         require(failed["error"]["code"] == "INSUFFICIENT_STOCK", "Unexpected stock failure")
         require(balances() == expected_balances, "Failed sale changed balances")
+        debt_payment_key = uuid4().hex
+        debt_payment_body = {"account_id": accounts[0], "amount": "6", "reason": "Smoke debt"}
+        payment_path = "/debts/" + sale["debt_id"] + "/payments"
+        payment = create(payment_path, debt_payment_body, key=debt_payment_key)["data"]
+        retry = create(payment_path, debt_payment_body, key=debt_payment_key)
+        require(retry["meta"]["replayed"] and retry["data"] == payment, "Debt retry mismatch")
+        current_debt = call("GET", "/debts/" + sale["debt_id"], headers=headers)["data"]
+        require(current_debt["remaining_amount"] == "4.00", "Partial debt payment mismatch")
+        category = create("/expense-categories", {"name": "Smoke expense"})["data"]["id"]
+        supplier = create("/suppliers", {"name": "Smoke supplier"})["data"]["id"]
+        expense = create(
+            "/expenses",
+            {
+                "branch_id": branch,
+                "category_id": category,
+                "amount": "8",
+                "paid_amount": "3",
+                "payment_account_id": accounts[0],
+                "supplier_id": supplier,
+                "description": "Smoke",
+            },
+        )["data"]
+        payable_payment = create(
+            "/debts/" + expense["debt_id"] + "/payments",
+            {
+                "account_id": accounts[1],
+                "amount": "2",
+                "reason": "Smoke payable",
+            },
+        )["data"]
+        create(
+            "/debt-payments/" + payable_payment["id"] + "/reversals", {"reason": "Smoke correction"}
+        )
+        payable = call("GET", "/debts/" + expense["debt_id"], headers=headers)["data"]
+        require(payable["remaining_amount"] == "5.00", "Payable reversal mismatch")
+        require(
+            balances() == (["8.00", "20.00"], "8.000000", "80.00"), "Expense/debt ledger mismatch"
+        )
     return {
         "status": "passed",
         "version": version,
@@ -249,6 +287,9 @@ def run_smoke():
             "sale retry",
             "transfer retry",
             "stock failure rollback",
+            "partial debt payment and retry",
+            "expense and payable",
+            "debt payment reversal",
         ],
     }
 

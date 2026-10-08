@@ -64,7 +64,11 @@ class MoneyTransaction(Base):
             ["company_id", "account_id"], ["financial_accounts.company_id", "financial_accounts.id"]
         ),
         CheckConstraint("direction IN ('IN','OUT') AND amount>0", name="amount"),
-        CheckConstraint("kind IN ('OPENING','SALE_PAYMENT','TRANSFER')", name="kind"),
+        CheckConstraint(
+            "kind IN ('OPENING','SALE_PAYMENT','TRANSFER','EXPENSE','DEBT_PAYMENT',"
+            "'DEBT_PAYMENT_REVERSAL')",
+            name="kind",
+        ),
         Index(
             "ix_money_transactions_company_account_created",
             "company_id",
