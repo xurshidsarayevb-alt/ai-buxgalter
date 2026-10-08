@@ -1,7 +1,7 @@
-PHASE 5 / 0.5.0 / 2026-10-08
-CI run: 37755799887 — success
-Commit: d7559be5c43a97041d871f1792e26d7c0dfc30a1
-Lock, lint, format, migrations, PostgreSQL/Redis integration gate, live HTTP and cleanup: passed.
-Gate rejects skipped/failed tests. Exact CI counters and coverage not transcribed because artifact download was unavailable.
-Local: 128 passed, 73 skipped; 201 collected. Local skips are integration tests, executed by CI.
-Artifact: 11539449348; SHA256 8d7a98139c2406269cd7171841663e6b55aa32568927768f93e9e59bbda01a60
+PHASE 6 / 0.6.0
+CI run 37805166982; source 650f315921aa24151beac16f1c8299c95b9ba77d
+{"tests": 229, "failures": 0, "errors": 0, "skipped": 0}
+82 real PostgreSQL/Redis integration tests. 39 live HTTP requests.
+Coverage: {"version": "7.16.2", "timestamp": "1791475294793", "lines-valid": "3416", "lines-covered": "3305", "line-rate": "0.9675", "branches-valid": "662", "branches-covered": "585", "branch-rate": "0.8837", "complexity": "0"}
+All lock/lint/format/bootstrap/pytest/live-http stages passed.
+Exact permanent record: docs/phase-6-verification.json

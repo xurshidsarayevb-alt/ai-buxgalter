@@ -1,8 +1,10 @@
-# AI Buxgalter — PHASE 5
+# AI Buxgalter — PHASE 6
 
-Versiya **0.5.0**, 08.10.2026. Auth, kompaniya/filial/RBAC, mahsulot/ombor, savdo/kassa, mijoz/yetkazib beruvchi, xarajat va qarz to‘lovlari backendda ishlaydi.
+Versiya **0.6.0**, 08.10.2026. Auth, kompaniya/filial/RBAC, mahsulot/ombor, savdo/kassa, mijoz/yetkazib beruvchi, xarajat va qarz to‘lovlari backendda ishlaydi.
 
-5-bosqich [GitHub CI tekshiruvidan o‘tdi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/37755799887). Tekshirilgan commit: `d7559be5c43a97041d871f1792e26d7c0dfc30a1`. Gate migratsiya, PostgreSQL/Redis integratsiyalar, ruxsatlar, parallel yozuvlar va haqiqiy HTTP ssenariysini o‘tkazadi; skip/xfail qabul qilmaydi. Lokal natija 128 passed + servis talab qiluvchi 73 skipped; bu lokal raqamlar CI raqami deb taqdim etilmaydi. CI artifactini yuklash imkoni bo‘lmagani uchun aniq coverage foizi berilmagan.
+6-bosqich: dashboard, savdo/xarajat, P&L, pul oqimi, tarixiy qarz va ombor, mahsulot foydaliligi, kunlik/oylik hisobot va Excel/PDF eksporti qo‘shildi.
+
+[GitHub CI](https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/37805166982): **229 passed, 0 failed/error/skipped**, shu jumladan 82 PostgreSQL/Redis integratsion test; 39 haqiqiy HTTP so‘rovi. Tekshirilgan commit `650f315921aa24151beac16f1c8299c95b9ba77d`. Line coverage 96.75%, branch coverage 88.37%. Migratsiya, RBAC/RLS, parallel posting, hisobotlar va eksportlar tekshirildi.
 
 ## Ishga tushirish
 
@@ -25,14 +27,16 @@ Har sinov uchun alohida disposable test baza/Redis yaratiladi. Natijalar `artifa
 
 ## Qo‘llanmalar
 
+- [6-bosqich: hisobotlar, davr/filial filtrlar, eksport](docs/phase-6-handoff.md)
+
 - [5-bosqich: API, xarajat/qarz qoidalari, ruxsatlar va migratsiya](docs/phase-5-handoff.md)
 - [Savdo/kassa va boshlang‘ich sozlash](docs/phase-4-readme.md)
 - [Savdo API misollari](docs/phase-4-api-examples.md)
 - [Ombor qo‘llanmasi](docs/phase-3-readme.md)
 - [Auth va kompaniya](docs/phase-2-readme.md)
-- [Joriy OpenAPI](docs/openapi.json) — 57 path, 76 HTTP amal
-- [CI qaydi](docs/phase-5-verification.json), [test natijalari](docs/test-results.txt)
+- [Joriy OpenAPI](docs/openapi.json) — 60 path, 79 HTTP amal
+- [CI qaydi](docs/phase-6-verification.json), [test natijalari](docs/test-results.txt)
 
 Moliyaviy sonlar decimal string; har moliyaviy POST yangi `Idempotency-Key` oladi. Tenant/filial scope, DB FORCE RLS, o‘zgarmas financial yozuvlar va atomik audit saqlanadi. Joriy qarz qoldig‘i to‘lovlar/reversallar asosida hisoblanadi; savdo va xarajat snapshoti o‘zgarmaydi.
 
-Keyingi bosqichlar: dashboard/hisobotlar, AI, OCR, web, Flutter, yakuniy xavfsizlik va deployment. Hozir productionga joylashtirilmagan. Savdo qaytarishi, xarajat reversali, fiskal/soliq va real bank integratsiyasi hali yoqilmagan.
+Keyingi bosqichlar: AI, OCR, web, Flutter, yakuniy xavfsizlik va deployment. Hozir productionga joylashtirilmagan. Savdo qaytarishi, xarajat reversali, fiskal/soliq va real bank integratsiyasi hali yoqilmagan.

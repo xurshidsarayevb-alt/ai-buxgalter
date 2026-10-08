@@ -1,6 +1,6 @@
-# Loyiha fayllari — 0.5.0
+# Loyiha fayllari — 0.6.0
 
-141 ta fayl. Muhit, cache va credentiallar kiritilmagan.
+153 ta fayl. Muhit, cache va credentiallar kiritilmagan.
 
 - `.env.example`
 - `.github/workflows/backend.yml`
@@ -78,6 +78,12 @@
 - `backend/app/modules/products/models.py`
 - `backend/app/modules/products/router.py`
 - `backend/app/modules/products/schemas.py`
+- `backend/app/modules/reports/__init__.py`
+- `backend/app/modules/reports/domain.py`
+- `backend/app/modules/reports/exports.py`
+- `backend/app/modules/reports/router.py`
+- `backend/app/modules/reports/schemas.py`
+- `backend/app/modules/reports/service.py`
 - `backend/app/modules/sales/__init__.py`
 - `backend/app/modules/sales/domain.py`
 - `backend/app/modules/sales/models.py`
@@ -105,6 +111,7 @@
 - `backend/tests/integration/test_expenses_debts.py`
 - `backend/tests/integration/test_inventory.py`
 - `backend/tests/integration/test_postgres_redis.py`
+- `backend/tests/integration/test_reports.py`
 - `backend/tests/integration/test_sales_cash.py`
 - `backend/tests/integration_gate.py`
 - `backend/tests/unit/test_auth_security.py`
@@ -114,6 +121,7 @@
 - `backend/tests/unit/test_inventory_domain.py`
 - `backend/tests/unit/test_migration.py`
 - `backend/tests/unit/test_permissions.py`
+- `backend/tests/unit/test_reports_domain.py`
 - `backend/tests/unit/test_resources.py`
 - `backend/tests/unit/test_sales_domain.py`
 - `backend/tests/unit/test_verification_runner.py`
@@ -137,7 +145,11 @@
 - `docs/phase-4-verification-guide.md`
 - `docs/phase-4-verification.json`
 - `docs/phase-5-handoff.md`
+- `docs/phase-5-readme.md`
+- `docs/phase-5-test-results.txt`
 - `docs/phase-5-verification.json`
+- `docs/phase-6-handoff.md`
+- `docs/phase-6-verification.json`
 - `docs/test-results.txt`
 - `infra/compose.test.yaml`
 - `infra/compose.yaml`

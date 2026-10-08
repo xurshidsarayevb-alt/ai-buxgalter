@@ -1,0 +1,82 @@
+{
+  "phase": 6,
+  "version": "0.6.0",
+  "head_sha": "650f315921aa24151beac16f1c8299c95b9ba77d",
+  "workflow_run_id": 37805166982,
+  "url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/37805166982",
+  "verification": {
+    "version": "0.6.0",
+    "started_at": "2026-10-08T15:59:39.466697+00:00",
+    "status": "passed",
+    "steps": [
+      {
+        "name": "lock",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "lint",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "format",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "bootstrap",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "pytest",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "live-http",
+        "status": "passed"
+      }
+    ],
+    "pytest": {
+      "tests": 229,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "duration_seconds": 122.09,
+    "finished_at": "2026-10-08T16:01:41.558498+00:00"
+  },
+  "smoke": {
+    "status": "passed",
+    "version": "0.6.0",
+    "api_requests": 39,
+    "checks": [
+      "live readiness",
+      "OpenAPI",
+      "register/login",
+      "receipt",
+      "split sale",
+      "debt",
+      "sale retry",
+      "transfer retry",
+      "stock failure rollback",
+      "partial debt payment and retry",
+      "expense and payable",
+      "debt payment reversal",
+      "dashboard accrual/cash/debt/inventory reconciliation"
+    ]
+  },
+  "coverage": {
+    "version": "7.16.2",
+    "timestamp": "1791475294793",
+    "lines-valid": "3416",
+    "lines-covered": "3305",
+    "line-rate": "0.9675",
+    "branches-valid": "662",
+    "branches-covered": "585",
+    "branch-rate": "0.8837",
+    "complexity": "0"
+  }
+}
