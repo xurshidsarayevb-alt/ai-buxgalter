@@ -11,7 +11,7 @@ from tests.integration.test_auth_tenants import account, add_member, headers
 from tests.integration.test_expenses_debts import counts, expense_body, finance
 from tests.integration.test_inventory import create
 from tests.integration.test_reports import scenario
-from tests.integration.test_sales_cash import cash_balance, post
+from tests.integration.test_sales_cash import cash_balance, post, sale_body
 from tests.integration.test_sales_cash import client as client
 from tests.integration.test_sales_cash import real_settings as real_settings
 
@@ -303,3 +303,24 @@ def test_ai_rate_limit_is_per_user_company_and_replay_does_not_consume_quota(cli
         assert limited.post("/api/v1/ai/chat", headers=h, json=body).status_code == 200
         body["client_message_id"] = str(uuid4())
         assert limited.post("/api/v1/ai/chat", headers=h, json=body).status_code == 429
+
+
+def test_forecast_uses_complete_days_consistent_units_and_current_scoped_stock(client):
+    _, _, h, b, w, p, a, *_ = finance(client)
+    for day in range(1, 15):
+        sale = post(client, "/sales", h, sale_body(w[0], p[0], a[0], "0.625")).json()["data"]
+        admin(
+            "UPDATE sales SET created_at=now()-(%s * interval '1 day') WHERE id=%s",
+            (day, sale["id"]),
+        )
+    turn, _ = chat(client, h, "Ombor prognoz", branch_id=b[0])
+    result = turn["answer"]["data"]
+    assert result["status"] == "ESTIMATE" and result["eligible_products"] == 1
+    assert result["rows"][0]["average_daily"] == "0.312500"
+    assert result["rows"][0]["days_remaining"] == "4.0"
+    assert result["rows"][0]["active_sale_days"] == 14
+    turn, _ = chat(client, h, "Ombor prognoz", branch_id=b[1])
+    assert turn["answer"]["data"]["status"] == "INSUFFICIENT_HISTORY"
+    admin("UPDATE sale_items SET unit='kg' WHERE sale_id=%s", (sale["id"],))
+    turn, _ = chat(client, h, "Ombor prognoz", branch_id=b[0])
+    assert turn["answer"]["data"]["status"] == "INSUFFICIENT_HISTORY"
