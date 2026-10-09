@@ -1,0 +1,88 @@
+{
+  "phase": 7,
+  "version": "0.7.0",
+  "status": "passed",
+  "repository": "xurshidsarayevb-alt/ai-buxgalter",
+  "tested_commit": "645fcfa522690c8624fe0c26d01c3c50723711be",
+  "tree": "f5ee578c023d75e6ca805e6759973f0bc7f5392b",
+  "workflow_run_id": 37914640635,
+  "job_id": 113767746982,
+  "verification": {
+    "version": "0.7.0",
+    "started_at": "2026-10-09T09:58:33.875919+00:00",
+    "status": "passed",
+    "steps": [
+      {
+        "name": "lock",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "lint",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "format",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "bootstrap",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "pytest",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "live-http",
+        "status": "passed"
+      }
+    ],
+    "pytest": {
+      "tests": 269,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "duration_seconds": 128.6,
+    "finished_at": "2026-10-09T10:00:42.476430+00:00"
+  },
+  "smoke": {
+    "status": "passed",
+    "version": "0.7.0",
+    "api_requests": 43,
+    "checks": [
+      "live readiness",
+      "OpenAPI",
+      "register/login",
+      "receipt",
+      "split sale",
+      "debt",
+      "sale retry",
+      "transfer retry",
+      "stock failure rollback",
+      "partial debt payment and retry",
+      "expense and payable",
+      "debt payment reversal",
+      "dashboard accrual/cash/debt/inventory reconciliation",
+      "AI report, explicit confirmation and retry"
+    ]
+  },
+  "coverage": {
+    "version": "7.16.2",
+    "timestamp": "1791540036602",
+    "lines-valid": "3957",
+    "lines-covered": "3831",
+    "line-rate": "0.9682",
+    "branches-valid": "812",
+    "branches-covered": "721",
+    "branch-rate": "0.8879",
+    "complexity": "0"
+  },
+  "integration_tests": 93,
+  "provider_validation": "Offline rules plus mocked official OpenAI Responses HTTP contract. No live provider credentials configured."
+}

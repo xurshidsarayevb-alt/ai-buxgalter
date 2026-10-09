@@ -1,7 +1,12 @@
-PHASE 6 / 0.6.0
-CI run 37805166982; source 650f315921aa24151beac16f1c8299c95b9ba77d
-{"tests": 229, "failures": 0, "errors": 0, "skipped": 0}
-82 real PostgreSQL/Redis integration tests. 39 live HTTP requests.
-Coverage: {"version": "7.16.2", "timestamp": "1791475294793", "lines-valid": "3416", "lines-covered": "3305", "line-rate": "0.9675", "branches-valid": "662", "branches-covered": "585", "branch-rate": "0.8837", "complexity": "0"}
-All lock/lint/format/bootstrap/pytest/live-http stages passed.
-Exact permanent record: docs/phase-6-verification.json
+Phase 7, version 0.7.0, 2026-10-09
+Tested commit: 645fcfa522690c8624fe0c26d01c3c50723711be
+GitHub Actions run: 37914640635, job: 113767746982
+269 passed, 0 failures, 0 errors, 0 skipped
+176 local unit/contract tests; 93 real PostgreSQL/Redis integration tests
+43 live HTTP requests passed
+Coverage: 3831/3957 lines (96.82%); 721/812 branches (88.79%)
+uv lock check, Ruff lint/format, bootstrap, migrations up/down/check: passed
+AI: exact report facts, forced tool contract, strict confirmation, concurrency,
+no posting before confirmation, stale/expired/cancelled refusal, scoped private
+history, FORCE RLS/column grants, forecast math/unit/branch boundaries, rollback.
+Live OpenAI API not called; provider contract tested with isolated MockTransport.

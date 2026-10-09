@@ -1,0 +1,7 @@
+PHASE 6 / 0.6.0
+CI run 37805166982; source 650f315921aa24151beac16f1c8299c95b9ba77d
+{"tests": 229, "failures": 0, "errors": 0, "skipped": 0}
+82 real PostgreSQL/Redis integration tests. 39 live HTTP requests.
+Coverage: {"version": "7.16.2", "timestamp": "1791475294793", "lines-valid": "3416", "lines-covered": "3305", "line-rate": "0.9675", "branches-valid": "662", "branches-covered": "585", "branch-rate": "0.8837", "complexity": "0"}
+All lock/lint/format/bootstrap/pytest/live-http stages passed.
+Exact permanent record: docs/phase-6-verification.json
