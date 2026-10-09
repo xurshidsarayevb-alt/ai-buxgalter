@@ -22,6 +22,21 @@ class Settings(BaseSettings):
     refresh_token_days: int = Field(default=30, ge=1, le=90)
     auth_ip_limit: int = Field(default=30, ge=1, le=300)
     auth_identifier_limit: int = Field(default=10, ge=1, le=100)
+    ai_provider: Literal["rules", "openai"] = "rules"
+    openai_api_key: SecretStr | None = None
+    openai_model: str | None = Field(default=None, min_length=1, max_length=100)
+    ai_requests_per_minute: int = Field(default=20, ge=1, le=60)
+
+    @model_validator(mode="after")
+    def ai_config(self):
+        if self.ai_provider == "openai" and (
+            not self.openai_api_key
+            or not self.openai_api_key.get_secret_value().strip()
+            or not self.openai_model
+            or not self.openai_model.strip()
+        ):
+            raise ValueError("OpenAI provider needs OPENAI_API_KEY and OPENAI_MODEL")
+        return self
 
     @field_validator("jwt_signing_key")
     @classmethod

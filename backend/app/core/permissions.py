@@ -85,3 +85,8 @@ for role in (Role.OWNER, Role.DIRECTOR, Role.ACCOUNTANT, Role.MANAGER, Role.VIEW
     PERMISSIONS[role] |= {"reports.read"}
 for role in (Role.OWNER, Role.DIRECTOR, Role.ACCOUNTANT):
     PERMISSIONS[role] |= {"reports.profit"}
+
+for role in (Role.OWNER, Role.DIRECTOR, Role.ACCOUNTANT, Role.MANAGER, Role.VIEWER):
+    PERMISSIONS[role] |= {"ai.read"}
+for role in (Role.OWNER, Role.ACCOUNTANT):
+    PERMISSIONS[role] |= {"ai.propose"}

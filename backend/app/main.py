@@ -32,7 +32,7 @@ def create_app(
 
     app = FastAPI(
         title="AI Buxgalter API",
-        version="0.6.0",
+        version="0.7.0",
         lifespan=lifespan,
         docs_url="/docs" if settings.docs_enabled else None,
         redoc_url=None,

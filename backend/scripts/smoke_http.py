@@ -280,6 +280,43 @@ def run_smoke():
         require(dashboard["debts"]["receivable"] == "4.00", "Report receivable mismatch")
         require(dashboard["debts"]["payable"] == "5.00", "Report payable mismatch")
         require(dashboard["inventory"]["inventory_value"] == "80.00", "Report stock mismatch")
+        turn = call(
+            "POST",
+            "/ai/chat",
+            headers=headers,
+            body={
+                "message": "Bugungi savdo qancha?",
+                "client_message_id": str(uuid4()),
+            },
+        )["data"]
+        require(turn["answer"]["data"]["summary"]["revenue"] == "35.00", "AI report mismatch")
+        proposal = create(
+            "/ai/actions",
+            {
+                "client_action_id": str(uuid4()),
+                "command": {
+                    "kind": "DEBT_OPENING",
+                    "payload": {
+                        "branch_id": branch,
+                        "party_id": customer,
+                        "type": "RECEIVABLE",
+                        "amount": "12",
+                        "reason": "Smoke AI confirmation",
+                    },
+                },
+            },
+        )["data"]
+        require(
+            proposal["status"] == "PENDING" and proposal["result"] is None,
+            "AI proposed a posting prematurely",
+        )
+        action_path = "/ai/actions/" + proposal["id"] + "/confirm"
+        confirmation = {"confirmed": True, "payload_hash": proposal["payload_hash"]}
+        executed = call("POST", action_path, headers=headers, body=confirmation)
+        retry = call("POST", action_path, headers=headers, body=confirmation)
+        require(
+            executed["data"] == retry["data"] and retry["meta"]["replayed"], "AI confirm duplicated"
+        )
     return {
         "status": "passed",
         "version": version,
@@ -298,6 +335,7 @@ def run_smoke():
             "expense and payable",
             "debt payment reversal",
             "dashboard accrual/cash/debt/inventory reconciliation",
+            "AI report, explicit confirmation and retry",
         ],
     }
 

@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.health import router as health_router
+from app.modules.ai.router import router as ai_router
 from app.modules.auth.router import router as auth_router
 from app.modules.cash.router import router as cash_router
 from app.modules.companies.router import router as companies_router
@@ -26,3 +27,5 @@ router.include_router(debts_router)
 router.include_router(expenses_router)
 router.include_router(suppliers_router)
 router.include_router(reports_router)
+
+router.include_router(ai_router)

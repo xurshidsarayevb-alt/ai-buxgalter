@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from app.core.config import get_settings
 from app.db.base import Base
 from app.modules.accounting import models as accounting_models  # noqa: F401
+from app.modules.ai import models as ai_models  # noqa: F401
 from app.modules.auth import models as auth_models  # noqa: F401
 from app.modules.cash import models as cash_models  # noqa: F401
 from app.modules.companies import models as company_models  # noqa: F401

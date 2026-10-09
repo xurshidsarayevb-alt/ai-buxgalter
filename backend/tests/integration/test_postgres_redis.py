@@ -108,6 +108,9 @@ async def test_real_migration_round_trip_and_readiness(integration_settings):
                 "expense_categories",
                 "expenses",
                 "debt_payments",
+                "ai_conversations",
+                "ai_messages",
+                "ai_action_proposals",
             }
     finally:
         await resources.close()
