@@ -15,7 +15,7 @@ def resource():
 
 
 def test_revision_matches_baseline():
-    assert expected_schema_revision() == "0006_ai_assistant"
+    assert expected_schema_revision() == "0007_documents_ocr"
 
 
 async def test_readiness_requires_both_dependencies():

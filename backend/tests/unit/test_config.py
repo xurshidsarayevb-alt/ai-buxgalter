@@ -40,6 +40,10 @@ def test_production_rejects_dev_configuration():
 def production_values():
     return {
         "app_env": "production",
+        "storage_provider": "s3",
+        "s3_bucket": "test-private-documents",
+        "s3_access_key": "test-access",
+        "s3_secret_key": "test-secret",
         "docs_enabled": False,
         "database_url": "postgresql+psycopg://app:random-long-test-password@db.example/db?sslmode=verify-full",
         "redis_url": "rediss://:random-long-test-password@redis.example:6379/0",

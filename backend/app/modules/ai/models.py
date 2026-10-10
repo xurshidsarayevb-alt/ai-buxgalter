@@ -55,6 +55,7 @@ class AIMessage(Base):
 class AIAction(Base):
     __tablename__ = "ai_action_proposals"
     __table_args__ = (
+        UniqueConstraint("company_id", "id", "user_id"),
         UniqueConstraint("company_id", "user_id", "client_action_id"),
         ForeignKeyConstraint(
             ["company_id", "conversation_id", "user_id"],

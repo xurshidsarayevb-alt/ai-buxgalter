@@ -1,5 +1,6 @@
 """Live Uvicorn + PostgreSQL/Redis smoke flow, restricted to isolated test services."""
 
+import io
 import os
 import secrets
 import socket
@@ -12,6 +13,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import httpx
+from PIL import Image, ImageDraw, ImageFont
 
 from scripts.test_environment import TestEnvironment, validate_test_environment
 
@@ -103,9 +105,11 @@ def run_smoke():
     requests = 0
     with live_server(targets) as client:
 
-        def call(method, path, *, body=None, headers=None, status=200):
+        def call(method, path, *, body=None, headers=None, status=200, content=None):
             nonlocal requests
-            response = client.request(method, "/api/v1" + path, json=body, headers=headers)
+            response = client.request(
+                method, "/api/v1" + path, json=body, headers=headers, content=content
+            )
             requests += 1
             require(
                 response.status_code == status,
@@ -317,6 +321,51 @@ def run_smoke():
         require(
             executed["data"] == retry["data"] and retry["meta"]["replayed"], "AI confirm duplicated"
         )
+        picture = Image.new("RGB", (1200, 450), "white")
+        draw = ImageDraw.Draw(picture)
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 64)
+        draw.text((50, 40), "SMOKE STORE", font=font, fill="black")
+        draw.text((50, 160), "TOTAL 2.00", font=font, fill="black")
+        buffer = io.BytesIO()
+        picture.save(buffer, format="PNG")
+        document = call(
+            "POST",
+            "/documents?branch_id=" + branch + "&client_upload_id=" + str(uuid4()),
+            headers={**headers, "Content-Type": "image/png"},
+            content=buffer.getvalue(),
+            status=201,
+        )["data"]
+        require(
+            document["extraction"]["fields"]["total_amount"]["value"] == "2.00",
+            "Live OCR total mismatch",
+        )
+        reviewed = call(
+            "POST",
+            "/documents/" + document["id"] + "/review",
+            headers=headers,
+            body={
+                "version": document["version"],
+                "client_action_id": str(uuid4()),
+                "expense": {
+                    "branch_id": branch,
+                    "category_id": category,
+                    "amount": "2",
+                    "paid_amount": "2",
+                    "payment_account_id": accounts[0],
+                    "description": "Reviewed OCR smoke",
+                },
+            },
+        )["data"]["action"]
+        require(balances()[0][0] == "8.00", "OCR review posted without confirmation")
+        call(
+            "POST",
+            "/ai/actions/" + reviewed["id"] + "/confirm",
+            headers=headers,
+            body={"confirmed": True, "payload_hash": reviewed["payload_hash"]},
+        )
+        require(balances()[0][0] == "6.00", "OCR confirmation cash mismatch")
+        final_document = call("GET", "/documents/" + document["id"], headers=headers)["data"]
+        require(final_document["status"] == "EXECUTED", "OCR posting link mismatch")
     return {
         "status": "passed",
         "version": version,
@@ -336,6 +385,7 @@ def run_smoke():
             "debt payment reversal",
             "dashboard accrual/cash/debt/inventory reconciliation",
             "AI report, explicit confirmation and retry",
+            "real Tesseract image upload, review and confirmed expense",
         ],
     }
 

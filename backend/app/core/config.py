@@ -27,6 +27,50 @@ class Settings(BaseSettings):
     openai_model: str | None = Field(default=None, min_length=1, max_length=100)
     ai_requests_per_minute: int = Field(default=20, ge=1, le=60)
 
+    storage_provider: Literal["filesystem", "s3"] = "filesystem"
+    file_storage_path: str = "data/documents"
+    s3_endpoint_url: str | None = None
+    s3_region: str = "us-east-1"
+    s3_bucket: str | None = Field(default=None, min_length=3, max_length=63)
+    s3_access_key: SecretStr | None = None
+    s3_secret_key: SecretStr | None = None
+    ocr_languages: Literal["uzb+rus+eng", "rus+eng", "eng"] = "uzb+rus+eng"
+    ocr_requests_per_minute: int = Field(default=5, ge=1, le=30)
+
+    @field_validator("s3_endpoint_url", mode="before")
+    @classmethod
+    def empty_endpoint(cls, value):
+        return None if value == "" else value
+
+    @model_validator(mode="after")
+    def storage_config(self):
+        if self.storage_provider == "s3":
+            if not self.s3_bucket or not self.s3_access_key or not self.s3_secret_key:
+                raise ValueError("S3 requires a private bucket and scoped credentials")
+            if (
+                not self.s3_access_key.get_secret_value().strip()
+                or not self.s3_secret_key.get_secret_value().strip()
+            ):
+                raise ValueError("S3 credentials cannot be blank")
+        if self.s3_endpoint_url:
+            url = urlsplit(self.s3_endpoint_url)
+            if (
+                url.scheme not in {"http", "https"}
+                or not url.hostname
+                or url.username
+                or url.password
+                or url.query
+                or url.fragment
+                or url.path not in {"", "/"}
+            ):
+                raise ValueError("S3 endpoint must be an explicit HTTP(S) origin")
+        if self.app_env in {"staging", "production"}:
+            if self.storage_provider != "s3":
+                raise ValueError("Production documents require private S3 storage")
+            if self.s3_endpoint_url and not self.s3_endpoint_url.startswith("https://"):
+                raise ValueError("Production storage requires HTTPS")
+        return self
+
     @model_validator(mode="after")
     def ai_config(self):
         if self.ai_provider == "openai" and (

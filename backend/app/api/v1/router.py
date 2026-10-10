@@ -7,6 +7,7 @@ from app.modules.cash.router import router as cash_router
 from app.modules.companies.router import router as companies_router
 from app.modules.customers.router import router as customers_router
 from app.modules.debts.router import router as debts_router
+from app.modules.documents.router import router as documents_router
 from app.modules.expenses.router import router as expenses_router
 from app.modules.inventory.router import router as inventory_router
 from app.modules.products.router import router as products_router
@@ -29,3 +30,5 @@ router.include_router(suppliers_router)
 router.include_router(reports_router)
 
 router.include_router(ai_router)
+
+router.include_router(documents_router)
