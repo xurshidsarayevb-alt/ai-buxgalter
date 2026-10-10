@@ -1,0 +1,90 @@
+{
+  "phase": 8,
+  "version": "0.8.0",
+  "status": "passed",
+  "repository": "xurshidsarayevb-alt/ai-buxgalter",
+  "tested_commit": "132f5fa83aa5e584490d8944dad9d2aa049980e0",
+  "tree": "a3dfe6b0fd35446e600746881ae209bd04b74aee",
+  "workflow_run_id": 38071335725,
+  "job_id": 114269184197,
+  "verification": {
+    "version": "0.8.0",
+    "started_at": "2026-10-10T17:21:13.130139+00:00",
+    "status": "passed",
+    "steps": [
+      {
+        "name": "lock",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "lint",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "format",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "bootstrap",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "pytest",
+        "status": "passed",
+        "exit_code": 0
+      },
+      {
+        "name": "live-http",
+        "status": "passed"
+      }
+    ],
+    "pytest": {
+      "tests": 292,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "duration_seconds": 151.34,
+    "finished_at": "2026-10-10T17:23:44.470030+00:00"
+  },
+  "smoke": {
+    "status": "passed",
+    "version": "0.8.0",
+    "api_requests": 53,
+    "checks": [
+      "live readiness",
+      "OpenAPI",
+      "register/login",
+      "receipt",
+      "split sale",
+      "debt",
+      "sale retry",
+      "transfer retry",
+      "stock failure rollback",
+      "partial debt payment and retry",
+      "expense and payable",
+      "debt payment reversal",
+      "dashboard accrual/cash/debt/inventory reconciliation",
+      "AI report, explicit confirmation and retry",
+      "real Tesseract image upload, review and confirmed expense"
+    ]
+  },
+  "coverage": {
+    "version": "7.16.2",
+    "timestamp": "1791653016696",
+    "lines-valid": "4436",
+    "lines-covered": "4264",
+    "line-rate": "0.9612",
+    "branches-valid": "936",
+    "branches-covered": "828",
+    "branch-rate": "0.8846",
+    "complexity": "0"
+  },
+  "integration_tests": 99,
+  "storage_validation": "Private filesystem and botocore Stubber S3 contract verified. External S3 credentials were not supplied.",
+  "ocr_validation": "Real Tesseract process used in unit and live HTTP flows; eng/rus/uzb installed in CI image."
+}
