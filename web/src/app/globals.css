@@ -887,6 +887,9 @@ textarea {
   flex-wrap: wrap;
   margin-bottom: 22px;
 }
+.filter-grid > .fields {
+  display: contents;
+}
 .filter-grid .field {
   min-width: 130px;
   max-width: 200px;
@@ -1109,4 +1112,9 @@ textarea {
     animation: none !important;
     transition: none !important;
   }
+}
+
+.stat strong {
+  max-width: 100%;
+  overflow-x: auto;
 }

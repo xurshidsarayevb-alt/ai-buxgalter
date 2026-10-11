@@ -283,6 +283,7 @@ export function Assistant() {
             <span className="badge">
               {message.provider === "rules" ? t("rules") : "AI"}
             </span>
+            <span className="badge">{t(String(answer.type))}</span>
             <p className="chat-text">{String(answer.text ?? "")}</p>
             {answer.data && typeof answer.data === "object" ? (
               <Facts data={answer.data as Record<string, unknown>} />

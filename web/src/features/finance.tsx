@@ -5,6 +5,7 @@ import { CommandForm } from "@/components/commands";
 import {
   AddButton,
   Button,
+  ErrorNotice,
   Tabs,
   type Field,
   type Values,
@@ -44,7 +45,7 @@ export function ExpenseForm({
   transform?: (body: Record<string, unknown>) => unknown;
   onSuccess?: (data: unknown) => void;
 }) {
-  const { t, locale } = useWorkspace(),
+  const { t, locale, can, company } = useWorkspace(),
     branches = useOptions("/branches"),
     categories = useOptions("/expense-categories"),
     accounts = useOptions("/financial-accounts"),
@@ -89,13 +90,53 @@ export function ExpenseForm({
       onSuccess={onSuccess}
     >
       {() => (
-        <p className="notice">
-          {locale === "uz"
-            ? "Tovar xaridi qoldiqqa bu yerda qo‘shilmaydi. Ombor kirimi va xarajatni bir xarid uchun takror hisoblamang."
-            : "Покупка товара здесь не увеличивает остатки. Не учитывайте одну закупку дважды как приход и расход."}
-        </p>
+        <>
+          {categories.isSuccess &&
+            categories.data.length === 0 &&
+            can("expenses.write") &&
+            company.scope_mode === "ALL" && <DefaultCategories />}
+          {[branches, categories, accounts, suppliers].map(
+            (query, index) =>
+              query.error && (
+                <ErrorNotice key={index} error={query.error} locale={locale} />
+              ),
+          )}
+          <p className="notice">
+            {locale === "uz"
+              ? "Tovar xaridi qoldiqqa bu yerda qo‘shilmaydi. Ombor kirimi va xarajatni bir xarid uchun takror hisoblamang."
+              : "Покупка товара здесь не увеличивает остатки. Не учитывайте одну закупку дважды как приход и расход."}
+          </p>
+        </>
       )}
     </CommandForm>
+  );
+}
+export function DefaultCategories() {
+  const { api, t, locale, reload } = useWorkspace();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  return (
+    <div className="notice">
+      <Button
+        secondary
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError(null);
+          try {
+            await api("/expense-categories/defaults", { method: "POST" });
+            reload();
+          } catch (e) {
+            setError(e);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {t("defaultCategories")}
+      </Button>
+      {!!error && <ErrorNotice error={error} locale={locale} />}
+    </div>
   );
 }
 export function Finance() {

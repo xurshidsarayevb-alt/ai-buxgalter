@@ -13,10 +13,21 @@ export function money(value: unknown) {
 export function displayMoney(value: unknown, locale = "uz") {
   if (value === null || value === undefined || value === "") return "—";
   try {
-    const [whole, fraction] = money(value).split(".");
+    return displayNumber(money(value), locale);
+  } catch {
+    return "—";
+  }
+}
+export function displayNumber(value: unknown, locale = "uz") {
+  if (value === null || value === undefined || value === "") return "—";
+  try {
+    const n = decimal(value),
+      [whole, fraction] = n.toFixed().split(".");
+    const integer = BigInt(whole);
     return (
-      BigInt(whole).toLocaleString(locale === "uz" ? "uz-UZ" : "ru-RU") +
-      (fraction !== "00" ? "," + fraction : "")
+      (n.isNegative() && integer === 0n ? "-" : "") +
+      integer.toLocaleString(locale === "uz" ? "uz-UZ" : "ru-RU") +
+      (fraction ? "," + fraction : "")
     );
   } catch {
     return "—";

@@ -59,8 +59,14 @@ async def previous(ctx, payload):
 
 
 async def debt_suggestion(request, ctx, payload, plan, conversation_id):
+    uz = payload.locale == "uz"
     if not plan.party_name or not plan.amount or not plan.debt_type:
-        return {"type": "CLARIFICATION", "text": "Kontragent, summa va qarz turini ko‘rsating."}
+        return {
+            "type": "CLARIFICATION",
+            "text": "Kontragent, summa va qarz turini ko‘rsating."
+            if uz
+            else "Укажите контрагента, сумму и тип задолженности.",
+        }
     branch_id = payload.branch_id
     if branch_id:
         await validate_branch(ctx, branch_id)
@@ -77,7 +83,12 @@ async def debt_suggestion(request, ctx, payload, plan, conversation_id):
             )
         )
         if len(branches) != 1:
-            return {"type": "CLARIFICATION", "text": "Qarz yoziladigan filialni tanlang."}
+            return {
+                "type": "CLARIFICATION",
+                "text": "Qarz yoziladigan filialni tanlang."
+                if uz
+                else "Выберите филиал для записи задолженности.",
+            }
         branch_id = branches[0]
     flag = Party.is_customer if plan.debt_type == "RECEIVABLE" else Party.is_supplier
     name = plan.party_name.strip().lower()
@@ -100,7 +111,9 @@ async def debt_suggestion(request, ctx, payload, plan, conversation_id):
             "text": (
                 "Kontragentning ro‘yxatdagi to‘liq nomini yozing. "
                 "Yangi kontragentni avval yarating."
-            ),
+            )
+            if uz
+            else "Укажите полное имя контрагента из списка. Сначала создайте нового контрагента.",
         }
     command = DebtProposal(
         kind="DEBT_OPENING",
@@ -125,7 +138,9 @@ async def debt_suggestion(request, ctx, payload, plan, conversation_id):
     return {
         "type": "ACTION_PROPOSAL",
         "tool": "propose_debt",
-        "text": "Tekshiring va tasdiqlang. Hali moliyaviy yozuv yaratilmadi.",
+        "text": "Tekshiring va tasdiqlang. Hali moliyaviy yozuv yaratilmadi."
+        if uz
+        else "Проверьте и подтвердите. Финансовая запись ещё не создана.",
         "action": canonical(actions.action_data(draft)),
     }
 

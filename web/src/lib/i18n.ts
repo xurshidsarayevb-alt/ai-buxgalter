@@ -1,5 +1,103 @@
 export type Locale = "uz" | "ru";
 export const words = {
+  defaultCategories: [
+    "Standart toifalarni qo‘shish",
+    "Добавить стандартные категории",
+  ],
+  businessManagement: ["Biznes boshqaruvi", "Управление бизнесом"],
+  summary: ["Jami ko‘rsatkichlar", "Итоги"],
+  rows: ["Tafsilotlar", "Подробности"],
+  ACTUAL: ["Hisob ma’lumotlari", "Данные учёта"],
+  FORECAST: ["Taxmin", "Прогноз"],
+  ESTIMATE: ["Taxminiy hisob", "Оценка"],
+  INSUFFICIENT_HISTORY: ["Tarix yetarli emas", "Недостаточно истории"],
+  CLARIFICATION: ["Aniqlashtirish kerak", "Нужно уточнение"],
+  ACTION_PROPOSAL: ["Tasdiqlash uchun taklif", "Предложение для подтверждения"],
+  HELP: ["Yordam", "Помощь"],
+  REDACTED: ["Vakolat o‘zgargan", "Доступ изменён"],
+  average_cost: ["O‘rtacha tannarx", "Средняя себестоимость"],
+  unit_cost_snapshot: [
+    "Savdo vaqtidagi birlik tannarxi",
+    "Себестоимость единицы при продаже",
+  ],
+  cogs_amount: ["Sotilgan tovar tannarxi", "Себестоимость проданного товара"],
+  gross_amount: ["Chegirmadan oldin", "До скидки"],
+  line_discount_amount: ["Satrlar chegirmasi", "Скидки по позициям"],
+  allocated_discount: ["Taqsimlangan chegirma", "Распределённая скидка"],
+  inventory_adjustment_result: [
+    "Ombor tuzatishlari natijasi",
+    "Результат корректировок запасов",
+  ],
+  margin_percent: ["Marja (%)", "Маржа (%)"],
+  opening_entries: ["Boshlang‘ich kirimlar", "Ввод начальных остатков"],
+  closing: ["Yakuniy qoldiq", "Конечный остаток"],
+  transfer_in: ["Ichki o‘tkazma kirimi", "Входящие переводы"],
+  transfer_out: ["Ichki o‘tkazma chiqimi", "Исходящие переводы"],
+  count: ["Soni", "Количество"],
+  aging: ["Qarz muddati guruhlari", "Возраст задолженности"],
+  age_bucket: ["Muddat guruhi", "Возрастная группа"],
+  bucket: ["Guruh", "Группа"],
+  NO_DUE_DATE: ["Muddat belgilanmagan", "Без срока"],
+  NOT_DUE: ["Muddati kelmagan", "Срок не наступил"],
+  "1_30": ["1–30 kun", "1–30 дней"],
+  "31_60": ["31–60 kun", "31–60 дней"],
+  "61_90": ["61–90 kun", "61–90 дней"],
+  OVER_90: ["90 kundan ortiq", "Более 90 дней"],
+  current_period: ["Joriy davr", "Текущий период"],
+  previous_period: ["Oldingi davr", "Предыдущий период"],
+  previous: ["Oldingi qiymat", "Предыдущее значение"],
+  change: ["O‘zgarish", "Изменение"],
+  change_percent: ["O‘zgarish (%)", "Изменение (%)"],
+  days: ["Kunlar soni", "Количество дней"],
+  interpretation: ["Talqin", "Интерпретация"],
+  DIFFERENCE_ONLY_NOT_CAUSATION: [
+    "Farq ko‘rsatildi; sabab isbotlanmagan",
+    "Показано различие; причинность не установлена",
+  ],
+  on_hand: ["Mavjud qoldiq", "Текущий остаток"],
+  average_daily: ["Kunlik o‘rtacha savdo", "Средние продажи за день"],
+  days_remaining: ["Taxminiy qolgan kunlar", "Оценка оставшихся дней"],
+  active_sale_days: ["Savdo bo‘lgan kunlar", "Дни с продажами"],
+  horizon_days: ["Prognoz davri (kun)", "Горизонт прогноза (дней)"],
+  eligible_products: [
+    "Hisobga mos mahsulotlar",
+    "Товары с достаточной историей",
+  ],
+  assumptions: ["Taxmin shartlari", "Допущения"],
+  CONSTANT_DEMAND: ["Talab o‘zgarmaydi", "Спрос не меняется"],
+  NO_NEW_RECEIPTS: [
+    "Yangi kirimlar hisobga olinmagan",
+    "Новые поступления не учитываются",
+  ],
+  NO_SEASONALITY_MODEL: [
+    "Mavsumiylik hisobga olinmagan",
+    "Сезонность не учитывается",
+  ],
+  LOST_SALES_NOT_OBSERVED: [
+    "Yo‘qotilgan savdolar o‘lchanmagan",
+    "Потерянные продажи не измерены",
+  ],
+  OPENING: ["Boshlang‘ich qoldiq", "Начальный остаток"],
+  RECEIPT: ["Kirim", "Приход"],
+  WRITE_OFF: ["Hisobdan chiqarish", "Списание"],
+  TRANSFER: ["O‘tkazma", "Перемещение"],
+  ADJUSTMENT: ["Inventarizatsiya", "Инвентаризация"],
+  SALE: ["Savdo", "Продажа"],
+  SALE_PAYMENT: ["Savdo to‘lovi", "Оплата продажи"],
+  DEBT_PAYMENT: ["Qarz to‘lovi", "Оплата долга"],
+  DEBT_PAYMENT_REVERSE: ["Qarz to‘lovini qaytarish", "Сторно оплаты долга"],
+  EXPENSE: ["Xarajat", "Расход"],
+  DEBT_OPENING: ["Boshlang‘ich qarz", "Начальная задолженность"],
+  POSTED: ["Yozilgan", "Проведено"],
+  EXPIRED: ["Muddati tugagan", "Срок истёк"],
+  tax: ["Soliq (hujjatda)", "Налог в документе"],
+  generated_at: ["Hisob vaqti", "Время расчёта"],
+  basis: ["Hisob asosi", "Основа расчёта"],
+  AS_OF_DATE_TO: ["Davr oxiridagi holat", "Состояние на конец периода"],
+  PERIOD: ["Tanlangan davr", "Выбранный период"],
+  report: ["Hisobot", "Отчёт"],
+  scope: ["Vakolat doirasi", "Область доступа"],
+  supplier: ["Ta’minotchi", "Поставщик"],
   operating_result: ["Operatsion natija", "Операционный результат"],
   paid_at_sale: ["Savdo vaqtidagi to‘lov", "Оплата при продаже"],
   credit_at_sale: ["Savdo vaqtidagi nasiya", "Долг при продаже"],
@@ -345,4 +443,39 @@ export function errorText(locale: Locale, error: unknown) {
         ? "Amal bajarilmadi. Ma’lumotlarni tekshiring."
         : "Операция не выполнена. Проверьте данные.")
   );
+}
+
+export function displayDate(locale: Locale, date = new Date()) {
+  if (locale === "ru")
+    return new Intl.DateTimeFormat("ru-RU", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "Asia/Tashkent",
+    }).format(date);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      day: "numeric",
+      month: "numeric",
+      year: "numeric",
+      timeZone: "Asia/Tashkent",
+    })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value]),
+  );
+  const months = [
+    "yanvar",
+    "fevral",
+    "mart",
+    "aprel",
+    "may",
+    "iyun",
+    "iyul",
+    "avgust",
+    "sentabr",
+    "oktabr",
+    "noyabr",
+    "dekabr",
+  ];
+  return `${Number(parts.day)}-${months[Number(parts.month) - 1]} ${parts.year}`;
 }

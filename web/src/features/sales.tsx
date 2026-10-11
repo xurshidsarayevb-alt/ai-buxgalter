@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import {
   useOptions,
@@ -138,6 +138,11 @@ export function SaleForm({
     [checked, setChecked] = useState(false),
     [error, setError] = useState<unknown>(),
     lock = useRef(false);
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
   let totals = {
     total_amount: "0.00",
     paid_amount: "0.00",
@@ -163,7 +168,7 @@ export function SaleForm({
         !lines.length ||
         lines.some((l) => !l.product_id || decimal(l.quantity).lte(0)) ||
         new Set(lines.map((l) => l.product_id)).size !== lines.length ||
-        decimal(totals.total_amount).lte(0) ||
+        decimal(totals.total_amount).lt(0) ||
         decimal(totals.debt_amount).lt(0) ||
         payments.some((p) => !p.account_id || decimal(p.amount).lte(0))
       )
@@ -234,7 +239,19 @@ export function SaleForm({
       setError(e);
       if (e instanceof ApiError && e.status === 409) {
         setPreview(null);
-        void products.refetch();
+        const fresh = await products.refetch();
+        setLines((current) =>
+          current.map((line) => {
+            const product = fresh.data?.find((p) => p.id === line.product_id);
+            return product
+              ? {
+                  ...line,
+                  price: String(product.sale_price),
+                  version: Number(product.version),
+                }
+              : line;
+          }),
+        );
       }
     } finally {
       lock.current = false;

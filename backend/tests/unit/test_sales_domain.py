@@ -1,3 +1,4 @@
+import hashlib
 from datetime import date
 from decimal import Decimal as D
 from random import Random
@@ -117,6 +118,22 @@ def test_sale_request_hash_includes_prices_dates_and_normalizes_order():
     assert request_hash(original) == request_hash(SaleCreate(**payload))
     payload["due_date"] = "2030-01-02"
     assert request_hash(original) != request_hash(SaleCreate(**payload))
+
+
+def test_optional_product_version_preserves_pre_web_release_idempotency_hash():
+    # The canonical JSON was emitted by the 0.8 SaleCreate schema, before the new field.
+    old_json = (
+        '{"customer_id":null,"discount_amount":"0","due_date":null,"items":'
+        '[{"discount_amount":"0","price":null,"product_id":'
+        '"00000000-0000-0000-0000-000000000002","quantity":"1"}],"payments":[], '
+        '"warehouse_id":"00000000-0000-0000-0000-000000000001"}'
+    ).replace(", ", ",")
+    payload = SaleCreate(
+        warehouse_id=UUID(int=1), items=[{"product_id": UUID(int=2), "quantity": "1"}]
+    )
+    assert request_hash(payload) == hashlib.sha256(old_json.encode()).hexdigest()
+    payload.items[0].expected_product_version = 1
+    assert request_hash(payload) != hashlib.sha256(old_json.encode()).hexdigest()
 
 
 @pytest.mark.parametrize(

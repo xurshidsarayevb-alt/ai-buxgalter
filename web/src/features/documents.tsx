@@ -133,7 +133,7 @@ function DocumentDetail({ id, onClose }: { id: string; onClose: () => void }) {
     [imageError, setImageError] = useState<unknown>(),
     [review, setReview] = useState(false),
     [action, setAction] = useState(""),
-    [reviewId] = useState(() => crypto.randomUUID());
+    [reviewId, setReviewId] = useState(() => crypto.randomUUID());
   const doc = query.data as Row | undefined,
     extraction = doc?.extraction as Extraction | undefined;
   useEffect(() => {
@@ -232,7 +232,12 @@ function DocumentDetail({ id, onClose }: { id: string; onClose: () => void }) {
           ) : null}
           {can("documents.write") && doc?.status !== "EXECUTED" && (
             <div className="actions">
-              <Button onClick={() => setReview(true)}>
+              <Button
+                onClick={() => {
+                  setReviewId(crypto.randomUUID());
+                  setReview(true);
+                }}
+              >
                 {t("reviewExpense")}
               </Button>
             </div>

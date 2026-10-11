@@ -201,6 +201,11 @@ function StockForm({
     [preview, setPreview] = useState<Record<string, unknown> | null>(null),
     [checked, setChecked] = useState(false),
     [error, setError] = useState<unknown>();
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
   const stocks = useOptions(
     "/inventory/stocks?warehouse_id=" + str(values, "warehouse_id"),
     !!values.warehouse_id && kind === "adjustments",

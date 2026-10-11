@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import Field, model_serializer, model_validator
 
 from app.common.money import Money, PositiveQuantity
 from app.modules.auth.schemas import StrictInput
@@ -15,6 +15,14 @@ class SaleLine(StrictInput):
     quantity: PositiveQuantity
     price: Money | None = None
     discount_amount: Money = Decimal("0")
+
+    @model_serializer(mode="wrap")
+    def preserve_legacy_command_hash(self, handler):
+        data = handler(self)
+        # Old requests must retain their pre-0.9 idempotency fingerprint.
+        if self.expected_product_version is None:
+            data.pop("expected_product_version", None)
+        return data
 
 
 class SalePayment(StrictInput):

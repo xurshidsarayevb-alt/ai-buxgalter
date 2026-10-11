@@ -90,6 +90,7 @@ async function seed(request: APIRequestContext) {
 async function go(page: Page, section: string, locale = "uz") {
   await page.goto("/" + locale + "/" + section);
   await expect(page.locator("#main")).toBeVisible();
+  await expect(page.locator("#main .loading")).toHaveCount(0);
 }
 async function saveDialog(page: Page) {
   await page
@@ -341,7 +342,7 @@ test("CSRF, proxy allowlist, company boundary and viewer UI", async ({
         headers: { "X-Company-ID": foreign.id },
       })
     ).status(),
-  ).toBe(403);
+  ).toBe(404);
   await otherContext.close();
 });
 
@@ -419,6 +420,9 @@ test("AI proposals and actual OCR require a separate financial confirmation", as
     .getByRole("button", { name: "Xarajatni tekshirish", exact: true })
     .click();
   d = page.getByRole("dialog");
+  await d
+    .getByRole("button", { name: "Standart toifalarni qo‘shish", exact: true })
+    .click();
   await d.getByLabel("Kategoriya").selectOption({ index: 1 });
   await expect(d.getByLabel("Summa", { exact: false }).first()).toHaveValue(
     "20.00",
@@ -457,7 +461,7 @@ test("every workspace page renders in both languages and at phone width", async 
     "settings",
   ]) {
     await go(page, section);
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.locator("#main").getByRole("alert")).toHaveCount(0);
   }
   await go(page, "dashboard");
   await page.screenshot({

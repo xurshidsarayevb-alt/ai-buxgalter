@@ -28,7 +28,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { apiClient, arrayData, request, type Row } from "@/lib/api";
-import { errorText, translate, type Locale } from "@/lib/i18n";
+import { displayDate, errorText, translate, type Locale } from "@/lib/i18n";
 import { WorkspaceContext, type Workspace } from "./workspace-context";
 import { CommandsProvider, CommandForm } from "./commands";
 import { Button, ErrorNotice, Spinner } from "./ui";
@@ -229,6 +229,7 @@ function Auth({ locale, onLogin }: { locale: Locale; onLogin: () => void }) {
               <span className="password">
                 <input
                   name="password"
+                  aria-label={t("password")}
                   type={show ? "text" : "password"}
                   required
                   minLength={register ? 12 : 1}
@@ -508,7 +509,7 @@ function WorkspaceShell({
             <a href={"/" + locale + "/dashboard"} className="brand">
               <span className="brand-mark">b</span>
               <span>
-                AI Buxgalter<small>Biznes boshqaruvi</small>
+                AI Buxgalter<small>{t("businessManagement")}</small>
               </span>
             </a>
             <button
@@ -579,17 +580,7 @@ function WorkspaceShell({
                   <span className="eyebrow">{String(company.name)}</span>
                   <h1>{t(current)}</h1>
                 </div>
-                <span className="date-label">
-                  {new Intl.DateTimeFormat(
-                    locale === "uz" ? "uz-UZ" : "ru-RU",
-                    {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                      timeZone: "Asia/Tashkent",
-                    },
-                  ).format(new Date())}
-                </span>
+                <span className="date-label">{displayDate(locale)}</span>
               </div>
               <CommandsProvider>
                 {available.some(([id]) => id === current) ? (

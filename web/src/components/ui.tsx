@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { X, LoaderCircle, PackageOpen, Plus } from "lucide-react";
 import { useWorkspace } from "./workspace-context";
-import { displayMoney } from "@/lib/money";
+import { displayMoney, displayNumber } from "@/lib/money";
 import type { Row } from "@/lib/api";
 import { errorText, type Locale, translate } from "@/lib/i18n";
 
@@ -291,7 +291,7 @@ export function Summary({ values }: { values: Record<string, unknown> }) {
             <dt>{t(key)}</dt>
             <dd>
               {typeof value === "string" && /^-?\d+\.\d+$/.test(value)
-                ? displayMoney(value, locale)
+                ? displayNumber(value, locale)
                 : Array.isArray(value)
                   ? value.join(", ")
                   : typeof value === "object"
@@ -373,7 +373,7 @@ function cell(
     return new Date(s).toLocaleString(locale === "uz" ? "uz-UZ" : "ru-RU", {
       timeZone: "Asia/Tashkent",
     });
-  if (/^-?\d+\.\d+$/.test(s)) return displayMoney(s, locale);
+  if (/^-?\d+\.\d+$/.test(s)) return displayNumber(s, locale);
   return t(s);
 }
 export function Tabs({

@@ -153,7 +153,7 @@ export function Customers() {
           { key: "notes", type: "textarea" as const },
         ]
       : []),
-    ...(form !== "new"
+    ...(form !== "new" && company.role !== "CASHIER"
       ? [{ key: "is_active", type: "checkbox" as const, value: true }]
       : []),
   ].map((f) => ({
@@ -227,8 +227,9 @@ export function Customers() {
               ? {
                   version: form.version,
                   phone: v.phone || null,
-                  address: v.address || null,
-                  notes: v.notes || null,
+                  ...(can("customers.private.read")
+                    ? { address: v.address || null, notes: v.notes || null }
+                    : {}),
                 }
               : {}),
           })}

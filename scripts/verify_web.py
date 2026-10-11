@@ -3,6 +3,7 @@
 import json
 import os
 import secrets
+import signal
 import subprocess
 import sys
 import time
@@ -57,11 +58,11 @@ def main():
     try:
         for name, command, cwd in (
             ("api", [python, "-m", "uvicorn", "app.main:create_app", "--factory", "--host", "127.0.0.1", "--port", "8000", "--no-access-log"], BACKEND),
-            ("web", ["npm", "run", "start"], WEB),
+            ("web", ["node", "scripts/start.mjs"], WEB),
         ):
             output = (OUT / f"{name}.log").open("w")
             logs.append(output)
-            processes.append(subprocess.Popen(command, cwd=cwd, env=env, stdout=output, stderr=subprocess.STDOUT))
+            processes.append(subprocess.Popen(command, cwd=cwd, env=env, stdout=output, stderr=subprocess.STDOUT, start_new_session=True))
         ready = False
         for _ in range(60):
             try:
@@ -85,13 +86,14 @@ def main():
         if result.returncode or summary["unexpected"] or summary["flaky"] or summary["skipped"]:
             raise RuntimeError("Browser verification failed")
     finally:
-        for process in processes:
-            process.terminate()
+        for process in reversed(processes):
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGTERM)
         for process in processes:
             try:
                 process.wait(timeout=10)
             except subprocess.TimeoutExpired:
-                process.kill()
+                os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
         for output in logs:
             output.close()
