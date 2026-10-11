@@ -64,7 +64,9 @@ Number ishlatilishi pul qiymatining saqlanishiga ta’sir qilmaydi; matnlar exac
 Savdo satrida optional `expected_product_version` qo‘shildi. Narx yoki mahsulot
 previewdan keyin o‘zgarsa backend 409 `PRODUCT_VERSION_CONFLICT` qaytaradi va
 ledgerga yozmaydi. Muvaffaqiyatli oldingi idempotent so‘rov esa eski version bilan
-ham ayni natijani qaytaradi. Eski API mijozlari uchun maydon optional.
+ham ayni natijani qaytaradi. Eski API mijozlari uchun maydon optional. Maydon berilmasa, avvalgi idempotency hash o‘zgarmaydi; release oldidan yozilgan so‘rovni qayta yuborish xavfsiz.
+
+Toifalar bo‘sh bo‘lsa, vakolatli foydalanuvchi xarajat shaklidan standart toifalarni qo‘shadi. Standartlar avtomatik moliyaviy yozuv yaratmaydi.
 
 Moliyaviy amal previewdan so‘ng bitta UUID va muzlatilgan body bilan yuboriladi.
 Brauzerning shu tabdagi sessionStorage navbati user/company bo‘yicha ajratilgan.
@@ -86,6 +88,7 @@ Hech biri `NEXT_PUBLIC_` o‘zgaruvchi bo‘lmasin.
 
 Host development uchun `web/.env.example` dan mahalliy konfiguratsiya,
 `npm ci`, `npm run dev`. Build `npm run build`, `npm run start`.
+`npm run start` standalone serverni ishga tushiradi; build static fayllarni unga ko‘chiradi.
 Backend OpenAPI o‘zgarsa `npm run api:types` yo‘l allowlisti va TypeScript
 schema turlarini qayta yaratadi. `npm run format` formatlaydi.
 
@@ -108,3 +111,17 @@ Texnik manbalar: [Next.js CSP](https://nextjs.org/docs/app/guides/content-securi
 [Route handlers](https://nextjs.org/docs/app/getting-started/route-handlers),
 [Redis Node client](https://redis.io/docs/latest/develop/clients/nodejs/),
 [Playwright CI](https://playwright.dev/docs/ci).
+
+## Fayllar va API o‘zgarishi
+
+- `web/src/components/`: auth/kompaniya qobig‘i, umumiy maydonlar, command preview va retry.
+- `web/src/features/`: 11 biznes bo‘limining sahifalari.
+- `web/src/app/api/`: login, logout, session, health va cheklangan backend proxy.
+- `web/src/lib/server/`: shifrlangan Redis sessiyasi, refresh lock va konfiguratsiya.
+- `backend/app/modules/sales/schemas.py` va `service.py`: optional mahsulot version tekshiruvi.
+- `web/tests/`, `.github/workflows/web.yml`, `scripts/verify_web.py`: unit va haqiqiy brauzer tekshiruvlari.
+- `infra/compose.yaml`, `web/Dockerfile`: frontendni backend bilan birga ishga tushirish.
+
+To‘liq ro‘yxat `docs/files.md` da. FastAPI uchun yangi endpoint yo‘q; `POST /api/v1/sales` satri `expected_product_version` qabul qiladi. BFF manzillari backenddagi biznes API bilan bir xil emas: brauzer token olmasdan `/api/backend/*` orqali ishlaydi.
+
+Keyingi bosqich — Flutter: shifrlangan SQLite, doimiy outbox, server bilan tasdiqlangan sync va foydalanuvchi ko‘radigan konfliktlar.

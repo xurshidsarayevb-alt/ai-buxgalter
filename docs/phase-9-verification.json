@@ -1,0 +1,117 @@
+{
+  "phase": 9,
+  "version": "0.9.0",
+  "status": "passed",
+  "repository": "xurshidsarayevb-alt/ai-buxgalter",
+  "backend": {
+    "tested_commit": "3b989c029815c0fb621b4cb9c6b0357a521e70d9",
+    "workflow_run_id": 38145773054,
+    "job_id": 114488673729,
+    "verification": {
+      "version": "0.9.0",
+      "started_at": "2026-10-11T14:06:09.089285+00:00",
+      "status": "passed",
+      "steps": [
+        {
+          "name": "lock",
+          "status": "passed",
+          "exit_code": 0
+        },
+        {
+          "name": "lint",
+          "status": "passed",
+          "exit_code": 0
+        },
+        {
+          "name": "format",
+          "status": "passed",
+          "exit_code": 0
+        },
+        {
+          "name": "bootstrap",
+          "status": "passed",
+          "exit_code": 0
+        },
+        {
+          "name": "pytest",
+          "status": "passed",
+          "exit_code": 0
+        },
+        {
+          "name": "live-http",
+          "status": "passed"
+        }
+      ],
+      "pytest": {
+        "tests": 294,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "duration_seconds": 161.29,
+      "finished_at": "2026-10-11T14:08:50.380431+00:00"
+    },
+    "smoke": {
+      "status": "passed",
+      "version": "0.9.0",
+      "api_requests": 53,
+      "checks": [
+        "live readiness",
+        "OpenAPI",
+        "register/login",
+        "receipt",
+        "split sale",
+        "debt",
+        "sale retry",
+        "transfer retry",
+        "stock failure rollback",
+        "partial debt payment and retry",
+        "expense and payable",
+        "debt payment reversal",
+        "dashboard accrual/cash/debt/inventory reconciliation",
+        "AI report, explicit confirmation and retry",
+        "real Tesseract image upload, review and confirmed expense"
+      ]
+    },
+    "coverage": {
+      "version": "7.16.2",
+      "timestamp": "1791727722185",
+      "lines-valid": "4446",
+      "lines-covered": "4274",
+      "line-rate": "0.9613",
+      "branches-valid": "940",
+      "branches-covered": "832",
+      "branch-rate": "0.8851",
+      "complexity": "0"
+    }
+  },
+  "web": {
+    "tested_commit": "4e4c07e64b1d0b5e6aeabf5021b2795ddacd6057",
+    "tree": "c694c0e7324c26bea307186ed0eaaa298552ff3c",
+    "workflow_run_id": 38146152327,
+    "job_id": 114489822260,
+    "unit_tests": 9,
+    "verification": {
+      "expected": 5,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "duration_ms": 26116.046,
+      "unhandled_server_error": false
+    },
+    "checks": [
+      "UI registration and company/branch/warehouse/product/account setup",
+      "server committed sale followed by network failure, reload and same-key recovery",
+      "debt settlement, cash balance and report XLSX reconciliation",
+      "CSRF, proxy allowlist, cross-company isolation, viewer permissions and hidden cost",
+      "twelve concurrent refresh requests rotate the session once",
+      "real Tesseract image review and AI proposals require explicit financial confirmation",
+      "eleven workspace pages, Uzbek/Russian and phone layout"
+    ],
+    "visual_review": "Desktop and 390px Russian phone screenshots inspected; no page overflow.",
+    "limitations": [
+      "No actual hosting/domain or external mail/SMS/LLM/S3 credentials supplied.",
+      "Flutter, public account verification/recovery, security and deployment phases remain."
+    ]
+  }
+}
