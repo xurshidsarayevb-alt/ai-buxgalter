@@ -15,3 +15,8 @@ artifacts/
 coverage.xml
 
 data/
+node_modules/
+.next/
+*.tsbuildinfo
+playwright-report/
+test-results/

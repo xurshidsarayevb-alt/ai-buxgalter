@@ -1,0 +1,262 @@
+[
+  {
+    "pattern": "^/auth/me$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/auth/sessions$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/auth/sessions/[a-fA-F0-9-]{36}$",
+    "methods": ["DELETE"]
+  },
+  {
+    "pattern": "^/companies$",
+    "methods": ["POST", "GET"]
+  },
+  {
+    "pattern": "^/companies/[a-fA-F0-9-]{36}$",
+    "methods": ["GET", "PATCH"]
+  },
+  {
+    "pattern": "^/memberships$",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "pattern": "^/memberships/[a-fA-F0-9-]{36}$",
+    "methods": ["PATCH"]
+  },
+  {
+    "pattern": "^/branches$",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "pattern": "^/branches/[a-fA-F0-9-]{36}$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/audit-events$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/memberships/[a-fA-F0-9-]{36}/scope$",
+    "methods": ["PATCH"]
+  },
+  {
+    "pattern": "^/product-categories$",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "pattern": "^/products$",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "pattern": "^/products/[a-fA-F0-9-]{36}$",
+    "methods": ["GET", "PATCH"]
+  },
+  {
+    "pattern": "^/warehouses$",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "pattern": "^/warehouses/[a-fA-F0-9-]{36}$",
+    "methods": ["GET", "PATCH"]
+  },
+  {
+    "pattern": "^/inventory/openings$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/inventory/receipts$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/inventory/write-offs$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/inventory/transfers$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/inventory/adjustments$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/inventory/stocks$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/inventory/documents$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/inventory/documents/[a-fA-F0-9-]{36}$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/inventory/transactions$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/customers$",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "pattern": "^/customers/[a-fA-F0-9-]{36}$",
+    "methods": ["GET", "PATCH"]
+  },
+  {
+    "pattern": "^/financial-accounts$",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "pattern": "^/financial-accounts/[a-fA-F0-9-]{36}$",
+    "methods": ["GET", "PATCH"]
+  },
+  {
+    "pattern": "^/financial-accounts/[a-fA-F0-9-]{36}/opening$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/account-transfers$",
+    "methods": ["POST", "GET"]
+  },
+  {
+    "pattern": "^/account-transfers/[a-fA-F0-9-]{36}$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/money-transactions$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/payments$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/payments/[a-fA-F0-9-]{36}$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/sales$",
+    "methods": ["POST", "GET"]
+  },
+  {
+    "pattern": "^/sales/[a-fA-F0-9-]{36}$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/debts$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/debts/[a-fA-F0-9-]{36}$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/debts/openings$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/debts/[a-fA-F0-9-]{36}/payments$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/debt-payments$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/debt-payments/[a-fA-F0-9-]{36}$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/debt-payments/[a-fA-F0-9-]{36}/reversals$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/expense-categories$",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "pattern": "^/expense-categories/defaults$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/expense-categories/[a-fA-F0-9-]{36}$",
+    "methods": ["PATCH"]
+  },
+  {
+    "pattern": "^/expenses$",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "pattern": "^/expenses/[a-fA-F0-9-]{36}$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/suppliers$",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "pattern": "^/suppliers/[a-fA-F0-9-]{36}$",
+    "methods": ["GET", "PATCH"]
+  },
+  {
+    "pattern": "^/dashboard$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/reports/(?:sales|expenses|profit-loss|cashflow|debts|inventory|product-sales|product-profitability)$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/reports/(?:sales|expenses|profit-loss|cashflow|debts|inventory|product-sales|product-profitability)/export/(?:xlsx|pdf)$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/ai/chat$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/ai/conversations$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/ai/conversations/[a-fA-F0-9-]{36}$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/ai/actions$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/ai/actions/[a-fA-F0-9-]{36}$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/ai/actions/[a-fA-F0-9-]{36}/confirm$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/ai/actions/[a-fA-F0-9-]{36}/cancel$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/documents$",
+    "methods": ["POST", "GET"]
+  },
+  {
+    "pattern": "^/documents/[a-fA-F0-9-]{36}$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/documents/[a-fA-F0-9-]{36}/file$",
+    "methods": ["GET"]
+  },
+  {
+    "pattern": "^/documents/[a-fA-F0-9-]{36}/review$",
+    "methods": ["POST"]
+  }
+]

@@ -16,6 +16,7 @@ for name, value in [
     ("GENERATE_OWNER_PASSWORD", owner),
     ("GENERATE_APP_PASSWORD", app),
     ("GENERATE_JWT_KEY", jwt),
+    ("GENERATE_BFF_SESSION_KEY", secrets.token_hex(32)),
 ]:
     content = content.replace(name, value)
 with target.open("x") as output:

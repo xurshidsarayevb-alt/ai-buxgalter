@@ -168,6 +168,15 @@ async def post_sale(request, ctx, payload, key):
     bases = {}
     for line in payload.items:
         product = products[line.product_id]
+        if (
+            line.expected_product_version is not None
+            and product.version != line.expected_product_version
+        ):
+            raise AppError(
+                "PRODUCT_VERSION_CONFLICT",
+                "Mahsulot yangilangan; narxni qayta yuklab, savdoni qayta tekshiring",
+                409,
+            )
         price = product.sale_price if line.price is None else line.price
         if price != product.sale_price:
             require_permission(ctx.membership.role, "sales.price_override")

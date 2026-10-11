@@ -101,6 +101,38 @@ def counts(cid):
         ]
 
 
+def test_sale_preview_product_version_and_successful_retry(client):
+    _, cid, h, _, w, p, accounts, _ = setup(client)
+    product = client.get("/api/v1/products/" + p[0], headers=h).json()["data"]
+    payload = sale_body(w[0], p[0], accounts[0])
+    payload["items"][0]["expected_product_version"] = product["version"]
+    updated = client.patch(
+        "/api/v1/products/" + p[0],
+        headers=h,
+        json={"version": product["version"], "sale_price": "25.00"},
+    )
+    assert updated.status_code == 200
+    before = counts(cid)
+    rejected = post(client, "/sales", h, payload, status=409)
+    assert rejected.json()["error"]["code"] == "PRODUCT_VERSION_CONFLICT"
+    assert counts(cid) == before
+    payload["items"][0]["expected_product_version"] = updated.json()["data"]["version"]
+    payload["payments"][0]["amount"] = "25.00"
+    key = uuid4().hex
+    sale = post(client, "/sales", h, payload, key=key).json()["data"]
+    edited = client.patch(
+        "/api/v1/products/" + p[0],
+        headers=h,
+        json={"version": updated.json()["data"]["version"], "sale_price": "30.00"},
+    )
+    assert edited.status_code == 200
+    before = counts(cid)
+    replay = post(client, "/sales", h, payload, key=key).json()
+    assert replay["data"] == sale
+    assert replay["meta"]["replayed"] is True
+    assert counts(cid) == before
+
+
 def test_sale_split_payment_credit_cogs_and_stock_are_atomic(client):
     _, cid, h, _, w, p, a, customer = setup(client)
     stock_post(client, h, "receipts", w[0], [line(p[0], 10, 20)])

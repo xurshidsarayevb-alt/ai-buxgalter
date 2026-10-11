@@ -1,0 +1,61 @@
+name: Web verification
+
+on:
+  push:
+    paths: ['web/**', 'backend/**', 'scripts/verify_web.py', '.github/workflows/web.yml', 'infra/compose.yaml']
+  pull_request:
+    paths: ['web/**', 'backend/**', 'scripts/verify_web.py', '.github/workflows/web.yml', 'infra/compose.yaml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_DB: web_e2e_test
+          POSTGRES_USER: web_e2e_admin
+          POSTGRES_PASSWORD: isolated-web-test-only-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd 'pg_isready -U web_e2e_admin -d web_e2e_test'
+          --health-interval 5s --health-timeout 3s --health-retries 12
+      redis:
+        image: redis:7-bookworm
+        ports: ['6379:6379']
+        options: --health-cmd 'redis-cli ping' --health-interval 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install verification tools
+        run: |
+          python3 -m pip install uv==0.12.19
+          uv sync --frozen --project backend
+          npm ci --prefix web
+          cd web
+          npx playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-rus tesseract-ocr-uzb fonts-dejavu-core
+      - name: Real API, secure BFF and browser workflows
+        run: python3 scripts/verify_web.py
+      - name: Save web verification evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-verification
+          path: |
+            artifacts/web-verification/
+            web/test-results/
+          if-no-files-found: error
+          retention-days: 14

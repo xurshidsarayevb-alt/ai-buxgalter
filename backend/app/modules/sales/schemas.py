@@ -11,6 +11,7 @@ from app.modules.cash.schemas import PositiveMoney
 
 class SaleLine(StrictInput):
     product_id: UUID
+    expected_product_version: int | None = Field(default=None, ge=1, strict=True)
     quantity: PositiveQuantity
     price: Money | None = None
     discount_amount: Money = Decimal("0")
