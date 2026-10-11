@@ -23,12 +23,12 @@ jobs:
           POSTGRES_PASSWORD: isolated-web-test-only-password
         ports: ['5432:5432']
         options: >-
-          --health-cmd 'pg_isready -U web_e2e_admin -d web_e2e_test'
+          --health-cmd "pg_isready -U web_e2e_admin -d web_e2e_test"
           --health-interval 5s --health-timeout 3s --health-retries 12
       redis:
         image: redis:7-bookworm
         ports: ['6379:6379']
-        options: --health-cmd 'redis-cli ping' --health-interval 5s --health-retries 12
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 12
     steps:
       - uses: actions/checkout@v7
         with:
