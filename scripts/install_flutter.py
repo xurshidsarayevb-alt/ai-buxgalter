@@ -8,7 +8,7 @@ import urllib.request
 from pathlib import Path
 
 VERSION = "3.47.5"
-MANIFEST = "https://storage.googleapis.com/flutter_infra_release/flutter/releases/releases_linux.json"
+MANIFEST = "https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json"
 
 
 def main():
@@ -23,7 +23,7 @@ def main():
         if row["version"] == VERSION and row["channel"] == "stable"
         and row.get("dart_sdk_arch", "x64") == "x64"
     )
-    if manifest["base_url"] != "https://storage.googleapis.com/flutter_infra_release/flutter":
+    if manifest["base_url"] != "https://storage.googleapis.com/flutter_infra_release/releases":
         raise SystemExit("Unexpected Flutter distribution origin")
     archive = destination / "sdk.tar.xz"
     with urllib.request.urlopen(manifest["base_url"] + "/" + release["archive"], timeout=120) as response, archive.open("wb") as output:
