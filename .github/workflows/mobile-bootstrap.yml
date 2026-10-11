@@ -1,0 +1,30 @@
+name: Mobile platform bootstrap
+on:
+  push:
+    paths: ['scripts/install_flutter.py', '.github/workflows/mobile-bootstrap.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scaffold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install verified Flutter SDK
+        run: python3 scripts/install_flutter.py "$RUNNER_TEMP/flutter-sdk"
+      - name: Generate official Android and iOS platform projects
+        run: |
+          export PATH="$RUNNER_TEMP/flutter-sdk/flutter/bin:$PATH"
+          flutter config --no-analytics
+          flutter create --no-pub --platforms=android,ios --org uz.aibuxgalter --project-name ai_buxgalter artifacts/mobile-bootstrap/project
+          flutter --version --machine > artifacts/mobile-bootstrap/flutter-version.json
+          cp "$RUNNER_TEMP/flutter-sdk/release.json" artifacts/mobile-bootstrap/flutter-release.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mobile-bootstrap
+          path: artifacts/mobile-bootstrap/
+          include-hidden-files: true
+          retention-days: 14
