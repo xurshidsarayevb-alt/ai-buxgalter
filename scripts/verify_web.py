@@ -80,10 +80,11 @@ def main():
         result = subprocess.run(["npm", "run", "test:e2e"], cwd=WEB, env=env)
         report = json.loads((OUT / "playwright.json").read_text())
         stats = report["stats"]
-        summary = {"expected": stats["expected"], "unexpected": stats["unexpected"], "flaky": stats["flaky"], "skipped": stats["skipped"], "duration_ms": stats["duration"]}
+        unhandled = "unhandledRejection" in (OUT / "web.log").read_text()
+        summary = {"expected": stats["expected"], "unexpected": stats["unexpected"], "flaky": stats["flaky"], "skipped": stats["skipped"], "duration_ms": stats["duration"], "unhandled_server_error": unhandled}
         (OUT / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
         print("WEB_VERIFICATION_JSON=" + json.dumps(summary), flush=True)
-        if result.returncode or summary["unexpected"] or summary["flaky"] or summary["skipped"]:
+        if result.returncode or summary["unexpected"] or summary["flaky"] or summary["skipped"] or unhandled:
             raise RuntimeError("Browser verification failed")
     finally:
         for process in reversed(processes):

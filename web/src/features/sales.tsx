@@ -347,6 +347,7 @@ export function SaleForm({
                   <span>{t("product_id")}</span>
                   <select
                     required
+                    aria-label={t("product_id")}
                     value={line.product_id}
                     onChange={(e) => {
                       const p = products.data?.find(
@@ -442,6 +443,7 @@ export function SaleForm({
                   <span>{t("account_id")}</span>
                   <select
                     required
+                    aria-label={t("account_id")}
                     value={payment.account_id}
                     onChange={(e) =>
                       setPayments(

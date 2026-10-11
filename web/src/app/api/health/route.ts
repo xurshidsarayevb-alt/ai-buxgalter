@@ -5,7 +5,7 @@ export async function GET() {
   try {
     const [api] = await Promise.all([
       backend("/health/ready", { signal: AbortSignal.timeout(3000) }),
-      (await redisClient()).ping(),
+      redisClient().then((client) => client.ping()),
     ]);
     return NextResponse.json(
       { ready: api.ok },

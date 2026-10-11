@@ -73,7 +73,7 @@ export async function boundedBody(request: NextRequest, maximum = 131072) {
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
-    void reader.cancel();
+    void reader.cancel().catch(() => {});
   }, 20000);
   try {
     while (true) {
