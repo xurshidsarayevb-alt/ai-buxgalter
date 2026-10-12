@@ -14,6 +14,7 @@ from app.modules.products.router import router as products_router
 from app.modules.reports.router import router as reports_router
 from app.modules.sales.router import router as sales_router
 from app.modules.suppliers.router import router as suppliers_router
+from app.modules.sync.router import router as sync_router
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(health_router)
@@ -32,3 +33,5 @@ router.include_router(reports_router)
 router.include_router(ai_router)
 
 router.include_router(documents_router)
+
+router.include_router(sync_router)

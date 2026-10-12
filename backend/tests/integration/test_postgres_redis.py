@@ -112,6 +112,9 @@ async def test_real_migration_round_trip_and_readiness(integration_settings):
                 "ai_messages",
                 "ai_action_proposals",
                 "documents",
+                "sync_devices",
+                "sync_counters",
+                "sync_results",
             }
     finally:
         await resources.close()

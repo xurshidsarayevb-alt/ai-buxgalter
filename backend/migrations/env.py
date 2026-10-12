@@ -19,6 +19,7 @@ from app.modules.expenses import models as expense_models  # noqa: F401
 from app.modules.inventory import models as inventory_models  # noqa: F401
 from app.modules.products import models as products_models  # noqa: F401
 from app.modules.sales import models as sale_models  # noqa: F401
+from app.modules.sync import models as sync_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:
