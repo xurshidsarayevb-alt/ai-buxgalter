@@ -8,11 +8,13 @@ import 'app.dart';
 
 String number(String text, {int scale = 2, bool positive = false}) {
   final value = text.trim();
-  if (!RegExp('^[0-9]{1,16}(\\.[0-9]{1,$scale})?\$').hasMatch(value))
+  if (!RegExp('^[0-9]{1,16}(\\.[0-9]{1,$scale})?\$').hasMatch(value)) {
     throw const FormatException('INVALID_NUMBER');
+  }
   final d = Decimal.parse(value);
-  if (positive && d <= Decimal.zero)
+  if (positive && d <= Decimal.zero) {
     throw const FormatException('INVALID_NUMBER');
+  }
   return d.toString();
 }
 
@@ -117,9 +119,9 @@ class _OperationFormState extends State<OperationForm> {
     final old = widget.resolves?['command']['payload'] as Json?;
     if (old != null) {
       for (final e in old.entries) {
-        if (e.key.endsWith('_id'))
+        if (e.key.endsWith('_id')) {
           selected[e.key] = e.value as String?;
-        else if (e.value is String)
+        } else if (e.value is String)
           input(e.key, e.value as String);
       }
       for (final raw in old['items'] as List? ?? []) {
@@ -188,8 +190,9 @@ class _OperationFormState extends State<OperationForm> {
   Widget reason() => field(input('reason'), c.tr('Sabab', 'Причина'));
   String requiredId(String key) {
     final value = selected[key];
-    if (value == null || value.isEmpty)
+    if (value == null || value.isEmpty) {
       throw const FormatException('REQUIRED_FIELDS');
+    }
     return value;
   }
 
@@ -205,8 +208,9 @@ class _OperationFormState extends State<OperationForm> {
     final parsed = DateTime.tryParse(text);
     if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(text) ||
         parsed == null ||
-        parsed.toIso8601String().split('T').first != text)
+        parsed.toIso8601String().split('T').first != text) {
       throw const FormatException('REQUIRED_FIELDS');
+    }
     return text;
   }
 
@@ -221,34 +225,42 @@ class _OperationFormState extends State<OperationForm> {
       final q = Decimal.parse(
         number(line.quantity.text, scale: 6, positive: true),
       );
-      final discount = Decimal.parse(number(line.discount.text));
+      final discount = c.permissions.contains('sales.discount')
+          ? Decimal.parse(number(line.discount.text))
+          : Decimal.zero;
       final gross = (q * Decimal.parse(p['sale_price'] as String)).round(
         scale: 2,
       );
       if (discount > gross) throw const FormatException('INVALID_PAYMENT');
       total += gross - discount;
     }
-    total -= Decimal.parse(number(input('discount_amount', '0').text));
+    if (c.permissions.contains('sales.discount')) {
+      total -= Decimal.parse(number(input('discount_amount', '0').text));
+    }
     if (total <= Decimal.zero) throw const FormatException('INVALID_PAYMENT');
     return total;
   }
 
   Json payload() {
-    if (c.store?.identity.storageId != identity || !c.signedIn)
+    if (!canCreate(c, kind)) throw const ApiError('FORBIDDEN', 403);
+    if (c.store?.identity.storageId != identity || !c.signedIn) {
       throw const ApiError('LOGIN_REQUIRED', 401);
+    }
     if (kind == 'SALE') {
       final total = saleTotal();
       if (lines.map((l) => l.product).toSet().length != lines.length ||
-          payments.map((p) => p.account).toSet().length != payments.length)
+          payments.map((p) => p.account).toSet().length != payments.length) {
         throw const FormatException('DUPLICATE_LINE');
+      }
       final paid = payments.fold(
         Decimal.zero,
         (a, p) => a + Decimal.parse(number(p.amount.text, positive: true)),
       );
       if (paid > total ||
           (paid < total && selected['customer_id'] == null) ||
-          payments.any((p) => p.account == null))
+          payments.any((p) => p.account == null)) {
         throw const FormatException('INVALID_PAYMENT');
+      }
       return {
         'warehouse_id': requiredId('warehouse_id'),
         'customer_id': selected['customer_id'],
@@ -299,8 +311,9 @@ class _OperationFormState extends State<OperationForm> {
               Decimal.parse(quantity) >
                   Decimal.parse(stock?['quantity'] as String? ?? '0'));
       if (kind == 'STOCK_TRANSFER' &&
-          requiredId('destination_warehouse_id') == warehouse)
+          requiredId('destination_warehouse_id') == warehouse) {
         throw const FormatException('REQUIRED_FIELDS');
+      }
       return {
         'warehouse_id': warehouse,
         'reason': requiredText('reason'),
@@ -325,8 +338,9 @@ class _OperationFormState extends State<OperationForm> {
       final paid = number(input('paid_amount', '0').text);
       if (Decimal.parse(paid) > Decimal.parse(value) ||
           (Decimal.parse(paid) < Decimal.parse(value) &&
-              selected['supplier_id'] == null))
+              selected['supplier_id'] == null)) {
         throw const FormatException('INVALID_PAYMENT');
+      }
       return {
         'branch_id': requiredId('branch_id'),
         'category_id': requiredId('category_id'),
@@ -570,7 +584,7 @@ class _OperationFormState extends State<OperationForm> {
             {
               ...d,
               'name':
-                  '${recordName(c, d['type'] == 'RECEIVABLE' ? 'customers' : 'suppliers', d['party_id'])} · ${d['remaining']} UZS',
+                  '${recordName(c, d['type'] == 'RECEIVABLE' ? 'customers' : 'suppliers', d['party_id'])} · ${d['remaining_amount']} UZS',
             },
         ],
       ),
@@ -626,8 +640,9 @@ class _OperationFormState extends State<OperationForm> {
       'payment_account_id': 'accounts',
     };
     for (final e in resources.entries) {
-      if (data[e.key] != null)
+      if (data[e.key] != null) {
         widgets.add(Text(recordName(c, e.value, data[e.key])));
+      }
     }
     for (final item in data['items'] as List? ?? []) {
       widgets.add(
@@ -635,7 +650,7 @@ class _OperationFormState extends State<OperationForm> {
           '${recordName(c, 'products', item['product_id'])}: ${item['quantity'] ?? item['counted_quantity']}',
         ),
       );
-      if (item['unit_cost'] != null)
+      if (item['unit_cost'] != null) {
         widgets.add(
           Text(
             c.tr(
@@ -644,7 +659,8 @@ class _OperationFormState extends State<OperationForm> {
             ),
           ),
         );
-      if (item['discount_amount'] != null && item['discount_amount'] != '0')
+      }
+      if (item['discount_amount'] != null && item['discount_amount'] != '0') {
         widgets.add(
           Text(
             c.tr(
@@ -653,6 +669,7 @@ class _OperationFormState extends State<OperationForm> {
             ),
           ),
         );
+      }
     }
     if (kind == 'SALE') {
       widgets.add(
@@ -681,14 +698,15 @@ class _OperationFormState extends State<OperationForm> {
         ),
       );
     }
-    if (data['amount'] != null)
+    if (data['amount'] != null) {
       widgets.add(
         Text(
           '${data['amount']} UZS',
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         ),
       );
-    if (data['paid_amount'] != null)
+    }
+    if (data['paid_amount'] != null) {
       widgets.add(
         Text(
           c.tr(
@@ -697,12 +715,15 @@ class _OperationFormState extends State<OperationForm> {
           ),
         ),
       );
-    if (data['due_date'] != null)
+    }
+    if (data['due_date'] != null) {
       widgets.add(
         Text(c.tr('Muddat: ${data['due_date']}', 'Срок: ${data['due_date']}')),
       );
-    if (data['reason'] != null || data['description'] != null)
+    }
+    if (data['reason'] != null || data['description'] != null) {
       widgets.add(Text((data['reason'] ?? data['description']) as String));
+    }
     return widgets;
   }
 
@@ -762,8 +783,9 @@ class _OperationFormState extends State<OperationForm> {
         );
         if (reason == null || !mounted) return;
       }
-      if (c.store?.identity.storageId != identity || !c.signedIn)
+      if (c.store?.identity.storageId != identity || !c.signedIn) {
         throw const ApiError('LOGIN_REQUIRED', 401);
+      }
       setState(() => saving = true);
       await c.enqueue(
         kind,
@@ -773,7 +795,7 @@ class _OperationFormState extends State<OperationForm> {
       );
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           saving = false;
           error = errorText(
@@ -785,6 +807,7 @@ class _OperationFormState extends State<OperationForm> {
                 : 'CONNECTION_FAILED',
           );
         });
+      }
     }
   }
 }
@@ -816,10 +839,10 @@ class _CatalogPageState extends State<CatalogPage> {
     'branches': ['branches.write', 'Filial', 'Филиал'],
     'warehouses': ['warehouses.write', 'Ombor', 'Склад'],
     'products': ['products.write', 'Mahsulot', 'Товар'],
-    'cash/accounts': ['cash.manage', 'Pul hisobi', 'Денежный счет'],
+    'financial-accounts': ['cash.manage', 'Pul hisobi', 'Денежный счет'],
     'customers': ['customers.write', 'Mijoz', 'Клиент'],
     'suppliers': ['suppliers.write', 'Yetkazib beruvchi', 'Поставщик'],
-    'expenses/categories': [
+    'expense-categories': [
       'expenses.write',
       'Xarajat turi',
       'Категория расхода',
@@ -859,7 +882,7 @@ class _CatalogPageState extends State<CatalogPage> {
               (v) => setState(() => type = v),
             ),
             field(name, c.tr('Nomi', 'Название')),
-            if ({'warehouses', 'cash/accounts'}.contains(type))
+            if ({'warehouses', 'financial-accounts'}.contains(type))
               choice(
                 c.tr('Filial', 'Филиал'),
                 branch,
@@ -896,13 +919,16 @@ class _CatalogPageState extends State<CatalogPage> {
     try {
       if (type == null ||
           name.text.trim().isEmpty ||
-          ({'warehouses', 'cash/accounts'}.contains(type) && branch == null))
+          ({'warehouses', 'financial-accounts'}.contains(type) &&
+              branch == null)) {
         throw const FormatException('REQUIRED_FIELDS');
+      }
       setState(() => saving = true);
       final data = <String, dynamic>{
         'name': name.text.trim(),
-        if ({'warehouses', 'cash/accounts'}.contains(type)) 'branch_id': branch,
-        if (type == 'cash/accounts') 'type': 'CASH',
+        if ({'warehouses', 'financial-accounts'}.contains(type))
+          'branch_id': branch,
+        if (type == 'financial-accounts') 'type': 'CASH',
         if (type == 'products') ...{
           'sku': sku.text.trim(),
           'unit': 'dona',

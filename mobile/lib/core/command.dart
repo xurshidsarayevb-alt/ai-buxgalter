@@ -41,8 +41,9 @@ Json newCommand(
   List<String> dependsOn = const [],
 }) {
   final encoded = canonicalJson(payload);
-  if (utf8.encode(encoded).length > 32768)
+  if (utf8.encode(encoded).length > 32768) {
     throw const FormatException('PAYLOAD_TOO_LARGE');
+  }
   final frozen = jsonDecode(encoded) as Json;
   return {
     'client_operation_id': const Uuid().v4(),

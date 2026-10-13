@@ -102,8 +102,9 @@ class AppController extends ChangeNotifier {
         return;
       }
       companies = (saved['companies'] as List? ?? []).cast<Json>();
-      if (saved['company_id'] != null)
+      if (saved['company_id'] != null) {
         await selectCompany(saved['company_id'] as String, register: false);
+      }
     } catch (_) {
       status = 'LOCAL_STORAGE_UNAVAILABLE';
     }
@@ -151,10 +152,7 @@ class AppController extends ChangeNotifier {
           'GET',
           Uri(
             path: '/api/v1/companies',
-            queryParameters: {
-              'limit': '100',
-              if (cursor != null) 'after': cursor,
-            },
+            queryParameters: {'limit': '100', 'after': ?cursor},
           ).toString(),
         );
         all.addAll((page['data'] as List).cast<Json>());

@@ -28,8 +28,9 @@ class SyncEngine {
           if (results.isEmpty ||
               results.every(
                 (r) => r['status'] == 'BLOCKED' || r['status'] == 'RETRY',
-              ))
+              )) {
             break;
+          }
         } catch (_) {
           await store.resetSending();
           rethrow;
@@ -37,8 +38,10 @@ class SyncEngine {
       }
       await pull();
     } on ApiError catch (e) {
-      if ({401, 403, 404}.contains(e.status) || e.code == 'SYNC_SCOPE_CHANGED')
+      if ({401, 403, 404}.contains(e.status) ||
+          e.code == 'SYNC_SCOPE_CHANGED') {
         await store.purgeCache();
+      }
       rethrow;
     }
   }
@@ -54,7 +57,7 @@ class SyncEngine {
             queryParameters: {
               'device_id': deviceId,
               'limit': '100',
-              if (cursor != null) 'cursor': cursor,
+              'cursor': ?cursor,
             },
           ).toString();
           final response = await api.request(

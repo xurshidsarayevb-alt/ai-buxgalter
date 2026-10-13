@@ -1,0 +1,53 @@
+name: Mobile verification
+on:
+  push:
+    paths: ['mobile/**', 'scripts/install_flutter.py', '.github/workflows/mobile.yml']
+  pull_request:
+    paths: ['mobile/**', 'scripts/install_flutter.py', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install checksum-verified Flutter SDK
+        run: |
+          python3 scripts/install_flutter.py "$RUNNER_TEMP/flutter-sdk"
+          echo "$RUNNER_TEMP/flutter-sdk/flutter/bin" >> "$GITHUB_PATH"
+          echo "FLUTTER_ROOT=$RUNNER_TEMP/flutter-sdk/flutter" >> "$GITHUB_ENV"
+      - name: Resolve locked dependencies
+        run: flutter --no-version-check pub get --enforce-lockfile --directory "$GITHUB_WORKSPACE/mobile"
+      - name: Static analysis and formatting
+        working-directory: mobile
+        run: |
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --no-pub
+      - name: Encrypted offline recovery and widget workflows
+        working-directory: mobile
+        run: flutter test --no-pub --coverage --reporter expanded
+      - name: Build installable Android test APK
+        working-directory: mobile
+        run: flutter build apk --debug --no-pub
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mobile-android-verification
+          path: |
+            mobile/build/app/outputs/flutter-apk/*.apk
+            mobile/coverage/lcov.info
+            mobile/test-evidence/
+            mobile/pubspec.lock
+          retention-days: 14
+          if-no-files-found: error

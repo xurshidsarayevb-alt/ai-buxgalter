@@ -45,8 +45,9 @@ class Api {
         u.userInfo.isNotEmpty ||
         u.hasQuery ||
         u.hasFragment ||
-        (u.path.isNotEmpty && u.path != '/'))
+        (u.path.isNotEmpty && u.path != '/')) {
       throw const FormatException('HTTPS_REQUIRED');
+    }
     return u.replace(path: '');
   }
 
@@ -59,36 +60,40 @@ class Api {
   }) async {
     if (_closed) throw StateError('API_CLOSED');
     if (!path.startsWith('/api/v1/') ||
-        Uri.parse(path).pathSegments.contains('..'))
+        Uri.parse(path).pathSegments.contains('..')) {
       throw ArgumentError('Invalid API path');
+    }
     final req = http.Request(method, origin.resolve(path))
       ..followRedirects = false;
     req.headers.addAll({
       'Accept': 'application/json',
       'Content-Type': 'application/json',
-      if (company != null) 'X-Company-ID': company,
+      'X-Company-ID': ?company,
       if (token != null) 'Authorization': 'Bearer $token',
     });
     if (body != null) req.body = jsonEncode(body);
     final streamed = await _client
         .send(req)
         .timeout(const Duration(seconds: 20));
-    if (streamed.statusCode >= 300 && streamed.statusCode < 400)
+    if (streamed.statusCode >= 300 && streamed.statusCode < 400) {
       throw const ApiError('REDIRECT_REFUSED', 502);
+    }
     final bytes = <int>[];
     await for (final chunk in streamed.stream.timeout(
       const Duration(seconds: 20),
     )) {
       bytes.addAll(chunk);
-      if (bytes.length > 5 * 1024 * 1024)
+      if (bytes.length > 5 * 1024 * 1024) {
         throw const FormatException('RESPONSE_TOO_LARGE');
+      }
     }
     final decoded = jsonDecode(utf8.decode(bytes)) as Json;
-    if (streamed.statusCode >= 400)
+    if (streamed.statusCode >= 400) {
       throw ApiError(
         (decoded['error'] as Map?)?['code'] as String? ?? 'HTTP_ERROR',
         streamed.statusCode,
       );
+    }
     return decoded;
   }
 
@@ -98,6 +103,7 @@ class Api {
     Json? body,
     String? company,
   }) async {
+    if (_refreshing != null) await _refreshing;
     final attempted = session?['access_token'] as String?;
     if (attempted == null) throw const ApiError('LOGIN_REQUIRED', 401);
     try {
@@ -116,8 +122,9 @@ class Api {
         await refresh();
       }
       final current = session?['access_token'] as String?;
-      if (current == null || _closed)
+      if (current == null || _closed) {
         throw const ApiError('LOGIN_REQUIRED', 401);
+      }
       return raw(method, path, body: body, company: company, token: current);
     }
   }
@@ -127,8 +134,9 @@ class Api {
   Future<void> _rotate() async {
     final previous = session;
     final refreshToken = previous?['refresh_token'];
-    if (_closed || refreshToken == null)
+    if (_closed || refreshToken == null) {
       throw const ApiError('LOGIN_REQUIRED', 401);
+    }
     // A consumed refresh token must never be restored after a crash or timeout.
     session = {...previous!, 'access_token': null, 'refresh_token': null};
     await vault.writeSession(session);

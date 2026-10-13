@@ -129,7 +129,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         .rows('accounts')
         .fold(
           Decimal.zero,
-          (a, r) => a + Decimal.parse(r['balance'] as String? ?? '0'),
+          (a, r) => a + Decimal.parse(r['current_balance'] as String? ?? '0'),
         );
     final pending = c.queue
         .where((r) => {'PENDING', 'BLOCKED', 'SENDING'}.contains(r['status']))
@@ -304,16 +304,19 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                     spacing: 8,
                     children: [
                       TextButton(
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => OperationForm(
-                              c,
-                              row['command']['kind'] as String,
-                              resolves: row,
-                            ),
-                          ),
-                        ),
+                        onPressed:
+                            !canCreate(c, row['command']['kind'] as String)
+                            ? null
+                            : () => Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) => OperationForm(
+                                    c,
+                                    row['command']['kind'] as String,
+                                    resolves: row,
+                                  ),
+                                ),
+                              ),
                         child: Text(c.tr('Ko‘rib chiqish', 'Проверить')),
                       ),
                       TextButton(
@@ -595,10 +598,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           'GET',
                           Uri(
                             path: '/api/v1/devices',
-                            queryParameters: {
-                              'limit': '100',
-                              if (cursor != null) 'after': cursor,
-                            },
+                            queryParameters: {'limit': '100', 'after': ?cursor},
                           ).toString(),
                           company: c.store!.identity.companyId,
                         );
@@ -724,8 +724,9 @@ Future<String?> askText(BuildContext context, String title) async {
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('×')),
         FilledButton(
           onPressed: () {
-            if (controller.text.trim().isNotEmpty)
+            if (controller.text.trim().isNotEmpty) {
               Navigator.pop(ctx, controller.text.trim());
+            }
           },
           child: const Text('OK'),
         ),
@@ -858,4 +859,22 @@ String errorText(AppController c, String code) {
   return pair == null
       ? c.tr('Amal bajarilmadi ($code).', 'Операция не выполнена ($code).')
       : c.tr(pair[0], pair[1]);
+}
+
+bool canCreate(AppController c, String kind) {
+  const permissions = {
+    'SALE': 'sales.create',
+    'STOCK_OPENING': 'inventory.opening',
+    'STOCK_RECEIPT': 'inventory.receipt',
+    'STOCK_WRITE_OFF': 'inventory.write_off',
+    'STOCK_TRANSFER': 'inventory.transfer',
+    'STOCK_ADJUSTMENT': 'inventory.adjustment',
+    'CASH_OPENING': 'cash.opening',
+    'CASH_TRANSFER': 'cash.transfer',
+    'EXPENSE': 'expenses.write',
+  };
+  if (kind == 'DEBT_PAYMENT')
+    return c.permissions.contains('debts.collect') ||
+        c.permissions.contains('debts.pay');
+  return c.permissions.contains(permissions[kind]);
 }

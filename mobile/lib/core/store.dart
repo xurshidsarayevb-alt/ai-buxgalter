@@ -11,14 +11,16 @@ class OfflineStore extends GeneratedDatabase {
   final Identity identity;
 
   factory OfflineStore.encrypted(File file, String key, Identity identity) {
-    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(key))
+    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(key)) {
       throw ArgumentError('Invalid database key');
+    }
     return OfflineStore(
       NativeDatabase.createInBackground(
         file,
         setup: (db) {
-          if (db.select('PRAGMA cipher').isEmpty)
+          if (db.select('PRAGMA cipher').isEmpty) {
             throw StateError('Encrypted SQLite required');
+          }
           db.execute("PRAGMA key = '$key'");
           db.execute('PRAGMA journal_mode = WAL');
           db.execute('PRAGMA synchronous = FULL');
@@ -68,8 +70,9 @@ class OfflineStore extends GeneratedDatabase {
 
   Future<void> initialize() => transaction(() async {
     final stored = await meta('identity');
-    if (stored != null && stored != identity.storageId)
+    if (stored != null && stored != identity.storageId) {
       throw StateError('IDENTITY_MISMATCH');
+    }
     await setMeta('identity', identity.storageId);
     await resetSending();
     await discardStage();
@@ -77,8 +80,9 @@ class OfflineStore extends GeneratedDatabase {
 
   Future<void> enqueue(Json command) async {
     if (!identity.owns(command) ||
-        command['payload_hash'] != payloadHash(command['payload'] as Json))
+        command['payload_hash'] != payloadHash(command['payload'] as Json)) {
       throw StateError('COMMAND_MISMATCH');
+    }
     await customStatement(
       "INSERT INTO outbox(id,envelope,status) VALUES(?,?,'PENDING')",
       [command['client_operation_id'], jsonEncode(command)],
@@ -128,10 +132,12 @@ class OfflineStore extends GeneratedDatabase {
                 'REJECTED',
                 'BLOCKED',
                 'RETRY',
-              }.contains(status))
+              }.contains(status)) {
             throw const FormatException('INVALID_RECEIPT');
-          if (status == 'APPLIED' && r['receipt'] is! Map)
+          }
+          if (status == 'APPLIED' && r['receipt'] is! Map) {
             throw const FormatException('MISSING_RECEIPT');
+          }
           await customStatement(
             "UPDATE outbox SET status=?,receipt=?,error_code=? WHERE id=? AND status='SENDING'",
             [
@@ -147,17 +153,20 @@ class OfflineStore extends GeneratedDatabase {
 
   Future<void> resolve(String id, String reason, {Json? replacement}) =>
       transaction(() async {
-        if (reason.trim().isEmpty)
+        if (reason.trim().isEmpty) {
           throw const FormatException('REASON_REQUIRED');
+        }
         final row = await customSelect(
           'SELECT status FROM outbox WHERE id=?',
           variables: [Variable(id)],
         ).getSingle();
-        if (!{'CONFLICT', 'REJECTED'}.contains(row.read<String>('status')))
+        if (!{'CONFLICT', 'REJECTED'}.contains(row.read<String>('status'))) {
           throw StateError('NOT_A_CONFLICT');
+        }
         if (replacement != null) {
-          if (replacement['client_operation_id'] == id)
+          if (replacement['client_operation_id'] == id) {
             throw StateError('NEW_ID_REQUIRED');
+          }
           await enqueue(replacement);
         }
         await customStatement(
@@ -187,8 +196,9 @@ class OfflineStore extends GeneratedDatabase {
 
   Future<void> stagePage(Json page) => transaction(() async {
     if (page['mode'] == 'UNCHANGED') {
-      if ((await meta('checkpoint'))?.isNotEmpty != true)
+      if ((await meta('checkpoint'))?.isNotEmpty != true) {
         throw StateError('NO_CHECKPOINT');
+      }
       await setMeta('checkpoint', page['checkpoint'] as String);
       await setMeta('last_sync', page['server_time'] as String);
       return;
@@ -199,8 +209,9 @@ class OfflineStore extends GeneratedDatabase {
       await setMeta('stage_scope', page['scope_hash'] as String);
     }
     if (await meta('stage_sequence') != page['sequence'] ||
-        await meta('stage_scope') != page['scope_hash'])
+        await meta('stage_scope') != page['scope_hash']) {
       throw const FormatException('MIXED_SNAPSHOT');
+    }
     for (final r in page['records'] as List) {
       await customStatement(
         'INSERT INTO staging(resource,id,body) VALUES(?,?,?)',
