@@ -1,0 +1,934 @@
+import 'package:decimal/decimal.dart';
+import 'package:flutter/material.dart';
+
+import '../core/api.dart';
+import '../core/command.dart';
+import '../core/controller.dart';
+import 'app.dart';
+
+String number(String text, {int scale = 2, bool positive = false}) {
+  final value = text.trim();
+  if (!RegExp('^[0-9]{1,16}(\\.[0-9]{1,$scale})?\$').hasMatch(value))
+    throw const FormatException('INVALID_NUMBER');
+  final d = Decimal.parse(value);
+  if (positive && d <= Decimal.zero)
+    throw const FormatException('INVALID_NUMBER');
+  return d.toString();
+}
+
+Widget choice(
+  String label,
+  String? value,
+  List<Json> rows,
+  ValueChanged<String?> change, {
+  bool optional = false,
+}) {
+  final valid = rows.any((r) => r['id'] == value) ? value : null;
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: DropdownButtonFormField<String>(
+      key: ValueKey('$label:$valid'),
+      initialValue: valid,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: label),
+      items: [
+        if (optional) const DropdownMenuItem(value: '', child: Text('—')),
+        for (final row in rows)
+          DropdownMenuItem(
+            value: row['id'] as String,
+            child: Text(
+              row['name'] as String? ?? row['id'] as String,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+      onChanged: change,
+    ),
+  );
+}
+
+class SaleLineInput {
+  SaleLineInput({this.product, String quantity = '1', String discount = '0'})
+    : quantity = TextEditingController(text: quantity),
+      discount = TextEditingController(text: discount);
+  String? product;
+  final TextEditingController quantity, discount;
+  void dispose() {
+    quantity.dispose();
+    discount.dispose();
+  }
+}
+
+class PaymentInput {
+  PaymentInput({this.account, String amount = '0'})
+    : amount = TextEditingController(text: amount);
+  String? account;
+  final TextEditingController amount;
+  void dispose() => amount.dispose();
+}
+
+class OperationForm extends StatefulWidget {
+  const OperationForm(this.c, this.kind, {this.resolves, super.key});
+  final AppController c;
+  final String kind;
+  final Json? resolves;
+  @override
+  State<OperationForm> createState() => _OperationFormState();
+}
+
+class _OperationFormState extends State<OperationForm> {
+  AppController get c => widget.c;
+  late String kind, identity;
+  final inputs = <String, TextEditingController>{};
+  final selected = <String, String?>{};
+  final lines = <SaleLineInput>[], payments = <PaymentInput>[];
+  bool saving = false;
+  String? error;
+  TextEditingController input(String key, [String initial = '']) =>
+      inputs.putIfAbsent(key, () => TextEditingController(text: initial));
+  List<String> get stockKinds => [
+    for (final pair in {
+      'STOCK_OPENING': 'inventory.opening',
+      'STOCK_RECEIPT': 'inventory.receipt',
+      'STOCK_WRITE_OFF': 'inventory.write_off',
+      'STOCK_TRANSFER': 'inventory.transfer',
+      'STOCK_ADJUSTMENT': 'inventory.adjustment',
+    }.entries)
+      if (c.permissions.contains(pair.value)) pair.key,
+  ];
+  List<String> get cashKinds => [
+    if (c.permissions.contains('cash.opening')) 'CASH_OPENING',
+    if (c.permissions.contains('cash.transfer')) 'CASH_TRANSFER',
+    if (c.permissions.contains('debts.collect') ||
+        c.permissions.contains('debts.pay'))
+      'DEBT_PAYMENT',
+    if (c.permissions.contains('expenses.write')) 'EXPENSE',
+  ];
+  @override
+  void initState() {
+    super.initState();
+    identity = c.store!.identity.storageId;
+    kind = widget.kind == 'STOCK'
+        ? stockKinds.first
+        : widget.kind == 'CASH'
+        ? cashKinds.first
+        : widget.kind;
+    final old = widget.resolves?['command']['payload'] as Json?;
+    if (old != null) {
+      for (final e in old.entries) {
+        if (e.key.endsWith('_id'))
+          selected[e.key] = e.value as String?;
+        else if (e.value is String)
+          input(e.key, e.value as String);
+      }
+      for (final raw in old['items'] as List? ?? []) {
+        if (kind == 'SALE') {
+          lines.add(
+            SaleLineInput(
+              product: raw['product_id'] as String,
+              quantity: raw['quantity'] as String,
+              discount: raw['discount_amount'] as String? ?? '0',
+            ),
+          );
+        } else {
+          selected['product_id'] = raw['product_id'] as String;
+          for (final key in ['quantity', 'counted_quantity', 'unit_cost']) {
+            if (raw[key] != null) input(key, raw[key] as String);
+          }
+        }
+      }
+      for (final p in old['payments'] as List? ?? []) {
+        payments.add(
+          PaymentInput(
+            account: p['account_id'] as String,
+            amount: p['amount'] as String,
+          ),
+        );
+      }
+    }
+    if (lines.isEmpty) lines.add(SaleLineInput());
+  }
+
+  @override
+  void dispose() {
+    for (final x in inputs.values) {
+      x.dispose();
+    }
+    for (final x in lines) {
+      x.dispose();
+    }
+    for (final x in payments) {
+      x.dispose();
+    }
+    super.dispose();
+  }
+
+  List<Json> active(String resource) =>
+      c.rows(resource).where((r) => r['is_active'] != false).toList();
+  Widget select(
+    String key,
+    String label,
+    String resource, {
+    bool optional = false,
+    List<Json>? options,
+  }) => choice(
+    label,
+    selected[key],
+    options ?? active(resource),
+    (value) => setState(() => selected[key] = value == '' ? null : value),
+    optional: optional,
+  );
+  Widget amount(String key, String uz, String ru, {String initial = '0'}) =>
+      field(
+        input(key, initial),
+        c.tr(uz, ru),
+        keyboard: const TextInputType.numberWithOptions(decimal: true),
+      );
+  Widget reason() => field(input('reason'), c.tr('Sabab', 'Причина'));
+  String requiredId(String key) {
+    final value = selected[key];
+    if (value == null || value.isEmpty)
+      throw const FormatException('REQUIRED_FIELDS');
+    return value;
+  }
+
+  String requiredText(String key) {
+    final value = input(key).text.trim();
+    if (value.isEmpty) throw const FormatException('REQUIRED_FIELDS');
+    return value;
+  }
+
+  String? date() {
+    final text = input('due_date').text.trim();
+    if (text.isEmpty) return null;
+    final parsed = DateTime.tryParse(text);
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(text) ||
+        parsed == null ||
+        parsed.toIso8601String().split('T').first != text)
+      throw const FormatException('REQUIRED_FIELDS');
+    return text;
+  }
+
+  Decimal saleTotal() {
+    var total = Decimal.zero;
+    for (final line in lines) {
+      final p = c
+          .rows('products')
+          .where((p) => p['id'] == line.product)
+          .firstOrNull;
+      if (p == null) throw const FormatException('REQUIRED_FIELDS');
+      final q = Decimal.parse(
+        number(line.quantity.text, scale: 6, positive: true),
+      );
+      final discount = Decimal.parse(number(line.discount.text));
+      final gross = (q * Decimal.parse(p['sale_price'] as String)).round(
+        scale: 2,
+      );
+      if (discount > gross) throw const FormatException('INVALID_PAYMENT');
+      total += gross - discount;
+    }
+    total -= Decimal.parse(number(input('discount_amount', '0').text));
+    if (total <= Decimal.zero) throw const FormatException('INVALID_PAYMENT');
+    return total;
+  }
+
+  Json payload() {
+    if (c.store?.identity.storageId != identity || !c.signedIn)
+      throw const ApiError('LOGIN_REQUIRED', 401);
+    if (kind == 'SALE') {
+      final total = saleTotal();
+      if (lines.map((l) => l.product).toSet().length != lines.length ||
+          payments.map((p) => p.account).toSet().length != payments.length)
+        throw const FormatException('DUPLICATE_LINE');
+      final paid = payments.fold(
+        Decimal.zero,
+        (a, p) => a + Decimal.parse(number(p.amount.text, positive: true)),
+      );
+      if (paid > total ||
+          (paid < total && selected['customer_id'] == null) ||
+          payments.any((p) => p.account == null))
+        throw const FormatException('INVALID_PAYMENT');
+      return {
+        'warehouse_id': requiredId('warehouse_id'),
+        'customer_id': selected['customer_id'],
+        'items': [
+          for (final l in lines)
+            {
+              'product_id': l.product,
+              'quantity': number(l.quantity.text, scale: 6, positive: true),
+              'discount_amount': c.permissions.contains('sales.discount')
+                  ? number(l.discount.text)
+                  : '0',
+              'expected_product_version': c
+                  .rows('products')
+                  .firstWhere((p) => p['id'] == l.product)['version'],
+            },
+        ],
+        'discount_amount': c.permissions.contains('sales.discount')
+            ? number(input('discount_amount', '0').text)
+            : '0',
+        'payments': [
+          for (final p in payments)
+            {
+              'account_id': p.account,
+              'amount': number(p.amount.text, positive: true),
+            },
+        ],
+        'due_date': date(),
+      };
+    }
+    if (kind.startsWith('STOCK_')) {
+      final product = requiredId('product_id'),
+          warehouse = requiredId('warehouse_id');
+      final stock = c
+          .rows('stocks')
+          .where(
+            (s) => s['product_id'] == product && s['warehouse_id'] == warehouse,
+          )
+          .firstOrNull;
+      final adjustment = kind == 'STOCK_ADJUSTMENT';
+      final quantity = number(
+        input(adjustment ? 'counted_quantity' : 'quantity', '1').text,
+        scale: 6,
+        positive: !adjustment,
+      );
+      final needsCost =
+          {'STOCK_OPENING', 'STOCK_RECEIPT'}.contains(kind) ||
+          (adjustment &&
+              Decimal.parse(quantity) >
+                  Decimal.parse(stock?['quantity'] as String? ?? '0'));
+      if (kind == 'STOCK_TRANSFER' &&
+          requiredId('destination_warehouse_id') == warehouse)
+        throw const FormatException('REQUIRED_FIELDS');
+      return {
+        'warehouse_id': warehouse,
+        'reason': requiredText('reason'),
+        'items': [
+          {
+            'product_id': product,
+            if (adjustment)
+              'counted_quantity': quantity
+            else
+              'quantity': quantity,
+            if (adjustment) 'expected_version': stock?['version'] ?? 0,
+            if (needsCost)
+              'unit_cost': number(input('unit_cost', '0').text, scale: 8),
+          },
+        ],
+        if (kind == 'STOCK_TRANSFER')
+          'destination_warehouse_id': requiredId('destination_warehouse_id'),
+      };
+    }
+    final value = number(input('amount', '0').text, positive: true);
+    if (kind == 'EXPENSE') {
+      final paid = number(input('paid_amount', '0').text);
+      if (Decimal.parse(paid) > Decimal.parse(value) ||
+          (Decimal.parse(paid) < Decimal.parse(value) &&
+              selected['supplier_id'] == null))
+        throw const FormatException('INVALID_PAYMENT');
+      return {
+        'branch_id': requiredId('branch_id'),
+        'category_id': requiredId('category_id'),
+        'amount': value,
+        'paid_amount': paid,
+        'payment_account_id': Decimal.parse(paid) > Decimal.zero
+            ? requiredId('payment_account_id')
+            : null,
+        'supplier_id': selected['supplier_id'],
+        'due_date': date(),
+        'description': requiredText('description'),
+      };
+    }
+    final body = <String, dynamic>{
+      'amount': value,
+      'reason': requiredText('reason'),
+    };
+    if (kind == 'CASH_TRANSFER') {
+      final from = requiredId('from_account_id'),
+          to = requiredId('to_account_id');
+      if (from == to) throw const FormatException('REQUIRED_FIELDS');
+      return {...body, 'from_account_id': from, 'to_account_id': to};
+    }
+    return {
+      ...body,
+      'account_id': requiredId('account_id'),
+      if (kind == 'DEBT_PAYMENT') 'debt_id': requiredId('debt_id'),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(kindName(c, kind))),
+    body: ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        if (widget.kind == 'STOCK' || widget.kind == 'CASH')
+          choice(c.tr('Amal turi', 'Тип операции'), kind, [
+            for (final k in widget.kind == 'STOCK' ? stockKinds : cashKinds)
+              {'id': k, 'name': kindName(c, k)},
+          ], (value) => setState(() => kind = value!)),
+        if (widget.resolves != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(
+              c.tr(
+                'Oldingi amal saqlanadi. Tuzatilgan amal alohida tasdiqlashga yuboriladi.',
+                'Исходная операция сохранится. Исправленная будет отправлена отдельно.',
+              ),
+            ),
+          ),
+        if (kind == 'SALE')
+          ...saleFields()
+        else if (kind.startsWith('STOCK_'))
+          ...stockFields()
+        else
+          ...cashFields(),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(
+              error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        FilledButton.icon(
+          onPressed: saving ? null : preview,
+          icon: const Icon(Icons.fact_check_outlined),
+          label: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              c.tr('Ko‘rib chiqish va tasdiqlash', 'Проверить и подтвердить'),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+  List<Widget> saleFields() => [
+    select('warehouse_id', c.tr('Ombor', 'Склад'), 'warehouses'),
+    select(
+      'customer_id',
+      c.tr('Mijoz (qarzga savdoda majburiy)', 'Клиент (обязателен при долге)'),
+      'customers',
+      optional: true,
+    ),
+    for (final line in lines)
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: [
+              choice(
+                c.tr('Mahsulot', 'Товар'),
+                line.product,
+                active('products'),
+                (v) => setState(() => line.product = v),
+              ),
+              field(
+                line.quantity,
+                c.tr('Miqdor', 'Количество'),
+                keyboard: const TextInputType.numberWithOptions(decimal: true),
+              ),
+              if (c.permissions.contains('sales.discount'))
+                field(
+                  line.discount,
+                  c.tr('Satr chegirmasi (UZS)', 'Скидка строки (UZS)'),
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                ),
+              if (lines.length > 1)
+                TextButton(
+                  onPressed: () {
+                    setState(() => lines.remove(line));
+                    line.dispose();
+                  },
+                  child: Text(c.tr('Satrni o‘chirish', 'Удалить строку')),
+                ),
+            ],
+          ),
+        ),
+      ),
+    TextButton.icon(
+      onPressed: lines.length >= 100
+          ? null
+          : () => setState(() => lines.add(SaleLineInput())),
+      icon: const Icon(Icons.add),
+      label: Text(c.tr('Mahsulot qo‘shish', 'Добавить товар')),
+    ),
+    if (c.permissions.contains('sales.discount'))
+      amount('discount_amount', 'Umumiy chegirma (UZS)', 'Общая скидка (UZS)'),
+    const Divider(),
+    Text(
+      c.tr('To‘lovlar', 'Платежи'),
+      style: Theme.of(context).textTheme.titleMedium,
+    ),
+    for (final payment in payments)
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: [
+              choice(
+                c.tr('To‘lov hisobi', 'Счет оплаты'),
+                payment.account,
+                active('accounts'),
+                (v) => setState(() => payment.account = v),
+              ),
+              field(
+                payment.amount,
+                c.tr('To‘lov summasi', 'Сумма оплаты'),
+                keyboard: const TextInputType.numberWithOptions(decimal: true),
+              ),
+              TextButton(
+                onPressed: () {
+                  setState(() => payments.remove(payment));
+                  payment.dispose();
+                },
+                child: Text(c.tr('To‘lovni o‘chirish', 'Удалить платеж')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    TextButton.icon(
+      onPressed: payments.length >= 10
+          ? null
+          : () {
+              String initial = '0';
+              try {
+                initial =
+                    (saleTotal() -
+                            payments.fold(
+                              Decimal.zero,
+                              (a, p) =>
+                                  a + Decimal.parse(number(p.amount.text)),
+                            ))
+                        .toString();
+              } catch (_) {}
+              setState(() => payments.add(PaymentInput(amount: initial)));
+            },
+      icon: const Icon(Icons.add),
+      label: Text(c.tr('To‘lov qo‘shish', 'Добавить платеж')),
+    ),
+    field(
+      input('due_date'),
+      c.tr(
+        'Qarz muddati: YYYY-MM-DD (ixtiyoriy)',
+        'Срок долга: YYYY-MM-DD (необязательно)',
+      ),
+    ),
+  ];
+  List<Widget> stockFields() => [
+    select('warehouse_id', c.tr('Ombor', 'Склад'), 'warehouses'),
+    if (kind == 'STOCK_TRANSFER')
+      select(
+        'destination_warehouse_id',
+        c.tr('Qabul qiluvchi ombor', 'Склад назначения'),
+        'warehouses',
+      ),
+    select('product_id', c.tr('Mahsulot', 'Товар'), 'products'),
+    amount(
+      kind == 'STOCK_ADJUSTMENT' ? 'counted_quantity' : 'quantity',
+      kind == 'STOCK_ADJUSTMENT' ? 'Sanalgan miqdor' : 'Miqdor',
+      kind == 'STOCK_ADJUSTMENT' ? 'Фактическое количество' : 'Количество',
+      initial: '1',
+    ),
+    if ({'STOCK_OPENING', 'STOCK_RECEIPT', 'STOCK_ADJUSTMENT'}.contains(kind))
+      amount(
+        'unit_cost',
+        'Birlik tannarxi (faqat kirim yoki ortiqcha qoldiq uchun)',
+        'Себестоимость единицы (для прихода или излишка)',
+      ),
+    reason(),
+  ];
+  List<Widget> cashFields() => [
+    if (kind == 'CASH_TRANSFER') ...[
+      select('from_account_id', c.tr('Manba hisob', 'Со счета'), 'accounts'),
+      select(
+        'to_account_id',
+        c.tr('Qabul qiluvchi hisob', 'На счет'),
+        'accounts',
+      ),
+    ] else if (kind != 'EXPENSE')
+      select('account_id', c.tr('Hisob', 'Счет'), 'accounts'),
+    if (kind == 'DEBT_PAYMENT')
+      select(
+        'debt_id',
+        c.tr('Ochiq qarz', 'Открытый долг'),
+        'debts',
+        options: [
+          for (final d
+              in c
+                  .rows('debts')
+                  .where(
+                    (d) => d['type'] == 'RECEIVABLE'
+                        ? c.permissions.contains('debts.collect')
+                        : c.permissions.contains('debts.pay'),
+                  ))
+            {
+              ...d,
+              'name':
+                  '${recordName(c, d['type'] == 'RECEIVABLE' ? 'customers' : 'suppliers', d['party_id'])} · ${d['remaining']} UZS',
+            },
+        ],
+      ),
+    if (kind == 'EXPENSE') ...[
+      select('branch_id', c.tr('Filial', 'Филиал'), 'branches'),
+      select(
+        'category_id',
+        c.tr('Xarajat turi', 'Категория расхода'),
+        'expense_categories',
+      ),
+      select(
+        'supplier_id',
+        c.tr(
+          'Yetkazib beruvchi (qarzda majburiy)',
+          'Поставщик (обязателен при долге)',
+        ),
+        'suppliers',
+        optional: true,
+      ),
+    ],
+    amount('amount', 'Summa (UZS)', 'Сумма (UZS)'),
+    if (kind == 'EXPENSE') ...[
+      amount('paid_amount', 'To‘langan summa', 'Оплаченная сумма'),
+      select(
+        'payment_account_id',
+        c.tr('To‘lov hisobi', 'Счет оплаты'),
+        'accounts',
+        optional: true,
+      ),
+      field(input('description'), c.tr('Xarajat izohi', 'Описание расхода')),
+      field(
+        input('due_date'),
+        c.tr(
+          'Qarz muddati: YYYY-MM-DD (ixtiyoriy)',
+          'Срок долга: YYYY-MM-DD (необязательно)',
+        ),
+      ),
+    ] else
+      reason(),
+  ];
+  List<Widget> summary(Json data) {
+    final widgets = <Widget>[];
+    const resources = {
+      'warehouse_id': 'warehouses',
+      'destination_warehouse_id': 'warehouses',
+      'customer_id': 'customers',
+      'supplier_id': 'suppliers',
+      'branch_id': 'branches',
+      'category_id': 'expense_categories',
+      'account_id': 'accounts',
+      'from_account_id': 'accounts',
+      'to_account_id': 'accounts',
+      'payment_account_id': 'accounts',
+    };
+    for (final e in resources.entries) {
+      if (data[e.key] != null)
+        widgets.add(Text(recordName(c, e.value, data[e.key])));
+    }
+    for (final item in data['items'] as List? ?? []) {
+      widgets.add(
+        Text(
+          '${recordName(c, 'products', item['product_id'])}: ${item['quantity'] ?? item['counted_quantity']}',
+        ),
+      );
+      if (item['unit_cost'] != null)
+        widgets.add(
+          Text(
+            c.tr(
+              'Birlik tannarxi: ${item['unit_cost']}',
+              'Себестоимость единицы: ${item['unit_cost']}',
+            ),
+          ),
+        );
+      if (item['discount_amount'] != null && item['discount_amount'] != '0')
+        widgets.add(
+          Text(
+            c.tr(
+              'Chegirma: ${item['discount_amount']}',
+              'Скидка: ${item['discount_amount']}',
+            ),
+          ),
+        );
+    }
+    if (kind == 'SALE') {
+      widgets.add(
+        Text(
+          c.tr('Jami: ${saleTotal()} UZS', 'Итого: ${saleTotal()} UZS'),
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        ),
+      );
+      for (final p in data['payments'] as List) {
+        widgets.add(
+          Text(
+            '${recordName(c, 'accounts', p['account_id'])}: ${p['amount']} UZS',
+          ),
+        );
+      }
+      final paid = payments.fold(
+        Decimal.zero,
+        (a, p) => a + Decimal.parse(number(p.amount.text)),
+      );
+      widgets.add(
+        Text(
+          c.tr(
+            'Qarz: ${saleTotal() - paid} UZS',
+            'Долг: ${saleTotal() - paid} UZS',
+          ),
+        ),
+      );
+    }
+    if (data['amount'] != null)
+      widgets.add(
+        Text(
+          '${data['amount']} UZS',
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        ),
+      );
+    if (data['paid_amount'] != null)
+      widgets.add(
+        Text(
+          c.tr(
+            'To‘langan: ${data['paid_amount']} UZS',
+            'Оплачено: ${data['paid_amount']} UZS',
+          ),
+        ),
+      );
+    if (data['due_date'] != null)
+      widgets.add(
+        Text(c.tr('Muddat: ${data['due_date']}', 'Срок: ${data['due_date']}')),
+      );
+    if (data['reason'] != null || data['description'] != null)
+      widgets.add(Text((data['reason'] ?? data['description']) as String));
+    return widgets;
+  }
+
+  Future<void> preview() async {
+    try {
+      final data = payload();
+      setState(() => error = null);
+      var accepted = false;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialog) => AlertDialog(
+            title: Text(kindName(c, kind)),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ...summary(data),
+                  const SizedBox(height: 20),
+                  Text(
+                    c.tr(
+                      'Server tasdiqlagandan keyin qoldiqlar o‘zgaradi. Amaldagi narx va miqdorlar serverda tekshiriladi.',
+                      'Остатки изменятся после подтверждения сервера. Цены и количество будут проверены.',
+                    ),
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: accepted,
+                    onChanged: (v) => setDialog(() => accepted = v!),
+                    title: Text(
+                      c.tr('Ma’lumotlarni tekshirdim', 'Данные проверены'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(c.tr('Bekor', 'Отмена')),
+              ),
+              FilledButton(
+                onPressed: accepted ? () => Navigator.pop(ctx, true) : null,
+                child: Text(c.tr('Tasdiqlash', 'Подтвердить')),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      String? reason;
+      if (widget.resolves != null) {
+        reason = await askText(
+          context,
+          c.tr('Tuzatish sababi', 'Причина исправления'),
+        );
+        if (reason == null || !mounted) return;
+      }
+      if (c.store?.identity.storageId != identity || !c.signedIn)
+        throw const ApiError('LOGIN_REQUIRED', 401);
+      setState(() => saving = true);
+      await c.enqueue(
+        kind,
+        data,
+        resolves: widget.resolves?['id'] as String?,
+        reason: reason,
+      );
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted)
+        setState(() {
+          saving = false;
+          error = errorText(
+            c,
+            e is ApiError
+                ? e.code
+                : e is FormatException
+                ? e.message
+                : 'CONNECTION_FAILED',
+          );
+        });
+    }
+  }
+}
+
+class CatalogPage extends StatefulWidget {
+  const CatalogPage(this.c, {super.key});
+  final AppController c;
+  @override
+  State<CatalogPage> createState() => _CatalogPageState();
+}
+
+class _CatalogPageState extends State<CatalogPage> {
+  AppController get c => widget.c;
+  String? type, branch;
+  bool saving = false;
+  final name = TextEditingController(),
+      sku = TextEditingController(),
+      price = TextEditingController(text: '0'),
+      cost = TextEditingController(text: '0');
+  @override
+  void dispose() {
+    for (final x in [name, sku, price, cost]) {
+      x.dispose();
+    }
+    super.dispose();
+  }
+
+  final definitions = <String, List<String>>{
+    'branches': ['branches.write', 'Filial', 'Филиал'],
+    'warehouses': ['warehouses.write', 'Ombor', 'Склад'],
+    'products': ['products.write', 'Mahsulot', 'Товар'],
+    'cash/accounts': ['cash.manage', 'Pul hisobi', 'Денежный счет'],
+    'customers': ['customers.write', 'Mijoz', 'Клиент'],
+    'suppliers': ['suppliers.write', 'Yetkazib beruvchi', 'Поставщик'],
+    'expenses/categories': [
+      'expenses.write',
+      'Xarajat turi',
+      'Категория расхода',
+    ],
+  };
+  @override
+  Widget build(BuildContext context) {
+    final options = [
+      for (final e in definitions.entries)
+        if (c.permissions.contains(e.value[0]))
+          {'id': e.key, 'name': c.tr(e.value[1], e.value[2])},
+    ];
+    return Scaffold(
+      appBar: AppBar(title: Text(c.tr('Ma’lumotnomalar', 'Справочники'))),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text(
+            c.tr(
+              'Yangi yozuvlar internet orqali yaratiladi.',
+              'Новые записи создаются при подключении к интернету.',
+            ),
+          ),
+          const SizedBox(height: 20),
+          if (options.isEmpty)
+            Text(
+              c.tr(
+                'Yaratish uchun ruxsat yo‘q.',
+                'Нет разрешения на создание.',
+              ),
+            )
+          else ...[
+            choice(
+              c.tr('Yangi yozuv turi', 'Тип новой записи'),
+              type,
+              options,
+              (v) => setState(() => type = v),
+            ),
+            field(name, c.tr('Nomi', 'Название')),
+            if ({'warehouses', 'cash/accounts'}.contains(type))
+              choice(
+                c.tr('Filial', 'Филиал'),
+                branch,
+                c.rows('branches'),
+                (v) => setState(() => branch = v),
+              ),
+            if (type == 'products') ...[
+              field(sku, 'SKU'),
+              field(
+                price,
+                c.tr('Sotuv narxi (UZS)', 'Цена продажи (UZS)'),
+                keyboard: const TextInputType.numberWithOptions(decimal: true),
+              ),
+              if (c.permissions.contains('inventory.cost.read'))
+                field(
+                  cost,
+                  c.tr('Xarid narxi (UZS)', 'Цена закупки (UZS)'),
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                ),
+            ],
+            FilledButton(
+              onPressed: saving ? null : create,
+              child: Text(c.tr('Yaratish', 'Создать')),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> create() async {
+    try {
+      if (type == null ||
+          name.text.trim().isEmpty ||
+          ({'warehouses', 'cash/accounts'}.contains(type) && branch == null))
+        throw const FormatException('REQUIRED_FIELDS');
+      setState(() => saving = true);
+      final data = <String, dynamic>{
+        'name': name.text.trim(),
+        if ({'warehouses', 'cash/accounts'}.contains(type)) 'branch_id': branch,
+        if (type == 'cash/accounts') 'type': 'CASH',
+        if (type == 'products') ...{
+          'sku': sku.text.trim(),
+          'unit': 'dona',
+          'sale_price': number(price.text),
+          if (c.permissions.contains('inventory.cost.read'))
+            'purchase_price': number(cost.text),
+        },
+      };
+      await c.api!.request(
+        'POST',
+        '/api/v1/$type',
+        company: c.store!.identity.companyId,
+        body: data,
+      );
+      await c.sync();
+      if (mounted) {
+        name.clear();
+        sku.clear();
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(c.tr('Yaratildi', 'Создано'))));
+      }
+    } catch (e) {
+      if (mounted) showError(context, c, e);
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+}

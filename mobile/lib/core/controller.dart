@@ -1,0 +1,369 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
+
+import 'api.dart';
+import 'command.dart';
+import 'store.dart';
+import 'sync_engine.dart';
+
+class SecureVault implements TokenVault {
+  final FlutterSecureStorage storage = const FlutterSecureStorage(
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.unlocked_this_device,
+    ),
+  );
+  @override
+  Future<Json?> readSession() async {
+    final value = await storage.read(key: 'session');
+    return value == null ? null : jsonDecode(value) as Json;
+  }
+
+  @override
+  Future<void> writeSession(Json? value) => value == null
+      ? storage.delete(key: 'session')
+      : storage.write(key: 'session', value: jsonEncode(value));
+  Future<String> databaseKey(String identity) async {
+    final key = 'database-key:$identity';
+    final previous = await storage.read(key: key);
+    if (previous != null) return previous;
+    final random = Random.secure();
+    final value = List.generate(
+      32,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    await storage.write(key: key, value: value);
+    return value;
+  }
+}
+
+typedef StoreOpener = Future<OfflineStore> Function(Identity identity);
+
+class AppController extends ChangeNotifier {
+  AppController(this.vault, {this.storeOpener});
+  final TokenVault vault;
+  final StoreOpener? storeOpener;
+  Api? api;
+  OfflineStore? store;
+  SyncEngine? engine;
+  List<Json> companies = [], queue = [];
+  Map<String, List<Json>> cache = {};
+  String locale = 'uz', status = '', deviceId = '', scopeHash = '';
+  bool busy = false, syncing = false, online = false;
+  Timer? _timer;
+  bool _disposed = false;
+  Future<void>? _syncFuture;
+
+  String tr(String uz, String ru) => locale == 'uz' ? uz : ru;
+  void toggleLocale() {
+    locale = locale == 'uz' ? 'ru' : 'uz';
+    notifyListeners();
+  }
+
+  bool get signedIn =>
+      api?.session?['access_token'] != null ||
+      api?.session?['refresh_token'] != null;
+  Json? get company => rows('company').firstOrNull;
+  Set<String> get permissions =>
+      (company?['permissions'] as List? ?? []).cast<String>().toSet();
+  List<Json> rows(String resource) => cache[resource] ?? [];
+  String get navigationKey =>
+      '${signedIn ? api?.session?['user']?['id'] : 'login'}:${store?.identity.storageId ?? ''}:$scopeHash';
+  bool get freshIdentity {
+    final time = DateTime.tryParse(
+      api?.session?['verified_at'] as String? ?? '',
+    );
+    return time != null && DateTime.now().toUtc().difference(time).inDays < 7;
+  }
+
+  Api makeApi(String server, {Json? session}) => Api(
+    server,
+    vault,
+    session: session,
+    allowLocalHttp:
+        kDebugMode && const bool.fromEnvironment('ALLOW_LOCAL_HTTP'),
+  );
+
+  Future<void> restore() async {
+    try {
+      final saved = await vault.readSession();
+      if (saved == null || saved['access_token'] == null) return;
+      api = makeApi(saved['server'] as String, session: saved);
+      if (!freshIdentity) {
+        await api!.close();
+        api = null;
+        await vault.writeSession(null);
+        return;
+      }
+      companies = (saved['companies'] as List? ?? []).cast<Json>();
+      if (saved['company_id'] != null)
+        await selectCompany(saved['company_id'] as String, register: false);
+    } catch (_) {
+      status = 'LOCAL_STORAGE_UNAVAILABLE';
+    }
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> login(
+    String server,
+    String identifier,
+    String password, {
+    String? name,
+  }) async {
+    if (busy) return;
+    busy = true;
+    status = '';
+    notifyListeners();
+    Api? fresh;
+    try {
+      fresh = makeApi(server);
+      if (name != null) {
+        await fresh.raw(
+          'POST',
+          '/api/v1/auth/register',
+          body: {
+            'name': name.trim(),
+            if (identifier.contains('@'))
+              'email': identifier.trim()
+            else
+              'phone': identifier.trim(),
+            'password': password,
+          },
+        );
+      }
+      final auth = await fresh.raw(
+        'POST',
+        '/api/v1/auth/login',
+        body: {'identifier': identifier.trim(), 'password': password},
+      );
+      fresh.session = auth['data'] as Json;
+      final me = await fresh.request('GET', '/api/v1/auth/me');
+      final all = <Json>[];
+      String? cursor;
+      do {
+        final page = await fresh.request(
+          'GET',
+          Uri(
+            path: '/api/v1/companies',
+            queryParameters: {
+              'limit': '100',
+              if (cursor != null) 'after': cursor,
+            },
+          ).toString(),
+        );
+        all.addAll((page['data'] as List).cast<Json>());
+        cursor = page['meta']?['next_cursor'] as String?;
+      } while (cursor != null);
+      fresh.session = {
+        ...fresh.session!,
+        'server': fresh.origin.toString(),
+        'user': me['data'],
+        'companies': all,
+        'verified_at': DateTime.now().toUtc().toIso8601String(),
+      };
+      await api?.close();
+      api = fresh;
+      companies = all;
+      await vault.writeSession(fresh.session);
+      if (all.length == 1) await selectCompany(all.single['id'] as String);
+    } catch (e) {
+      await fresh?.close();
+      if (identical(api, fresh)) api = null;
+      status = e is ApiError
+          ? e.code
+          : e is FormatException
+          ? e.message
+          : 'CONNECTION_FAILED';
+    } finally {
+      busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> createCompany(String name) async {
+    final r = await api!.request(
+      'POST',
+      '/api/v1/companies',
+      body: {'name': name.trim()},
+    );
+    companies = [...companies, r['data'] as Json];
+    await selectCompany(r['data']['id'] as String);
+  }
+
+  Future<void> selectCompany(String id, {bool register = true}) async {
+    if (syncing) throw const ApiError('SYNC_IN_PROGRESS', 409);
+    _timer?.cancel();
+    engine = null;
+    await store?.close();
+    store = null;
+    cache = {};
+    queue = [];
+    scopeHash = '';
+    final identity = Identity(
+      api!.origin.toString(),
+      api!.session!['user']['id'] as String,
+      id,
+    );
+    if (storeOpener != null) {
+      store = await storeOpener!(identity);
+    } else {
+      final dir = await getApplicationSupportDirectory();
+      final key = await (vault as SecureVault).databaseKey(identity.storageId);
+      store = OfflineStore.encrypted(
+        File('${dir.path}/${identity.storageId}.sqlite'),
+        key,
+        identity,
+      );
+    }
+    await store!.initialize();
+    deviceId = await store!.meta('device_id') ?? const Uuid().v4();
+    if (register) {
+      try {
+        await _register(id);
+      } on ApiError catch (e) {
+        if (e.code != 'DEVICE_REVOKED') rethrow;
+        deviceId = const Uuid().v4();
+        await _register(id);
+      }
+    }
+    await store!.setMeta('device_id', deviceId);
+    api!.session = {...api!.session!, 'company_id': id, 'companies': companies};
+    await vault.writeSession(api!.session);
+    engine = SyncEngine(store!, api!, deviceId);
+    await reload();
+    _timer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => unawaited(sync()),
+    );
+    unawaited(sync());
+  }
+
+  Future<void> _register(String companyId) async {
+    await api!.request(
+      'POST',
+      '/api/v1/devices',
+      company: companyId,
+      body: {
+        'id': deviceId,
+        'name': Platform.isIOS ? 'iPhone / iPad' : 'Android',
+        'platform': Platform.isIOS ? 'ios' : 'android',
+      },
+    );
+  }
+
+  Future<void> reload() async {
+    if (store == null) return;
+    final next = <String, List<Json>>{};
+    for (final resource in [
+      'company',
+      'branches',
+      'warehouses',
+      'products',
+      'stocks',
+      'accounts',
+      'customers',
+      'suppliers',
+      'expense_categories',
+      'debts',
+    ]) {
+      next[resource] = await store!.records(resource);
+    }
+    cache = next;
+    queue = await store!.outbox();
+    scopeHash = await store!.meta('scope') ?? '';
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> sync() =>
+      _syncFuture ??= _sync().whenComplete(() => _syncFuture = null);
+  Future<void> _sync() async {
+    if (engine == null || !signedIn || _disposed) return;
+    syncing = true;
+    notifyListeners();
+    try {
+      await engine!.run();
+      online = true;
+      status = '';
+      api!.session = {
+        ...api!.session!,
+        'verified_at': DateTime.now().toUtc().toIso8601String(),
+      };
+      await vault.writeSession(api!.session);
+    } catch (e) {
+      online = false;
+      status = e is ApiError ? e.code : 'OFFLINE';
+      if (e is ApiError && {401, 403, 404}.contains(e.status)) {
+        _timer?.cancel();
+        await api?.close();
+        await vault.writeSession(null);
+      }
+    } finally {
+      syncing = false;
+      await reload();
+    }
+  }
+
+  Future<void> enqueue(
+    String kind,
+    Json payload, {
+    String? resolves,
+    String? reason,
+  }) async {
+    if (!signedIn || store == null || !freshIdentity) {
+      await store?.purgeCache();
+      await reload();
+      throw const ApiError('LOGIN_REQUIRED', 401);
+    }
+    final command = newCommand(store!.identity, deviceId, kind, payload);
+    if (resolves == null) {
+      await store!.enqueue(command);
+    } else {
+      await store!.resolve(resolves, reason ?? '', replacement: command);
+    }
+    await reload();
+    unawaited(sync());
+  }
+
+  Future<void> logout() async {
+    if (syncing || busy) return;
+    try {
+      await api?.request('POST', '/api/v1/auth/logout');
+    } catch (_) {
+      /* Local sign-out still applies. */
+    }
+    _timer?.cancel();
+    await api?.close();
+    api = null;
+    engine = null;
+    await vault.writeSession(null);
+    await store?.close();
+    store = null;
+    cache = {};
+    queue = [];
+    companies = [];
+    scopeHash = '';
+    status = '';
+    online = false;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    unawaited(api?.close());
+    final db = store;
+    unawaited(
+      (_syncFuture ?? Future<void>.value()).whenComplete(() async {
+        await db?.close();
+      }),
+    );
+    super.dispose();
+  }
+}

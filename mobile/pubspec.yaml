@@ -1,0 +1,29 @@
+name: ai_buxgalter
+description: AI Buxgalter offline-first mobile client
+publish_to: none
+version: 0.10.0+10
+environment:
+  sdk: ^3.13.4
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  drift: 2.35.2
+  sqlite3: 3.7.0
+  flutter_secure_storage: 11.2.0
+  path_provider: 2.1.6
+  crypto: 3.0.7
+  uuid: 4.6.0
+  http: 1.6.0
+  decimal: 3.2.6
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
