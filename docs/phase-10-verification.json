@@ -1,0 +1,38 @@
+{
+  "source": "3f1af284c1593cdac5be3e46f6c70e6e99b5719e",
+  "run_id": 38375174678,
+  "job_id": 115221630887,
+  "conclusion": "success",
+  "tests": 12,
+  "static_analysis": "passed",
+  "formatting": "passed",
+  "android_debug_apk": "built",
+  "artifact": {
+    "id": 11801066874,
+    "name": "mobile-android-verification",
+    "size_in_bytes": 84601743,
+    "url": "https://api.github.com/repos/xurshidsarayevb-alt/ai-buxgalter/actions/artifacts/11801066874",
+    "archive_download_url": "https://api.github.com/repos/xurshidsarayevb-alt/ai-buxgalter/actions/artifacts/11801066874/zip",
+    "expired": false,
+    "created_at": "2026-10-13T09:24:08Z",
+    "expires_at": "2026-10-27T09:24:01Z",
+    "updated_at": "2026-10-13T09:24:08Z",
+    "digest": "sha256:696cab204e227da3e7df4edd38b0ce63376b986128deac7dc42b1dca2a466e5d",
+    "workflow_run": {
+      "id": 38375174678,
+      "repository_id": 1405430011,
+      "head_repository_id": 1405430011,
+      "head_branch": "feat/phase-10-mobile",
+      "head_sha": "3f1af284c1593cdac5be3e46f6c70e6e99b5719e"
+    }
+  },
+  "backend": {
+    "source": "3fb589d4c1ba309657843b39a9fd1ba29387e487",
+    "run_id": 38230135349,
+    "tests": 308,
+    "live_http": 53,
+    "line_coverage": 95.5,
+    "branch_coverage": 86.83
+  },
+  "ios": "Platform project present; signed build not verified"
+}

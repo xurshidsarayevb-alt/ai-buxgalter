@@ -1,6 +1,8 @@
 # Phase 10 — Flutter + offline synchronization
 
-Status: implementation complete; final Android CI build verification in progress.
+Status: completed. Android CI run `38375174678` passed on source
+`3f1af284c1593cdac5be3e46f6c70e6e99b5719e` (2026-10-13).
+Static analysis, formatting, all 12 tests and the installable debug APK build passed.
 
 - Backend migration: `0008_mobile_sync` adds devices, durable command receipts,
   and a commit-ordered company snapshot counter. FORCE RLS applies to all three
