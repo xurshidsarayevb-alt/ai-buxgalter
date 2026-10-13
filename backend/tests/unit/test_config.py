@@ -40,6 +40,10 @@ def test_production_rejects_dev_configuration():
 def production_values():
     return {
         "app_env": "production",
+        "auth_require_verification": True,
+        "auth_delivery_provider": "webhook",
+        "auth_delivery_url": "https://notify.example/messages",
+        "auth_delivery_key": "test-delivery-key-with-at-least-32-characters",
         "storage_provider": "s3",
         "s3_bucket": "test-private-documents",
         "s3_access_key": "test-access",

@@ -31,6 +31,8 @@ def user_data(user: User) -> dict:
         "phone": user.phone,
         "is_active": user.is_active,
         "verified_at": user.verified_at,
+        "email_verified_at": user.email_verified_at,
+        "phone_verified_at": user.phone_verified_at,
     }
 
 
@@ -78,7 +80,7 @@ async def issue_pair(request: Request, db, user_id, session: AuthSession) -> dic
 async def login(request: Request, payload: LoginInput) -> dict:
     async with transaction_session(request.app.state.resources.sessions) as db:
         field = User.email if "@" in payload.identifier else User.phone
-        user = await db.scalar(select(User).where(field == payload.identifier))
+        user = await db.scalar(select(User).where(field == payload.identifier).with_for_update())
         async with request.app.state.password_slots:
             valid = await run_in_threadpool(
                 verify_password,
@@ -87,6 +89,8 @@ async def login(request: Request, payload: LoginInput) -> dict:
             )
         if not user or not user.is_active or not valid:
             raise AppError("INVALID_CREDENTIALS", "Login yoki parol noto‘g‘ri", 401)
+        if request.app.state.settings.auth_require_verification and not user.verified_at:
+            raise AppError("VERIFICATION_REQUIRED", "Email yoki telefonni tasdiqlang", 403)
         if password_hasher.check_needs_rehash(user.password_hash):
             user.password_hash = await hash_password(request, payload.password.get_secret_value())
         session = AuthSession(
@@ -105,15 +109,16 @@ async def refresh(request: Request, token: str) -> dict:
     reused = False
     result = None
     async with transaction_session(request.app.state.resources.sessions) as db:
-        # Lock the family before the token: concurrent refreshes cannot both succeed.
+        # User first: password reset cannot race a new session or deadlock refresh.
+        user = await db.scalar(select(User).where(User.id == claims["sub"]).with_for_update())
         session = await db.scalar(
             select(AuthSession).where(AuthSession.id == claims["sid"]).with_for_update()
         )
-        user = await db.get(User, claims["sub"])
         if (
             not session
             or not user
             or not user.is_active
+            or (request.app.state.settings.auth_require_verification and not user.verified_at)
             or session.user_id != user.id
             or session.revoked_at
             or session.expires_at <= now()

@@ -22,6 +22,32 @@ class Settings(BaseSettings):
     refresh_token_days: int = Field(default=30, ge=1, le=90)
     auth_ip_limit: int = Field(default=30, ge=1, le=300)
     auth_identifier_limit: int = Field(default=10, ge=1, le=100)
+    auth_require_verification: bool = False
+    auth_delivery_provider: Literal["disabled", "webhook"] = "disabled"
+    auth_delivery_url: str | None = None
+    auth_delivery_key: SecretStr | None = None
+
+    @model_validator(mode="after")
+    def recovery_config(self):
+        if self.auth_delivery_provider == "webhook":
+            url = urlsplit(self.auth_delivery_url or "")
+            if (
+                url.scheme != "https"
+                or not url.hostname
+                or url.username
+                or url.password
+                or url.query
+                or url.fragment
+                or not self.auth_delivery_key
+                or len(self.auth_delivery_key.get_secret_value()) < 32
+            ):
+                raise ValueError("Auth delivery requires a fixed HTTPS URL and a secret key")
+        if self.app_env in {"staging", "production"} and (
+            not self.auth_require_verification or self.auth_delivery_provider != "webhook"
+        ):
+            raise ValueError("Public deployments require account verification and delivery")
+        return self
+
     ai_provider: Literal["rules", "openai"] = "rules"
     openai_api_key: SecretStr | None = None
     openai_model: str | None = Field(default=None, min_length=1, max_length=100)

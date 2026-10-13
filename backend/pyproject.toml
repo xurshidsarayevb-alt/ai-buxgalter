@@ -1,6 +1,6 @@
 [project]
 name = "ai-buxgalter-backend"
-version = "0.10.0"
+version = "0.11.0"
 description = "AI Buxgalter modular monolith — backend foundation"
 requires-python = ">=3.12,<3.14"
 dependencies = [

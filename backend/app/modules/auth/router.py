@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy import select
 
@@ -10,9 +10,16 @@ from app.core.errors import AppError
 from app.core.rate_limit import limit_auth
 from app.core.security import now
 from app.core.tenant import bearer, claims_from_credentials, user_transaction
-from app.modules.auth import service
+from app.modules.auth import recovery, service
 from app.modules.auth.models import AuthSession
-from app.modules.auth.schemas import LoginInput, RefreshInput, RegisterInput
+from app.modules.auth.schemas import (
+    ChallengeConfirm,
+    ChallengeRequest,
+    LoginInput,
+    PasswordReset,
+    RefreshInput,
+    RegisterInput,
+)
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -42,6 +49,30 @@ async def login(request: Request, payload: LoginInput):
 async def refresh(request: Request, payload: RefreshInput):
     await limit_auth(request)
     return success(await service.refresh(request, payload.refresh_token), request.state.request_id)
+
+
+@router.post("/challenges", status_code=202)
+async def challenge(request: Request, payload: ChallengeRequest, tasks: BackgroundTasks):
+    await limit_auth(request, payload.identifier)
+    return success(
+        await recovery.request_challenge(request, payload, tasks), request.state.request_id
+    )
+
+
+@router.post("/verify")
+async def verify(request: Request, payload: ChallengeConfirm, tasks: BackgroundTasks):
+    await limit_auth(request, payload.identifier)
+    return success(
+        await recovery.confirm(request, payload, "VERIFY", tasks), request.state.request_id
+    )
+
+
+@router.post("/reset-password")
+async def reset_password(request: Request, payload: PasswordReset, tasks: BackgroundTasks):
+    await limit_auth(request, payload.identifier)
+    return success(
+        await recovery.confirm(request, payload, "RESET", tasks), request.state.request_id
+    )
 
 
 @router.get("/me")

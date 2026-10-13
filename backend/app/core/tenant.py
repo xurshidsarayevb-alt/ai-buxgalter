@@ -45,6 +45,7 @@ async def user_transaction(request: Request, claims: dict, *, snapshot: bool = F
         if (
             not user
             or not user.is_active
+            or (request.app.state.settings.auth_require_verification and not user.verified_at)
             or not auth_session
             or auth_session.user_id != user.id
             or auth_session.revoked_at

@@ -15,7 +15,7 @@ def resource():
 
 
 def test_revision_matches_baseline():
-    assert expected_schema_revision() == "0008_mobile_sync"
+    assert expected_schema_revision() == "0009_auth_recovery"
 
 
 async def test_readiness_requires_both_dependencies():

@@ -69,3 +69,34 @@ class LoginInput(StrictInput):
 
 class RefreshInput(StrictInput):
     refresh_token: str = Field(min_length=20, max_length=4096)
+
+
+class ChallengeRequest(StrictInput):
+    identifier: str = Field(max_length=254)
+    purpose: str = Field(pattern=r"^(VERIFY|RESET)$")
+
+    @field_validator("identifier")
+    @classmethod
+    def normalize(cls, value):
+        return normalize_identifier(value)
+
+
+class ChallengeConfirm(StrictInput):
+    identifier: str = Field(max_length=254)
+    code: str = Field(pattern=r"^[0-9]{8}$")
+
+    @field_validator("identifier")
+    @classmethod
+    def normalize(cls, value):
+        return normalize_identifier(value)
+
+
+class PasswordReset(ChallengeConfirm):
+    password: SecretStr = Field(min_length=12, max_length=128)
+    password_confirmation: SecretStr = Field(min_length=12, max_length=128)
+
+    @model_validator(mode="after")
+    def same_password(self):
+        if self.password.get_secret_value() != self.password_confirmation.get_secret_value():
+            raise ValueError("Parollar mos kelmadi")
+        return self

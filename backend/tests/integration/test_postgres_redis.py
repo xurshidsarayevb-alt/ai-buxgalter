@@ -60,7 +60,7 @@ async def test_real_migration_round_trip_and_readiness(integration_settings):
         # The round-trip is destructive and only runs against validated disposable
         # _test services. Remove posted fixtures before a data-loss-guarded downgrade.
         async with resources.engine.begin() as conn:
-            await conn.execute(text("TRUNCATE companies CASCADE"))
+            await conn.execute(text("TRUNCATE users, companies CASCADE"))
         migrate(settings, "downgrade", "base")
         assert not await resources.postgres_ready()
         migrate(settings, "upgrade", "head")
@@ -81,6 +81,8 @@ async def test_real_migration_round_trip_and_readiness(integration_settings):
                 "users",
                 "auth_sessions",
                 "refresh_tokens",
+                "auth_challenges",
+                "auth_events",
                 "companies",
                 "company_memberships",
                 "branches",
