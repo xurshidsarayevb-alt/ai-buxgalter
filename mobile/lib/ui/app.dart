@@ -873,8 +873,9 @@ bool canCreate(AppController c, String kind) {
     'CASH_TRANSFER': 'cash.transfer',
     'EXPENSE': 'expenses.write',
   };
-  if (kind == 'DEBT_PAYMENT')
+  if (kind == 'DEBT_PAYMENT') {
     return c.permissions.contains('debts.collect') ||
         c.permissions.contains('debts.pay');
+  }
   return c.permissions.contains(permissions[kind]);
 }

@@ -121,8 +121,9 @@ class _OperationFormState extends State<OperationForm> {
       for (final e in old.entries) {
         if (e.key.endsWith('_id')) {
           selected[e.key] = e.value as String?;
-        } else if (e.value is String)
+        } else if (e.value is String) {
           input(e.key, e.value as String);
+        }
       }
       for (final raw in old['items'] as List? ?? []) {
         if (kind == 'SALE') {
