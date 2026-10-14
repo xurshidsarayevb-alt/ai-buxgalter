@@ -25,6 +25,7 @@ services:
       dockerfile: Dockerfile.test
     command: [uv, run, --frozen, python, -m, scripts.verify_backend, --output-dir, /artifacts]
     volumes:
+      - ../infra/production.env.example:/infra/production.env.example:ro
       - type: bind
         source: ${VERIFY_OUTPUT_DIR:-../artifacts/verification}
         target: /artifacts
