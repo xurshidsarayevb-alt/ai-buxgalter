@@ -33,6 +33,7 @@ def test_runner_requires_tests_and_live_http_to_finish(tmp_path, monkeypatch, fa
     def stage_command(command, **kwargs):
         # Simulate earlier stages only to test whether the runner incorrectly emits a pass.
         if "pytest" in command:
+            (tmp_path / "load.json").write_text('{"requests":24,"successes":24}')
             tests, skipped = (
                 (0 if failure == "zero_tests" else 1),
                 (1 if failure == "skipped" else 0),

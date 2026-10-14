@@ -387,6 +387,18 @@ export function translate(locale: Locale, key: string): string {
   );
 }
 const errors: Record<string, readonly [string, string]> = {
+  VERIFICATION_REQUIRED: [
+    "Avval hisobingizni tasdiqlang.",
+    "Сначала подтвердите аккаунт.",
+  ],
+  INVALID_CODE: [
+    "Kod yaroqsiz yoki muddati tugagan.",
+    "Код недействителен или истёк.",
+  ],
+  DELIVERY_UNAVAILABLE: [
+    "Kod yuborish xizmati vaqtincha mavjud emas.",
+    "Сервис отправки кода временно недоступен.",
+  ],
   UNAUTHORIZED: [
     "Kirish muddati tugadi. Qayta kiring.",
     "Сессия истекла. Войдите снова.",

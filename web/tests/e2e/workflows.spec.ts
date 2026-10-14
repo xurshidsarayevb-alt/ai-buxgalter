@@ -11,6 +11,52 @@ import type { Session } from "../../src/lib/server/session";
 
 const origin = process.env.APP_ORIGIN!,
   password = "Synthetic-test-password-42!";
+
+test("localized recovery forms and cross-origin protection", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/uz/dashboard");
+  await page
+    .getByRole("button", { name: "Hisobni tasdiqlash", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Hisobni tasdiqlash" }),
+  ).toBeVisible();
+  await page
+    .getByRole("textbox", { name: "Email yoki telefon" })
+    .fill("absent@example.com");
+  await page.getByRole("button", { name: "Kod yuborish", exact: true }).click();
+  await expect(
+    page.getByText("Kod yuborish xizmati vaqtincha mavjud emas."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Kirishga qaytish" }).click();
+  await page.getByRole("button", { name: "Parolni unutdingizmi?" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Parolni tiklash" }),
+  ).toBeVisible();
+  await page.goto("/ru/dashboard");
+  await page.getByRole("button", { name: "Забыли пароль?" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Восстановление пароля" }),
+  ).toBeVisible();
+  expect(
+    (
+      await request.post("/api/auth/recovery/request", {
+        headers: { Origin: "https://other.example" },
+        data: { identifier: "absent@example.com", purpose: "RESET" },
+      })
+    ).status(),
+  ).toBe(403);
+  expect(
+    (
+      await request.post("/api/auth/recovery/logout", {
+        headers: { Origin: origin },
+        data: {},
+      })
+    ).status(),
+  ).toBe(404);
+});
 type Account = {
   csrf: string;
   user: { id: string };

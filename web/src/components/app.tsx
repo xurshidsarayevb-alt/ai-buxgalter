@@ -33,6 +33,7 @@ import { WorkspaceContext, type Workspace } from "./workspace-context";
 import { CommandsProvider, CommandForm } from "./commands";
 import { Button, ErrorNotice, Spinner } from "./ui";
 import { PageContent } from "@/features/pages";
+import { Recovery } from "./recovery";
 const navigation = [
   ["dashboard", LayoutDashboard, "reports.read"],
   ["sales", ShoppingBag, "sales.read"],
@@ -118,6 +119,7 @@ function Gate({ locale, section }: { locale: Locale; section: string }) {
   );
 }
 function Auth({ locale, onLogin }: { locale: Locale; onLogin: () => void }) {
+  const [recovery, setRecovery] = useState<"VERIFY" | "RESET" | null>(null);
   const t = (key: string) => translate(locale, key),
     [register, setRegister] = useState(false),
     [show, setShow] = useState(false),
@@ -191,77 +193,105 @@ function Auth({ locale, onLogin }: { locale: Locale; onLogin: () => void }) {
           {locale === "uz" ? "Русский" : "O‘zbekcha"}
         </a>
         <div className="auth-card">
-          <span className="eyebrow">AI BUXGALTER</span>
-          <h2>{t(register ? "register" : "login")}</h2>
-          {saved && (
-            <div className="notice success">
-              {t("done")}. {t("login")}
-            </div>
+          {recovery ? (
+            <Recovery
+              locale={locale}
+              purpose={recovery}
+              back={() => {
+                setRecovery(null);
+                setRegister(false);
+                setError(undefined);
+              }}
+            />
+          ) : (
+            <>
+              <span className="eyebrow">AI BUXGALTER</span>
+              <h2>{t(register ? "register" : "login")}</h2>
+              {saved && (
+                <div className="notice success">
+                  {t("done")}. {t("login")}
+                </div>
+              )}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void submit(new FormData(e.currentTarget));
+                }}
+              >
+                {register && (
+                  <label className="field">
+                    <span>{t("personName")}</span>
+                    <input
+                      name="name"
+                      required
+                      autoComplete="name"
+                      maxLength={160}
+                    />
+                  </label>
+                )}
+                <label className="field">
+                  <span>{t("identifier")}</span>
+                  <input
+                    name="identifier"
+                    required
+                    autoComplete="username"
+                    maxLength={254}
+                  />
+                </label>
+                <label className="field">
+                  <span>{t("password")}</span>
+                  <span className="password">
+                    <input
+                      name="password"
+                      aria-label={t("password")}
+                      type={show ? "text" : "password"}
+                      required
+                      minLength={register ? 12 : 1}
+                      maxLength={128}
+                      autoComplete={
+                        register ? "new-password" : "current-password"
+                      }
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShow(!show)}
+                      aria-label={t(show ? "hidePassword" : "showPassword")}
+                    >
+                      {show ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                  </span>
+                  {register && <small>{t("passwordHint")}</small>}
+                </label>
+                {!!error && <ErrorNotice error={error} locale={locale} />}
+                <Button type="submit" disabled={busy}>
+                  {busy ? t("loading") : t(register ? "register" : "login")}
+                  <ArrowUpRight size={18} />
+                </Button>
+              </form>
+              <button
+                className="text-button auth-switch"
+                onClick={() => {
+                  setRegister(!register);
+                  setError(undefined);
+                  setSaved(false);
+                }}
+              >
+                {t(register ? "login" : "register")}
+              </button>
+              <button
+                className="text-button auth-switch"
+                onClick={() => setRecovery("VERIFY")}
+              >
+                {locale === "uz" ? "Hisobni tasdiqlash" : "Подтвердить аккаунт"}
+              </button>
+              <button
+                className="text-button auth-switch"
+                onClick={() => setRecovery("RESET")}
+              >
+                {locale === "uz" ? "Parolni unutdingizmi?" : "Забыли пароль?"}
+              </button>
+            </>
           )}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit(new FormData(e.currentTarget));
-            }}
-          >
-            {register && (
-              <label className="field">
-                <span>{t("personName")}</span>
-                <input
-                  name="name"
-                  required
-                  autoComplete="name"
-                  maxLength={160}
-                />
-              </label>
-            )}
-            <label className="field">
-              <span>{t("identifier")}</span>
-              <input
-                name="identifier"
-                required
-                autoComplete="username"
-                maxLength={254}
-              />
-            </label>
-            <label className="field">
-              <span>{t("password")}</span>
-              <span className="password">
-                <input
-                  name="password"
-                  aria-label={t("password")}
-                  type={show ? "text" : "password"}
-                  required
-                  minLength={register ? 12 : 1}
-                  maxLength={128}
-                  autoComplete={register ? "new-password" : "current-password"}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShow(!show)}
-                  aria-label={t(show ? "hidePassword" : "showPassword")}
-                >
-                  {show ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </span>
-              {register && <small>{t("passwordHint")}</small>}
-            </label>
-            {!!error && <ErrorNotice error={error} locale={locale} />}
-            <Button type="submit" disabled={busy}>
-              {busy ? t("loading") : t(register ? "register" : "login")}
-              <ArrowUpRight size={18} />
-            </Button>
-          </form>
-          <button
-            className="text-button auth-switch"
-            onClick={() => {
-              setRegister(!register);
-              setError(undefined);
-              setSaved(false);
-            }}
-          >
-            {t(register ? "login" : "register")}
-          </button>
         </div>
       </section>
     </main>

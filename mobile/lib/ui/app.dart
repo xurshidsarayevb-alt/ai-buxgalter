@@ -7,6 +7,7 @@ import '../core/api.dart';
 import '../core/command.dart';
 import '../core/controller.dart';
 import 'forms.dart';
+import 'recovery.dart';
 
 class Workspace extends StatefulWidget {
   const Workspace(this.c, {super.key});
@@ -488,6 +489,23 @@ class _LoginPageState extends State<LoginPage> {
                         : c.tr('Yangi hisob yaratish', 'Создать аккаунт'),
                   ),
                 ),
+                for (final purpose in ['VERIFY', 'RESET'])
+                  TextButton(
+                    onPressed: c.busy
+                        ? null
+                        : () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  RecoveryPage(c, server.text, purpose),
+                            ),
+                          ),
+                    child: Text(
+                      purpose == 'VERIFY'
+                          ? c.tr('Hisobni tasdiqlash', 'Подтвердить аккаунт')
+                          : c.tr('Parolni unutdingizmi?', 'Забыли пароль?'),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -787,6 +805,22 @@ String statusName(AppController c, String status) {
 
 String errorText(AppController c, String code) {
   const labels = {
+    'VERIFICATION_REQUIRED': [
+      'Avval hisobingizni tasdiqlang.',
+      'Сначала подтвердите аккаунт.',
+    ],
+    'INVALID_CODE': [
+      'Kod yaroqsiz yoki muddati tugagan.',
+      'Код недействителен или истёк.',
+    ],
+    'DELIVERY_UNAVAILABLE': [
+      'Kod yuborish xizmati vaqtincha mavjud emas.',
+      'Сервис отправки кода временно недоступен.',
+    ],
+    'PASSWORD_MISMATCH': [
+      'Parollar mos bo‘lishi va kamida 12 belgidan iborat bo‘lishi kerak.',
+      'Пароли должны совпадать и содержать не менее 12 символов.',
+    ],
     'OFFLINE': [
       'Aloqa yo‘q. Navbat saqlangan.',
       'Нет связи. Очередь сохранена.',

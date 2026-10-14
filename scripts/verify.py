@@ -33,7 +33,7 @@ def main():
 
     save()
     # Clear only the known generated results, so a failed build cannot reuse an old pass.
-    for name in ("verification.json", "junit.xml", "coverage.xml", "smoke.json"):
+    for name in ("verification.json", "junit.xml", "coverage.xml", "smoke.json", "load.json"):
         (output / name).unlink(missing_ok=True)
     docker = shutil.which("docker")
     if not docker:
