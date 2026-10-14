@@ -23,7 +23,9 @@ export function serverConfig() {
     secure &&
     (origin.protocol !== "https:" ||
       redis.protocol !== "rediss:" ||
-      !redis.password)
+      !redis.password ||
+      redis.search ||
+      redis.hash)
   )
     throw new Error("Production requires HTTPS and private Redis TLS");
   if (

@@ -187,6 +187,8 @@ class Settings(BaseSettings):
                 raise ValueError("Production Redis requires TLS and a password (16+ chars)")
             if redis.password.lower() in forbidden:
                 raise ValueError("Production Redis cannot use a default password")
+            if redis.query or redis.fragment:
+                raise ValueError("Production Redis cannot override TLS verification in its URL")
             if self.docs_enabled:
                 raise ValueError("Public API documentation must be disabled in production")
             if any(not origin.startswith("https://") for origin in self.cors_origins):

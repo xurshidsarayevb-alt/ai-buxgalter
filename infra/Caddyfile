@@ -1,0 +1,32 @@
+{
+    email {$ACME_EMAIL}
+    admin off
+}
+(security_headers) {
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        -Server
+    }
+}
+{$APP_DOMAIN} {
+    import security_headers
+    request_body {
+        max_size 12MB
+    }
+    reverse_proxy web:3000 {
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}
+{$API_DOMAIN} {
+    import security_headers
+    request_body {
+        max_size 12MB
+    }
+    reverse_proxy backend:8000 {
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}

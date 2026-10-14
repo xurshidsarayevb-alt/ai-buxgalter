@@ -1,0 +1,36 @@
+name: Dependency security verification
+on:
+  push:
+    paths: ['backend/uv.lock', 'web/package-lock.json', '.github/workflows/security.yml']
+  pull_request:
+    paths: ['backend/uv.lock', 'web/package-lock.json', '.github/workflows/security.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: '24'}
+      - name: Audit exact backend runtime dependencies
+        run: |
+          python3 -m pip install uv==0.12.19
+          mkdir -p artifacts/security
+          uv export --project backend --frozen --no-dev --format requirements-txt --no-hashes --output-file "$RUNNER_TEMP/requirements.txt"
+          uvx --from pip-audit==2.10.1 pip-audit --no-deps --disable-pip -r "$RUNNER_TEMP/requirements.txt" --format json --output artifacts/security/backend.json
+      - name: Audit web runtime dependencies
+        if: '!cancelled()'
+        run: |
+          npm ci --prefix web
+          npm audit --prefix web --omit=dev --json > artifacts/security/web.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: dependency-audit
+          path: artifacts/security/
+          if-no-files-found: error
+          retention-days: 14

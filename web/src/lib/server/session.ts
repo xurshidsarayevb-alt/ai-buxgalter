@@ -1,6 +1,8 @@
 import { createClient } from "redis";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { headers as requestHeaders } from "next/headers";
+import { isIP } from "node:net";
 import { serverConfig } from "./config";
 import { digest, equal, randomToken, seal, unseal } from "./crypto";
 
@@ -109,8 +111,16 @@ export async function jsonBody(request: NextRequest) {
 }
 export async function backend(path: string, init: RequestInit = {}) {
   try {
+    const forwarded = new Headers(init.headers);
+    forwarded.delete("X-Forwarded-For");
+    if (serverConfig().secure) {
+      // Web has no public port in production; Caddy overwrites this header.
+      const client = (await requestHeaders()).get("x-forwarded-for");
+      if (client && isIP(client)) forwarded.set("X-Forwarded-For", client);
+    }
     return await fetch(serverConfig().backend + "/api/v1" + path, {
       ...init,
+      headers: forwarded,
       cache: "no-store",
       redirect: "manual",
       signal: init.signal ?? AbortSignal.timeout(35000),

@@ -1,0 +1,138 @@
+name: ai-buxgalter-production
+x-api-env: &api-env
+  APP_ENV: production
+  DATABASE_URL: ${DATABASE_URL:?}
+  REDIS_URL: ${REDIS_URL:?}
+  JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?}
+  CORS_ORIGINS: ${CORS_ORIGINS:?}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:?}
+  DOCS_ENABLED: 'false'
+  AUTH_REQUIRE_VERIFICATION: 'true'
+  AUTH_DELIVERY_PROVIDER: webhook
+  AUTH_DELIVERY_URL: ${AUTH_DELIVERY_URL:?}
+  AUTH_DELIVERY_KEY: ${AUTH_DELIVERY_KEY:?}
+  STORAGE_PROVIDER: s3
+  S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+  S3_REGION: ${S3_REGION:?}
+  S3_BUCKET: ${S3_BUCKET:?}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?}
+  AI_PROVIDER: ${AI_PROVIDER:-rules}
+  OPENAI_MODEL: ${OPENAI_MODEL:-unconfigured}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  OCR_LANGUAGES: ${OCR_LANGUAGES:-uzb+rus+eng}
+  SSL_CERT_FILE: /run/certs/ca-bundle.pem
+  AWS_CA_BUNDLE: /run/certs/ca-bundle.pem
+x-api: &api
+  build: {context: ../backend}
+  image: ai-buxgalter/backend:${RELEASE_ID:?}
+  init: true
+  read_only: true
+  tmpfs: ['/tmp:size=128m,mode=1777']
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  volumes: ['../secrets/ca-bundle.pem:/run/certs/ca-bundle.pem:ro']
+  networks: [private]
+  logging: {driver: json-file, options: {max-size: 10m, max-file: '5'}}
+services:
+  bootstrap:
+    <<: *api
+    profiles: [ops]
+    command: [python, -m, scripts.bootstrap_db]
+    environment:
+      ADMIN_DATABASE_URL: ${ADMIN_DATABASE_URL:?}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+  migrate:
+    <<: *api
+    profiles: [ops]
+    command: [alembic, upgrade, head]
+    environment:
+      <<: *api-env
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:?}
+  backend:
+    <<: *api
+    command: [uvicorn, 'app.main:create_app', --factory, --host, 0.0.0.0, --port, '8000', --no-access-log, --proxy-headers, --forwarded-allow-ips, 172.29.247.0/24]
+    environment: *api-env
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 128
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=5)"]
+      interval: 15s
+      timeout: 6s
+      start_period: 15s
+      retries: 3
+    restart: unless-stopped
+  web:
+    build: {context: ../web}
+    image: ai-buxgalter/web:${RELEASE_ID:?}
+    init: true
+    read_only: true
+    tmpfs: ['/tmp:size=64m,mode=1777']
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [private]
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 128
+    volumes: ['../secrets/ca-bundle.pem:/run/certs/ca-bundle.pem:ro']
+    environment:
+      APP_ENV: production
+      APP_ORIGIN: ${APP_ORIGIN:?}
+      BACKEND_URL: http://backend:8000
+      WEB_REDIS_URL: ${WEB_REDIS_URL:?}
+      BFF_SESSION_KEY: ${BFF_SESSION_KEY:?}
+      NODE_EXTRA_CA_CERTS: /run/certs/ca-bundle.pem
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 6s
+      start_period: 15s
+      retries: 3
+    depends_on: {backend: {condition: service_healthy}}
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '5'}}
+    restart: unless-stopped
+  edge:
+    image: caddy:2-alpine
+    ports: ['80:80', '443:443']
+    networks: [private]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?}
+      API_DOMAIN: ${API_DOMAIN:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+    volumes: ['./Caddyfile:/etc/caddy/Caddyfile:ro', 'caddy_data:/data', 'caddy_config:/config']
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on: {web: {condition: service_healthy}}
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '5'}}
+    restart: unless-stopped
+  backup:
+    build: {context: .., dockerfile: infra/Dockerfile.backup}
+    image: ai-buxgalter/backup:${RELEASE_ID:?}
+    profiles: [ops]
+    user: '${OPS_UID:-1000}:${OPS_GID:-1000}'
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [private]
+    volumes: ['../secrets/ca-bundle.pem:/run/certs/ca-bundle.pem:ro', '../backups:/backups']
+    environment:
+      BACKUP_DATABASE_URL: ${BACKUP_DATABASE_URL:?}
+      BACKUP_RECIPIENT: ${BACKUP_RECIPIENT:?}
+      BACKUP_BUCKET: ${BACKUP_BUCKET:?}
+      BACKUP_REGION: ${BACKUP_REGION:?}
+      BACKUP_ACCESS_KEY: ${BACKUP_ACCESS_KEY:?}
+      BACKUP_SECRET_KEY: ${BACKUP_SECRET_KEY:?}
+      AWS_CA_BUNDLE: /run/certs/ca-bundle.pem
+    command: [python3, /app/backup.py, backup, --output-dir, /backups, --upload]
+networks:
+  private:
+    ipam: {config: [{subnet: 172.29.247.0/24}]}
+volumes:
+  caddy_data:
+  caddy_config:

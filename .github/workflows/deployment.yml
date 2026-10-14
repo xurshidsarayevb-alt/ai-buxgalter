@@ -1,0 +1,68 @@
+name: Production package verification
+on:
+  push:
+    paths: ['infra/**', 'backend/**', 'web/**', '.github/workflows/deployment.yml']
+  pull_request:
+    paths: ['infra/**', 'backend/**', 'web/**', '.github/workflows/deployment.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - name: Prepare synthetic deployment configuration
+        run: |
+          python3 -m pip install uv==0.12.19
+          uv sync --frozen --project backend
+          uv run --project backend python - <<'PY'
+          import json, os, shutil, sys, tempfile
+          from pathlib import Path
+          sys.path.insert(0, 'backend')
+          from scripts.production import validate
+          from tests.unit.test_production_setup import production_values
+          temporary = Path(tempfile.mkdtemp(prefix='aib-package-'))
+          values = production_values(temporary)
+          values['RELEASE_ID'] = os.environ['GITHUB_SHA']
+          Path('secrets').mkdir(exist_ok=True)
+          shutil.copyfile(temporary / 'secrets/ca-bundle.pem', 'secrets/ca-bundle.pem')
+          target = Path('.env.production')
+          target.write_text('\n'.join(k + '=' + v for k, v in values.items()) + '\n')
+          target.chmod(0o600)
+          report = validate(values, Path.cwd())
+          Path('artifacts/deployment').mkdir(parents=True, exist_ok=True)
+          Path('artifacts/deployment/configuration.json').write_text(json.dumps(report, indent=2))
+          shutil.rmtree(temporary)
+          PY
+      - name: Validate production Compose and build all images
+        run: |
+          docker compose --env-file .env.production -f infra/compose.production.yaml --profile ops config --quiet
+          docker compose --env-file .env.production -f infra/compose.production.yaml --profile ops build backend web backup
+      - name: Validate HTTPS edge without starting it or contacting certificate providers
+        run: |
+          docker pull caddy:2-alpine
+          docker run --rm --network none -e APP_DOMAIN=app.example.com -e API_DOMAIN=api.example.com -e ACME_EMAIL=ops@example.com -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Check runtime tools and retain image identities
+        run: |
+          docker run --rm --network none "ai-buxgalter/backup:$GITHUB_SHA" python3 /app/backup.py --help
+          docker run --rm --network none "ai-buxgalter/backup:$GITHUB_SHA" pg_dump --version
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          names = ['ai-buxgalter/' + name + ':' + os.environ['GITHUB_SHA'] for name in ('backend', 'web', 'backup')] + ['caddy:2-alpine']
+          images = {name: subprocess.check_output(['docker', 'image', 'inspect', '--format', '{{.Id}}', name], text=True).strip() for name in names}
+          Path('artifacts/deployment/images.json').write_text(json.dumps(images, indent=2))
+          print('Production images and HTTPS configuration verified. No production service was started.')
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: deployment-verification
+          path: artifacts/deployment/
+          if-no-files-found: error
+          retention-days: 14

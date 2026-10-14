@@ -20,3 +20,6 @@ node_modules/
 *.tsbuildinfo
 playwright-report/
 test-results/
+secrets/
+backups/
+restore-work/

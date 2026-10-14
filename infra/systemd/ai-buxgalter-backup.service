@@ -1,0 +1,18 @@
+[Unit]
+Description=AI Buxgalter encrypted off-site daily backup
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+User=buxgalter
+Group=buxgalter
+WorkingDirectory=/opt/ai-buxgalter
+UMask=0077
+Environment=COMPOSE_MENU=false
+ExecStart=/usr/bin/docker compose --env-file .env.production -f infra/compose.production.yaml --profile ops run --rm -T backup
+TimeoutStartSec=2h
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal

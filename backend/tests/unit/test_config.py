@@ -67,6 +67,9 @@ def test_secure_production_configuration_is_accepted():
         {"cors_origins": ["http://app.example"]},
         {"database_url": "postgresql+psycopg://app:random-long-test-password@db.example/db"},
         {"redis_url": "redis://:random-long-test-password@redis.example:6379/0"},
+        {
+            "redis_url": "rediss://:random-long-test-password@redis.example:6379/0?ssl_cert_reqs=none"
+        },
         {"allowed_hosts": ["*"]},
     ],
 )
