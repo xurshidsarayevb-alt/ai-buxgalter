@@ -52,7 +52,7 @@ def main(argv=None):
     report_path = output / "verification.json"
     write_json(report_path, report)
     # A failed attempt must not leave successful results from an earlier run beside it.
-    for name in ("junit.xml", "coverage.xml", "smoke.json", "load.json"):
+    for name in ("junit.xml", "coverage.xml", "smoke.json", "load.json", "backup.json"):
         (output / name).unlink(missing_ok=True)
 
     def run(name, command, *, env=None):
@@ -118,10 +118,15 @@ def main(argv=None):
                 "--cov-report=xml:" + str(output / "coverage.xml"),
                 "--junitxml=" + str(output / "junit.xml"),
             ],
-            env=dict(os.environ, LOAD_REPORT_PATH=str(output / "load.json")),
+            env=dict(
+                os.environ,
+                LOAD_REPORT_PATH=str(output / "load.json"),
+                BACKUP_REPORT_PATH=str(output / "backup.json"),
+            ),
         )
         report["pytest"] = junit_totals(output / "junit.xml")
         report["bounded_load"] = json.loads((output / "load.json").read_text())
+        report["backup_restore"] = json.loads((output / "backup.json").read_text())
         if report["pytest"]["tests"] == 0 or any(
             report["pytest"][key] for key in ("failures", "errors", "skipped")
         ):
