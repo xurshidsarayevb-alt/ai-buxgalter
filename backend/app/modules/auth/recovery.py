@@ -15,6 +15,7 @@ from sqlalchemy import select, update
 from app.core.errors import AppError
 from app.core.rate_limit import SCRIPT
 from app.core.security import now, private_bucket
+from app.core.tenant import set_context
 from app.db.session import transaction_session
 from app.modules.auth.models import AuthChallenge, AuthEvent, AuthSession, User
 from app.modules.auth.schemas import ChallengeConfirm, ChallengeRequest, PasswordReset
@@ -97,6 +98,7 @@ async def request_challenge(request: Request, payload: ChallengeRequest, tasks: 
             user.email_verified_at if "@" in payload.identifier else user.phone_verified_at
         )
         if user and user.is_active and (payload.purpose == "VERIFY" or verified):
+            await set_context(db, "app.user_id", user.id)
             await db.execute(
                 update(AuthChallenge)
                 .where(
@@ -135,6 +137,7 @@ async def confirm(
         user = await db.scalar(select(User).where(field == payload.identifier).with_for_update())
         challenge = None
         if user and user.is_active:
+            await set_context(db, "app.user_id", user.id)
             challenge = await db.scalar(
                 select(AuthChallenge)
                 .where(

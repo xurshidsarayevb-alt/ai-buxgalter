@@ -30,7 +30,9 @@ def upgrade():
     op.execute(
         "CREATE POLICY own_auth_events ON auth_events FOR SELECT USING (user_id=NULLIF(current_setting('app.user_id',true),'')::uuid)"
     )
-    op.execute("CREATE POLICY append_auth_events ON auth_events FOR INSERT WITH CHECK (true)")
+    op.execute(
+        "CREATE POLICY append_auth_events ON auth_events FOR INSERT WITH CHECK (user_id=NULLIF(current_setting('app.user_id',true),'')::uuid)"
+    )
 
 
 def downgrade():
