@@ -44,7 +44,10 @@ def test_encrypted_backup_restores_data_policies_grants_and_triggers(client, tmp
             report = restore(dump, manifest, identity, name, work, env=env)
             assert report["status"] == "restored_and_verified" and report["tables"] >= 25
             with psycopg.connect(target.render_as_string(hide_password=False)) as restored:
-                assert restored.execute("SELECT count(*) FROM inventory_transactions").fetchone()[0] > 0
+                assert (
+                    restored.execute("SELECT count(*) FROM inventory_transactions").fetchone()[0]
+                    > 0
+                )
                 assert (
                     restored.execute(
                         "SELECT count(*) FROM auth_sessions WHERE revoked_at IS NULL"
