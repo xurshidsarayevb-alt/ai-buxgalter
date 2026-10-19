@@ -135,14 +135,14 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(c.rows('branches').single['name'], 'Mening filialim');
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Sozlamalar'));
       await tester.pumpAndSettle();
       expect(find.text('Mening biznesim'), findsOneWidget);
       expect(find.text('Chiqish'), findsNothing);
       expect(find.text('Qurilmalarni ko‘rish'), findsNothing);
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       await tester.tap(find.text('UZ'));
       await tester.pumpAndSettle();
