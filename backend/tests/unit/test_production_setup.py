@@ -70,7 +70,10 @@ def production_values(tmp_path):
         text = text.replace(key, value)
     path.write_text(text)
     (tmp_path / "secrets").mkdir()
-    shutil.copyfile(Path(ssl.get_default_verify_paths().cafile or certifi.where()), tmp_path / "secrets/ca-bundle.pem")
+    shutil.copyfile(
+        Path(ssl.get_default_verify_paths().cafile or certifi.where()),
+        tmp_path / "secrets/ca-bundle.pem",
+    )
     return read_env(path)
 
 
