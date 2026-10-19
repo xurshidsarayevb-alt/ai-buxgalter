@@ -2,6 +2,7 @@ import shutil
 import ssl
 from pathlib import Path
 
+import certifi
 import pytest
 
 from scripts.production import initialize, read_env, validate
@@ -69,7 +70,7 @@ def production_values(tmp_path):
         text = text.replace(key, value)
     path.write_text(text)
     (tmp_path / "secrets").mkdir()
-    shutil.copyfile(Path(ssl.get_default_verify_paths().cafile), tmp_path / "secrets/ca-bundle.pem")
+    shutil.copyfile(Path(ssl.get_default_verify_paths().cafile or certifi.where()), tmp_path / "secrets/ca-bundle.pem")
     return read_env(path)
 
 
