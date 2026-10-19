@@ -8,7 +8,7 @@ import 'ui/app.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final controller = AppController(SecureVault());
+  final controller = AppController(SecureVault(), localOnly: true);
   runApp(BuxgalterApp(controller));
   unawaited(controller.restore());
 }

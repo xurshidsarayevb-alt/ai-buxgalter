@@ -1,5 +1,27 @@
 # AI Buxgalter mobile
 
+## Account-free Android build — 0.11.1+11
+
+The application now opens its existing workspace directly, without asking for
+an account, password, or server address. Catalog records and pending operations
+are stored in an isolated encrypted database on this device. Existing online
+accounts, cached company databases, and backend authentication are untouched.
+The debug package is `uz.aibuxgalter.ai_buxgalter.local`, labeled
+`AI Buxgalter (hisobsiz)`, so it installs alongside the previous test application
+without overwriting its data or requiring the previous debug signing key.
+
+Sales, stock, cash and other operation forms retain their existing preview and
+confirmation flow. Confirmed operations remain **pending in the local queue**;
+this build does not post them to a server or change confirmed balances. The
+local banner and confirmation text state this explicitly. Local catalog
+creation works without internet. Settings no longer show account sign-out or
+server device management in this mode. No sample financial transactions or
+remote access tokens are created. Removing the local application erases its
+device-only records; there is no cloud backup for this mode.
+
+The controller's authenticated mode remains available to existing online tests
+and integrations. The notes below describe that original server sync protocol.
+
 Flutter 3.47.5 / Dart 3.13.4. Android and iOS platform projects are included.
 Uzbek and Russian screens support sales, stock documents, cash openings and
 transfers, debt payments, expenses, catalog creation, and device revocation.

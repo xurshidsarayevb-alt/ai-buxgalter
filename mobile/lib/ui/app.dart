@@ -38,6 +38,24 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (c.localOnly && c.store == null) {
+      return Scaffold(
+        body: Center(
+          child: c.busy || c.status.isEmpty
+              ? const CircularProgressIndicator()
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(errorText(c, c.status)),
+                    FilledButton(
+                      onPressed: c.restore,
+                      child: Text(c.tr('Qayta urinish', 'Повторить')),
+                    ),
+                  ],
+                ),
+        ),
+      );
+    }
     if (!c.signedIn) return LoginPage(c);
     if (c.store == null) return CompanyPage(c);
     final pages = [home(), stocks(), outbox()];
@@ -79,7 +97,12 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                 c.online ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
               ),
               title: Text(
-                c.online
+                c.localOnly
+                    ? c.tr(
+                        'Hisobsiz · ma’lumotlar shu qurilmada saqlanadi',
+                        'Без аккаунта · данные хранятся на устройстве',
+                      )
+                    : c.online
                     ? c.tr('Server bilan tasdiqlangan', 'Подтверждено сервером')
                     : c.tr(
                         'Offline · amallar navbatda saqlanadi',
@@ -217,8 +240,12 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         const SizedBox(height: 20),
         Text(
           c.tr(
-            'Offline savdo va to‘lovlar server tasdiqlaguncha qoldiqlarni o‘zgartirmaydi. Ziddiyatli amallarni Navbat bo‘limida ko‘rib chiqing.',
-            'Офлайн-продажи и платежи изменяют остатки только после подтверждения сервера. Конфликты доступны в разделе «Очередь».',
+            c.localOnly
+                ? 'Amallar shu qurilmada navbatga saqlanadi. Navbatdagi amallar hisob va ombor qoldiqlarini o‘zgartirmaydi.'
+                : 'Offline savdo va to‘lovlar server tasdiqlaguncha qoldiqlarni o‘zgartirmaydi. Ziddiyatli amallarni Navbat bo‘limida ko‘rib chiqing.',
+            c.localOnly
+                ? 'Операции сохраняются в очереди на этом устройстве и не изменяют остатки счетов и склада.'
+                : 'Офлайн-продажи и платежи изменяют остатки только после подтверждения сервера. Конфликты доступны в разделе «Очередь».',
           ),
           style: Theme.of(context).textTheme.bodySmall,
         ),
@@ -602,109 +629,118 @@ class _SettingsPageState extends State<SettingsPage> {
                       }
                     },
             ),
-          const Divider(),
-          OutlinedButton(
-            onPressed: loading
-                ? null
-                : () async {
-                    setState(() => loading = true);
-                    try {
-                      final all = <Json>[];
-                      String? cursor;
-                      do {
-                        final r = await c.api!.request(
-                          'GET',
-                          Uri(
-                            path: '/api/v1/devices',
-                            queryParameters: {'limit': '100', 'after': ?cursor},
-                          ).toString(),
-                          company: c.store!.identity.companyId,
-                        );
-                        all.addAll((r['data'] as List).cast<Json>());
-                        cursor = r['meta']?['next_cursor'] as String?;
-                      } while (cursor != null);
-                      if (mounted) setState(() => devices = all);
-                    } catch (e) {
-                      if (context.mounted) showError(context, c, e);
-                    } finally {
-                      if (mounted) setState(() => loading = false);
-                    }
-                  },
-            child: Text(c.tr('Qurilmalarni ko‘rish', 'Показать устройства')),
-          ),
-          for (final d in devices ?? <Json>[])
-            ListTile(
-              title: Text(d['name'] as String),
-              subtitle: Text(
-                d['revoked_at'] != null
-                    ? c.tr('Bekor qilingan', 'Отозвано')
-                    : d['id'] == c.deviceId
-                    ? c.tr('Joriy qurilma', 'Это устройство')
-                    : c.tr('Faol qurilma', 'Активное устройство'),
-              ),
-              trailing: d['revoked_at'] != null
+          if (!c.localOnly) ...[
+            const Divider(),
+            OutlinedButton(
+              onPressed: loading
                   ? null
-                  : IconButton(
-                      tooltip: c.tr('Kirishni bekor qilish', 'Отозвать доступ'),
-                      icon: const Icon(Icons.block),
-                      onPressed: c.syncing
-                          ? null
-                          : () async {
-                              final ok = await showDialog<bool>(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                  title: Text(
-                                    c.tr(
-                                      'Qurilma kirishini bekor qilasizmi?',
-                                      'Отозвать доступ устройства?',
-                                    ),
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(ctx, false),
-                                      child: Text(c.tr('Bekor', 'Отмена')),
-                                    ),
-                                    FilledButton(
-                                      onPressed: () => Navigator.pop(ctx, true),
-                                      child: Text(
-                                        c.tr('Tasdiqlash', 'Подтвердить'),
+                  : () async {
+                      setState(() => loading = true);
+                      try {
+                        final all = <Json>[];
+                        String? cursor;
+                        do {
+                          final r = await c.api!.request(
+                            'GET',
+                            Uri(
+                              path: '/api/v1/devices',
+                              queryParameters: {
+                                'limit': '100',
+                                'after': ?cursor,
+                              },
+                            ).toString(),
+                            company: c.store!.identity.companyId,
+                          );
+                          all.addAll((r['data'] as List).cast<Json>());
+                          cursor = r['meta']?['next_cursor'] as String?;
+                        } while (cursor != null);
+                        if (mounted) setState(() => devices = all);
+                      } catch (e) {
+                        if (context.mounted) showError(context, c, e);
+                      } finally {
+                        if (mounted) setState(() => loading = false);
+                      }
+                    },
+              child: Text(c.tr('Qurilmalarni ko‘rish', 'Показать устройства')),
+            ),
+            for (final d in devices ?? <Json>[])
+              ListTile(
+                title: Text(d['name'] as String),
+                subtitle: Text(
+                  d['revoked_at'] != null
+                      ? c.tr('Bekor qilingan', 'Отозвано')
+                      : d['id'] == c.deviceId
+                      ? c.tr('Joriy qurilma', 'Это устройство')
+                      : c.tr('Faol qurilma', 'Активное устройство'),
+                ),
+                trailing: d['revoked_at'] != null
+                    ? null
+                    : IconButton(
+                        tooltip: c.tr(
+                          'Kirishni bekor qilish',
+                          'Отозвать доступ',
+                        ),
+                        icon: const Icon(Icons.block),
+                        onPressed: c.syncing
+                            ? null
+                            : () async {
+                                final ok = await showDialog<bool>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    title: Text(
+                                      c.tr(
+                                        'Qurilma kirishini bekor qilasizmi?',
+                                        'Отозвать доступ устройства?',
                                       ),
                                     ),
-                                  ],
-                                ),
-                              );
-                              if (ok != true) return;
-                              try {
-                                await c.api!.request(
-                                  'POST',
-                                  '/api/v1/devices/${d['id']}/revoke',
-                                  company: c.store!.identity.companyId,
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(ctx, false),
+                                        child: Text(c.tr('Bekor', 'Отмена')),
+                                      ),
+                                      FilledButton(
+                                        onPressed: () =>
+                                            Navigator.pop(ctx, true),
+                                        child: Text(
+                                          c.tr('Tasdiqlash', 'Подтвердить'),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 );
-                                if (d['id'] == c.deviceId) {
-                                  await c.logout();
-                                } else if (mounted) {
-                                  setState(() => d['revoked_at'] = 'revoked');
+                                if (ok != true) return;
+                                try {
+                                  await c.api!.request(
+                                    'POST',
+                                    '/api/v1/devices/${d['id']}/revoke',
+                                    company: c.store!.identity.companyId,
+                                  );
+                                  if (d['id'] == c.deviceId) {
+                                    await c.logout();
+                                  } else if (mounted) {
+                                    setState(() => d['revoked_at'] = 'revoked');
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) showError(context, c, e);
                                 }
-                              } catch (e) {
-                                if (context.mounted) showError(context, c, e);
-                              }
-                            },
-                    ),
+                              },
+                      ),
+              ),
+            const SizedBox(height: 20),
+            Text(
+              c.tr(
+                'Chiqishda yuborilmagan amallar shu qurilmada shifrlangan holda qoladi. Shu hisob va kompaniya bilan qayta kiring.',
+                'После выхода неотправленные операции остаются зашифрованными на устройстве. Войдите снова в тот же аккаунт и компанию.',
+              ),
             ),
-          const SizedBox(height: 20),
-          Text(
-            c.tr(
-              'Chiqishda yuborilmagan amallar shu qurilmada shifrlangan holda qoladi. Shu hisob va kompaniya bilan qayta kiring.',
-              'После выхода неотправленные операции остаются зашифрованными на устройстве. Войдите снова в тот же аккаунт и компанию.',
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: c.syncing ? null : c.logout,
+              icon: const Icon(Icons.logout),
+              label: Text(c.tr('Chiqish', 'Выйти')),
             ),
-          ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: c.syncing ? null : c.logout,
-            icon: const Icon(Icons.logout),
-            label: Text(c.tr('Chiqish', 'Выйти')),
-          ),
+          ],
         ],
       ),
     );

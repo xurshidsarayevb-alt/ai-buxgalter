@@ -747,8 +747,12 @@ class _OperationFormState extends State<OperationForm> {
                   const SizedBox(height: 20),
                   Text(
                     c.tr(
-                      'Server tasdiqlagandan keyin qoldiqlar o‘zgaradi. Amaldagi narx va miqdorlar serverda tekshiriladi.',
-                      'Остатки изменятся после подтверждения сервера. Цены и количество будут проверены.',
+                      c.localOnly
+                          ? 'Amal shu qurilmada navbatga saqlanadi. Hisob va ombor qoldiqlari o‘zgarmaydi.'
+                          : 'Server tasdiqlagandan keyin qoldiqlar o‘zgaradi. Amaldagi narx va miqdorlar serverda tekshiriladi.',
+                      c.localOnly
+                          ? 'Операция сохранится в очереди на этом устройстве. Остатки счетов и склада не изменятся.'
+                          : 'Остатки изменятся после подтверждения сервера. Цены и количество будут проверены.',
                     ),
                   ),
                   CheckboxListTile(
@@ -863,8 +867,12 @@ class _CatalogPageState extends State<CatalogPage> {
         children: [
           Text(
             c.tr(
-              'Yangi yozuvlar internet orqali yaratiladi.',
-              'Новые записи создаются при подключении к интернету.',
+              c.localOnly
+                  ? 'Yangi yozuvlar shu qurilmada saqlanadi.'
+                  : 'Yangi yozuvlar internet orqali yaratiladi.',
+              c.localOnly
+                  ? 'Новые записи сохраняются на этом устройстве.'
+                  : 'Новые записи создаются при подключении к интернету.',
             ),
           ),
           const SizedBox(height: 20),
@@ -938,13 +946,7 @@ class _CatalogPageState extends State<CatalogPage> {
             'purchase_price': number(cost.text),
         },
       };
-      await c.api!.request(
-        'POST',
-        '/api/v1/$type',
-        company: c.store!.identity.companyId,
-        body: data,
-      );
-      await c.sync();
+      await c.createCatalog(type!, data);
       if (mounted) {
         name.clear();
         sku.clear();

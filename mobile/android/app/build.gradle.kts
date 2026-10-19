@@ -30,6 +30,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".local"
+        }
         release {
             // Production signing must be supplied by the release operator.
         }

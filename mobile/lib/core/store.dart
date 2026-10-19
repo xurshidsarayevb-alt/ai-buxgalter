@@ -179,6 +179,13 @@ class OfflineStore extends GeneratedDatabase {
     'SELECT body FROM cache WHERE resource=? ORDER BY id',
     variables: [Variable(resource)],
   ).get()).map((r) => jsonDecode(r.read<String>('body')) as Json).toList();
+
+  Future<void> saveLocalRecord(String resource, Json record) => customStatement(
+    'INSERT INTO cache(resource,id,body) VALUES(?,?,?) '
+    'ON CONFLICT(resource,id) DO UPDATE SET body=excluded.body',
+    [resource, record['id'], jsonEncode(record)],
+  );
+
   Future<void> discardStage() async {
     await customStatement('DELETE FROM staging');
     await customStatement(

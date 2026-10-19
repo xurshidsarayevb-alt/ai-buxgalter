@@ -46,9 +46,10 @@ class SecureVault implements TokenVault {
 typedef StoreOpener = Future<OfflineStore> Function(Identity identity);
 
 class AppController extends ChangeNotifier {
-  AppController(this.vault, {this.storeOpener});
+  AppController(this.vault, {this.storeOpener, this.localOnly = false});
   final TokenVault vault;
   final StoreOpener? storeOpener;
+  final bool localOnly;
   Api? api;
   OfflineStore? store;
   SyncEngine? engine;
@@ -67,6 +68,7 @@ class AppController extends ChangeNotifier {
   }
 
   bool get signedIn =>
+      (localOnly && store != null) ||
       api?.session?['access_token'] != null ||
       api?.session?['refresh_token'] != null;
   Json? get company => rows('company').firstOrNull;
@@ -76,6 +78,7 @@ class AppController extends ChangeNotifier {
   String get navigationKey =>
       '${signedIn ? api?.session?['user']?['id'] : 'login'}:${store?.identity.storageId ?? ''}:$scopeHash';
   bool get freshIdentity {
+    if (localOnly) return store != null;
     final time = DateTime.tryParse(
       api?.session?['verified_at'] as String? ?? '',
     );
@@ -91,6 +94,7 @@ class AppController extends ChangeNotifier {
   );
 
   Future<void> restore() async {
+    if (localOnly) return _restoreLocal();
     try {
       final saved = await vault.readSession();
       if (saved == null || saved['access_token'] == null) return;
@@ -109,6 +113,109 @@ class AppController extends ChangeNotifier {
       status = 'LOCAL_STORAGE_UNAVAILABLE';
     }
     if (!_disposed) notifyListeners();
+  }
+
+  Future<void> _restoreLocal() async {
+    if (busy || store != null) return;
+    busy = true;
+    status = '';
+    notifyListeners();
+    OfflineStore? opened;
+    try {
+      const identity = Identity('local://device', 'guest', 'local-workspace');
+      if (storeOpener != null) {
+        opened = await storeOpener!(identity);
+      } else {
+        final dir = await getApplicationSupportDirectory();
+        final key = await (vault as SecureVault).databaseKey(
+          identity.storageId,
+        );
+        opened = OfflineStore.encrypted(
+          File('${dir.path}/${identity.storageId}.sqlite'),
+          key,
+          identity,
+        );
+      }
+      final db = opened;
+      await db.initialize();
+      await db.transaction(() async {
+        if ((await db.records('company')).isEmpty) {
+          await db.saveLocalRecord('company', {
+            'id': identity.companyId,
+            'name': 'Mening biznesim',
+            'permissions': [
+              'sales.create',
+              'sales.discount',
+              'inventory.read',
+              'inventory.cost.read',
+              'inventory.opening',
+              'inventory.receipt',
+              'inventory.write_off',
+              'inventory.transfer',
+              'inventory.adjustment',
+              'cash.opening',
+              'cash.transfer',
+              'cash.manage',
+              'debts.collect',
+              'debts.pay',
+              'expenses.write',
+              'branches.write',
+              'warehouses.write',
+              'products.write',
+              'customers.write',
+              'suppliers.write',
+            ],
+          });
+        }
+        deviceId = await db.meta('device_id') ?? const Uuid().v4();
+        await db.setMeta('device_id', deviceId);
+      });
+      store = db;
+      companies = await db.records('company');
+      await reload();
+    } catch (_) {
+      store = null;
+      await opened?.close();
+      status = 'LOCAL_STORAGE_UNAVAILABLE';
+    } finally {
+      busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> createCatalog(String type, Json data) async {
+    if (!localOnly) {
+      await api!.request(
+        'POST',
+        '/api/v1/$type',
+        company: store!.identity.companyId,
+        body: data,
+      );
+      await sync();
+      return;
+    }
+    const resources = {
+      'branches': 'branches',
+      'warehouses': 'warehouses',
+      'products': 'products',
+      'financial-accounts': 'accounts',
+      'customers': 'customers',
+      'suppliers': 'suppliers',
+      'expense-categories': 'expense_categories',
+    };
+    final resource = resources[type];
+    if (resource == null || store == null) {
+      throw const ApiError('FORBIDDEN', 403);
+    }
+    await store!.saveLocalRecord(resource, {
+      ...data,
+      'id': const Uuid().v4(),
+      'company_id': store!.identity.companyId,
+      'version': 1,
+      'is_active': true,
+      if (type == 'financial-accounts') 'current_balance': '0',
+    });
+    await reload();
   }
 
   Future<void> login(
@@ -195,6 +302,13 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> selectCompany(String id, {bool register = true}) async {
+    if (localOnly) {
+      if (id != store?.identity.companyId) {
+        throw const ApiError('NOT_FOUND', 404);
+      }
+      await reload();
+      return;
+    }
     if (syncing) throw const ApiError('SYNC_IN_PROGRESS', 409);
     _timer?.cancel();
     engine = null;
@@ -281,6 +395,10 @@ class AppController extends ChangeNotifier {
   Future<void> sync() =>
       _syncFuture ??= _sync().whenComplete(() => _syncFuture = null);
   Future<void> _sync() async {
+    if (localOnly) {
+      await reload();
+      return;
+    }
     if (engine == null || !signedIn || _disposed) return;
     syncing = true;
     notifyListeners();
@@ -329,6 +447,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    if (localOnly) return;
     if (syncing || busy) return;
     try {
       await api?.request('POST', '/api/v1/auth/logout');
