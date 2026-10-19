@@ -89,6 +89,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/auth/challenges": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Challenge */
+    post: operations["challenge_api_v1_auth_challenges_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/verify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Verify */
+    post: operations["verify_api_v1_auth_verify_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/reset-password": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reset Password */
+    post: operations["reset_password_api_v1_auth_reset_password_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/me": {
     parameters: {
       query?: never;
@@ -1231,6 +1282,75 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/devices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Devices */
+    get: operations["devices_api_v1_devices_get"];
+    put?: never;
+    /** Register */
+    post: operations["register_api_v1_devices_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/devices/{device_id}/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Revoke */
+    post: operations["revoke_api_v1_devices__device_id__revoke_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/sync/push": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Push */
+    post: operations["push_api_v1_sync_push_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/sync/pull": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Pull */
+    get: operations["pull_api_v1_sync_pull_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1313,6 +1433,20 @@ export interface components {
       version: number;
       /** Is Active */
       is_active: boolean;
+    };
+    /** ChallengeConfirm */
+    ChallengeConfirm: {
+      /** Identifier */
+      identifier: string;
+      /** Code */
+      code: string;
+    };
+    /** ChallengeRequest */
+    ChallengeRequest: {
+      /** Identifier */
+      identifier: string;
+      /** Purpose */
+      purpose: string;
     };
     /** ChatInput */
     ChatInput: {
@@ -1453,6 +1587,21 @@ export interface components {
        */
       kind: "DEBT_OPENING";
       payload: components["schemas"]["DebtOpeningCreate"];
+    };
+    /** DeviceRegister */
+    DeviceRegister: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * Platform
+       * @enum {string}
+       */
+      platform: "android" | "ios" | "linux" | "test";
     };
     /** DocumentReview */
     DocumentReview: {
@@ -1599,6 +1748,23 @@ export interface components {
       /** Quantity */
       quantity: number | string;
     };
+    /** PasswordReset */
+    PasswordReset: {
+      /** Identifier */
+      identifier: string;
+      /** Code */
+      code: string;
+      /**
+       * Password
+       * Format: password
+       */
+      password: string;
+      /**
+       * Password Confirmation
+       * Format: password
+       */
+      password_confirmation: string;
+    };
     /** ProductCreate */
     ProductCreate: {
       /** Sku */
@@ -1653,6 +1819,16 @@ export interface components {
       minimum_stock?: (number | string) | null;
       /** Is Active */
       is_active?: boolean | null;
+    };
+    /** PushRequest */
+    PushRequest: {
+      /**
+       * Device Id
+       * Format: uuid
+       */
+      device_id: string;
+      /** Commands */
+      commands: components["schemas"]["SyncCommand"][];
     };
     /** ReceiptCreate */
     ReceiptCreate: {
@@ -1779,6 +1955,46 @@ export interface components {
       success: true;
       data: components["schemas"]["HealthData"];
       meta: components["schemas"]["Meta"];
+    };
+    /** SyncCommand */
+    SyncCommand: {
+      /**
+       * Client Operation Id
+       * Format: uuid
+       */
+      client_operation_id: string;
+      /**
+       * Company Id
+       * Format: uuid
+       */
+      company_id: string;
+      /**
+       * Actor Id
+       * Format: uuid
+       */
+      actor_id: string;
+      /**
+       * Device Id
+       * Format: uuid
+       */
+      device_id: string;
+      /** Schema Version */
+      schema_version: number;
+      /** Kind */
+      kind: string;
+      /** Payload */
+      payload: {
+        [key: string]: unknown;
+      };
+      /** Payload Hash */
+      payload_hash: string;
+      /** Depends On */
+      depends_on?: string[];
+      /**
+       * Client Created At
+       * Format: date-time
+       */
+      client_created_at: string;
     };
     /** ValidationError */
     ValidationError: {
@@ -1988,6 +2204,105 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["RefreshInput"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  challenge_api_v1_auth_challenges_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChallengeRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  verify_api_v1_auth_verify_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChallengeConfirm"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reset_password_api_v1_auth_reset_password_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasswordReset"];
       };
     };
     responses: {
@@ -4992,6 +5307,178 @@ export interface operations {
         "application/json": components["schemas"]["DocumentReview"];
       };
     };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  devices_api_v1_devices_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        after?: string | null;
+      };
+      header: {
+        "X-Company-ID": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  register_api_v1_devices_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Company-ID": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DeviceRegister"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  revoke_api_v1_devices__device_id__revoke_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Company-ID": string;
+      };
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  push_api_v1_sync_push_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Company-ID": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PushRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  pull_api_v1_sync_pull_get: {
+    parameters: {
+      query: {
+        device_id: string;
+        cursor?: string | null;
+        limit?: number;
+      };
+      header: {
+        "X-Company-ID": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description Successful Response */
       200: {

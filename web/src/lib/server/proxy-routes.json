@@ -258,5 +258,21 @@
   {
     "pattern": "^/documents/[a-fA-F0-9-]{36}/review$",
     "methods": ["POST"]
+  },
+  {
+    "pattern": "^/devices$",
+    "methods": ["POST", "GET"]
+  },
+  {
+    "pattern": "^/devices/[a-fA-F0-9-]{36}/revoke$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/sync/push$",
+    "methods": ["POST"]
+  },
+  {
+    "pattern": "^/sync/pull$",
+    "methods": ["GET"]
   }
 ]

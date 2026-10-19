@@ -1,0 +1,164 @@
+{
+  "date": "2026-10-19",
+  "repository": "xurshidsarayevb-alt/ai-buxgalter",
+  "status": "implementation_and_deployment_package_verified; live_connections_pending",
+  "backend": {
+    "commit": "60ed565338517a19ed1e58bf13ef939c81f9975a",
+    "run_id": 39233499587,
+    "url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/39233499587",
+    "report": {
+      "version": "0.11.0",
+      "started_at": "2026-10-19T09:54:57.188837+00:00",
+      "status": "passed",
+      "steps": [
+        {
+          "name": "lock",
+          "status": "passed",
+          "exit_code": 0
+        },
+        {
+          "name": "lint",
+          "status": "passed",
+          "exit_code": 0
+        },
+        {
+          "name": "format",
+          "status": "passed",
+          "exit_code": 0
+        },
+        {
+          "name": "bootstrap",
+          "status": "passed",
+          "exit_code": 0
+        },
+        {
+          "name": "pytest",
+          "status": "passed",
+          "exit_code": 0
+        },
+        {
+          "name": "live-http",
+          "status": "passed"
+        }
+      ],
+      "pytest": {
+        "tests": 345,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "bounded_load": {
+        "workers": 8,
+        "requests": 24,
+        "successes": 24,
+        "financial_effects": 1,
+        "p50_ms": 148.84,
+        "p95_ms": 269.02,
+        "max_ms": 282.43
+      },
+      "backup_restore": {
+        "status": "restored_and_verified",
+        "revision": "0009_auth_recovery",
+        "tables": 40,
+        "sessions_revoked": true
+      },
+      "duration_seconds": 112.08,
+      "finished_at": "2026-10-19T09:56:49.267818+00:00"
+    },
+    "smoke": {
+      "status": "passed",
+      "version": "0.11.0",
+      "api_requests": 53,
+      "checks": [
+        "live readiness",
+        "OpenAPI",
+        "register/login",
+        "receipt",
+        "split sale",
+        "debt",
+        "sale retry",
+        "transfer retry",
+        "stock failure rollback",
+        "partial debt payment and retry",
+        "expense and payable",
+        "debt payment reversal",
+        "dashboard accrual/cash/debt/inventory reconciliation",
+        "AI report, explicit confirmation and retry",
+        "real Tesseract image upload, review and confirmed expense"
+      ]
+    },
+    "coverage": {
+      "version": "7.16.2",
+      "timestamp": "1792403801601",
+      "lines-valid": "5020",
+      "lines-covered": "4800",
+      "line-rate": "0.9562",
+      "branches-valid": "1080",
+      "branches-covered": "939",
+      "branch-rate": "0.8694",
+      "complexity": "0"
+    }
+  },
+  "web": {
+    "commit": "60ed565338517a19ed1e58bf13ef939c81f9975a",
+    "run_id": 39233499610,
+    "url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/39233499610",
+    "unit_tests": 9,
+    "browser_scenarios": 6,
+    "unexpected": 0,
+    "flaky": 0,
+    "skipped": 0
+  },
+  "production_package": {
+    "commit": "60ed565338517a19ed1e58bf13ef939c81f9975a",
+    "run_id": 39233499797,
+    "url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/39233499797",
+    "verified": [
+      "offline configuration validation",
+      "production Compose validation",
+      "backend/web/backup image builds",
+      "Caddy configuration validation without certificate requests",
+      "backup runtime tools"
+    ],
+    "live_services_started": false
+  },
+  "mobile": {
+    "commit": "affd1424accfc76a88df87bf4948e6297c2b8e3c",
+    "run_id": 38539313634,
+    "url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/38539313634",
+    "tests": 14,
+    "format": "passed",
+    "analysis": "passed",
+    "build": "Android debug APK",
+    "apk": {
+      "filename": "AI-Buxgalter-Android-test.apk",
+      "bytes": 168318263,
+      "sha256": "83383d937c918b334250abfc4fbeb9d0a7844a0254c23df4f03e706c42cc10e1"
+    },
+    "signed_release": false,
+    "ios_distribution_verified": false
+  },
+  "dependency_audit": {
+    "date": "2026-10-14",
+    "commit": "06b8d739ff07613b6abe50f66d00bd033a655d2f",
+    "run_id": 38540309335,
+    "url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/38540309335",
+    "scope": "locked Python and npm runtime dependencies",
+    "known_findings_at_run": 0,
+    "note": "Point-in-time automated audit; not an independent security audit or container OS audit."
+  },
+  "limits": [
+    "Bounded concurrency metrics are CI measurements, not production capacity guarantees.",
+    "Real email/SMS delivery, S3 off-site transfer, public HTTPS issuance, provider PITR and live business smoke tests await provider access.",
+    "Auth delivery is a background best-effort call; process restart may require user resend.",
+    "Database dumps do not include S3 document bytes or provider secrets."
+  ],
+  "required_live_inputs": [
+    "server access and app/API domains",
+    "PostgreSQL 17 and Redis TLS endpoints/credentials/CA",
+    "private document bucket and separate versioned backup bucket/credentials",
+    "HTTPS email/SMS delivery adapter and key",
+    "age public recipient; private identity retained separately",
+    "Android release signing / Apple provisioning for distribution"
+  ]
+}
