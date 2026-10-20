@@ -171,6 +171,85 @@ String reportRow(Json report, String form, String code) =>
         as String;
 
 void main() {
+  test('tax reversals retain gross asset/liability classification and protect later accruals', () async {
+    final f = await fixture();
+    addTearDown(f.db.close);
+    await opening(f);
+    Future<void> assess(String end, String base, String doc) =>
+        f.command('TAX_ASSESSMENT', {
+          'tax_type': 'PROFIT',
+          'base': base,
+          'period_from': '2025-01-01',
+          'period_to': end,
+          'reason': 'Soliq bazasi tekshirildi',
+          'accounting': metadata(doc, date: end),
+        });
+    await assess('2025-01-31', '100', 'P1');
+    await f.command('TAX_PAYMENT', {
+      'tax_type': 'PROFIT',
+      'amount': '15',
+      'account_id': 'bank',
+      'reason': 'To‘lov',
+      'accounting': metadata('PAY', date: '2025-01-31'),
+    });
+    final source = (await f.nas.entries())[1];
+    await f.nas.reverse(
+      source['id'] as String,
+      '2025-02-01',
+      'RP1',
+      'Hisob-kitob xatosi',
+    );
+    var amounts = balances(await f.nas.entries(), (_) => true);
+    expect(amounts['4410'], BigInt.from(1500));
+    expect(amounts['6410'], BigInt.zero);
+    expect(
+      (await f.nas.reports('2025-01-01', '2025-12-31'))['checks'].values,
+      everyElement('0'),
+    );
+    await assess('2025-02-28', '200', 'P2');
+    final second = (await f.nas.entries()).last;
+    await assess('2025-03-31', '300', 'P3');
+    await expectLater(
+      f.nas.reverse(second['id'] as String, '2025-04-01', 'RP2', 'Xato'),
+      throwsA(nasError('NAS_TAX_PERIOD')),
+    );
+
+    final v = await fixture();
+    addTearDown(v.db.close);
+    await opening(v);
+    await purchase(v);
+    final buy = (await v.nas.entries())[1];
+    await v.nas.postManual({
+      'id': 'SERVICE',
+      'date': '2025-02-10',
+      'document': 'SERVICE',
+      'memo': 'QQSli xizmat',
+      'kind': 'NORMAL',
+      'lines': [
+        {'account': '4010', 'debit': '560', 'credit': '0', 'party_id': 'c'},
+        {'account': '9030', 'debit': '0', 'credit': '500'},
+        {'account': '6410', 'debit': '0', 'credit': '60', 'tax_type': 'VAT'},
+      ],
+    });
+    await v.command('VAT_OFFSET', {
+      'amount': '12',
+      'reason': 'QQSni hisobga olish',
+      'accounting': metadata('VAT-CREDIT'),
+    });
+    await v.nas.reverse(
+      buy['id'] as String,
+      '2025-02-11',
+      'RETURN',
+      'EHF bekor qilindi',
+    );
+    amounts = balances(await v.nas.entries(), (_) => true);
+    expect(amounts['4410'], BigInt.zero);
+    expect(amounts['6410'], BigInt.from(-6000));
+    expect(
+      (await v.nas.reports('2025-01-01', '2025-12-31'))['checks'].values,
+      everyElement('0'),
+    );
+  });
   test('cumulative tax posts only the delta and classifies an overpayment as an asset', () async {
     final f = await fixture();
     addTearDown(f.db.close);

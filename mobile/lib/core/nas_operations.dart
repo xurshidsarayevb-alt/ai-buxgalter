@@ -548,7 +548,7 @@ class NasOperationPlanner {
     }
     if (tax != null) entry['tax'] = tax;
     if (moves.isNotEmpty) entry['stock_movements'] = moves;
-    catalog.validateEntry(entry);
+    catalog.validateEntry(entry, generated: entry['kind'] == 'QUANTITY');
     return entry;
   }
 }

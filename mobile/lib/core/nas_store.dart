@@ -420,6 +420,19 @@ class NasStore {
         .map((m) => m['stock_id'])
         .toSet();
     final index = journal.indexOf(source);
+    if (source['origin_kind'] == 'TAX_ASSESSMENT') {
+      final reversedIds = journal.map((e) => e['reversal_of']).toSet();
+      if (journal
+          .skip(index + 1)
+          .any(
+            (e) =>
+                e['origin_kind'] == 'TAX_ASSESSMENT' &&
+                e['tax']?['type'] == source['tax']['type'] &&
+                !reversedIds.contains(e['id']),
+          )) {
+        nasFail('NAS_TAX_PERIOD');
+      }
+    }
     final laterQuantity = <String, BigInt>{}, laterValue = <String, BigInt>{};
     for (final e in journal.skip(index + 1)) {
       for (final raw in e['stock_movements'] as List? ?? []) {
@@ -472,6 +485,57 @@ class NasStore {
     reversed.remove('posted_at');
     if (source['tax'] != null) {
       reversed['tax'] = {...source['tax'] as Json, 'reversal': true};
+      final type = source['tax']['type'];
+      if ({'VAT', 'PROFIT', 'TURNOVER'}.contains(type)) {
+        var liability = BigInt.zero, advance = BigInt.zero;
+        for (final e in [
+          ...journal.where((e) => (e['date'] as String).compareTo(date) <= 0),
+          reversed,
+        ]) {
+          for (final l in entryLines(e).where((l) => l['tax_type'] == type)) {
+            if (l['account'] == '6410') liability += signedLine(l);
+            if (l['account'] == '4410') advance += signedLine(l);
+          }
+        }
+        void reclassify(BigInt amount) {
+          entryLines(reversed).add({
+            'account': '4410',
+            'debit': decimalText(amount),
+            'credit': '0',
+            'tax_type': type,
+            'tax_origin': 'REVERSAL_RECLASS',
+          });
+          entryLines(reversed).add({
+            'account': '6410',
+            'debit': '0',
+            'credit': decimalText(amount),
+            'tax_type': type,
+            'tax_origin': 'REVERSAL_RECLASS',
+          });
+        }
+
+        if (liability > BigInt.zero) {
+          reclassify(liability);
+          advance += liability;
+        }
+        if (advance < BigInt.zero) {
+          final amount = -advance;
+          entryLines(reversed).add({
+            'account': '4410',
+            'debit': decimalText(amount),
+            'credit': '0',
+            'tax_type': type,
+            'tax_origin': 'REVERSAL_RECLASS',
+          });
+          entryLines(reversed).add({
+            'account': '6410',
+            'debit': '0',
+            'credit': decimalText(amount),
+            'tax_type': type,
+            'tax_origin': 'REVERSAL_RECLASS',
+          });
+        }
+      }
     }
     await _post(reversed, generated: true);
   });

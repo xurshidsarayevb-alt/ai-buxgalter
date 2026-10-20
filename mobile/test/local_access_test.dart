@@ -144,6 +144,11 @@ void main() {
       expect(find.text('Navbat bo‘sh'), findsOneWidget);
       await tester.tap(find.text('Bosh sahifa').last);
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Ma’lumotnomalar'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(find.text('Ma’lumotnomalar'));
       await tester.tap(find.text('Ma’lumotnomalar'));
       await tester.pumpAndSettle();
