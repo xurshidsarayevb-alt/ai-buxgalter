@@ -1,7 +1,8 @@
 # BHMS 0.13: eksport, provodka izohi va tiklash
 
 Android uchun mahalliy, login va server talab qilmaydigan hisob rejimi.
-Versiya 0.13.0+13; Android 7+; ilova nomi **AI Buxgalter BHMS 0.13**.
+Versiya 0.13.0+13; Android 7+; sinov APK nomi **AI Buxgalter BHMS**.
+Android ilova ma’lumotida versiya **0.13.0** ekanini tekshiring.
 Paket `uz.aibuxgalter.ai_buxgalter.nas13` eski ilova yoniga o‘rnatiladi.
 Eski ilovani o‘chirmang: uning ichidagi ma’lumotlar avtomatik ko‘chmaydi.
 0.12 ilovada JSON zaxira saqlab, 0.13 ilovada shu faylni tiklang.
@@ -17,7 +18,7 @@ sifatida avtomatik olinmaydi. 3593 hisob rejasi va 3567 hisobot asosi saqlangan.
 Provodka ko‘rinishida hisob nomi, turi, normal tomoni, debet/kreditning
 ta’siri va jami D=K ko‘rsatiladi. 1 D / ko‘p K, ko‘p D / 1 K va ikki tomoni
 ham ko‘p satrli yozuvlar farqlanadi. Oxirgi holatda hujjatda bo‘lmagan
-debет/kredit juftliklari taxmin qilinmaydi. Material xarajatini taqsimlash,
+debet/kredit juftliklari taxmin qilinmaydi. Material xarajatini taqsimlash,
 ish haqini xarajat markazlari bo‘yicha hisoblash, ushlanmalar, asosiy qarz
 va oldin hisoblangan foizni to‘lash uchun murakkab shablonlar qo‘shilgan.
 Shablonni ishlatishdan oldin hisoblar, summalar va hujjatni tekshiring.

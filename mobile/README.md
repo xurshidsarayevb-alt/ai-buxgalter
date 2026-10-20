@@ -4,7 +4,7 @@
 
 The app opens its local workspace without an account, password or server
 address. Start at **Milliy hisob va hisobotlar → Hisob siyosati**. Android 7+;
-package `uz.aibuxgalter.ai_buxgalter.nas13`, label **AI Buxgalter BHMS 0.13**.
+package `uz.aibuxgalter.ai_buxgalter.nas13`, debug label **AI Buxgalter BHMS** (App info: version **0.13.0**).
 It installs alongside 0.12. Do not uninstall the old app: export its JSON and
 restore it in 0.13. Existing data is not migrated automatically.
 
