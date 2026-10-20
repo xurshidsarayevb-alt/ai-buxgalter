@@ -48,7 +48,7 @@ Json metadata(
   'tax_mode': 'STANDARD',
   'vat_deductible': deductible,
   'tax_basis': 'EHF va QQS huquqi tekshirildi',
-  if (counter != null) 'counter_account': counter,
+  'counter_account': ?counter,
 };
 Matcher nasError(String code) =>
     isA<FormatException>().having((e) => e.message, 'code', code);
@@ -260,12 +260,12 @@ void main() {
         'period_from': '2025-01-01',
         'period_to': '2025-12-31',
         'reason': 'Soliq bazasi tekshirildi',
-        'accounting': metadata('SOL-1'),
+        'accounting': metadata('SOL-1', date: '2025-12-31'),
       });
       await f.command('VAT_OFFSET', {
         'amount': '24',
         'reason': 'QQSni hisobga olish',
-        'accounting': metadata('QQS-1'),
+        'accounting': metadata('QQS-1', date: '2025-12-31'),
       });
       for (final spec in [('VAT', '36'), ('PROFIT', '52.5')]) {
         await f.command('TAX_PAYMENT', {
@@ -274,7 +274,7 @@ void main() {
           'account_id': 'bank',
           'advance': false,
           'reason': 'Budjetga to‘lov',
-          'accounting': metadata('TOL-${spec.$1}'),
+          'accounting': metadata('TOL-${spec.$1}', date: '2025-12-31'),
         });
       }
       final before = await f.nas.reports('2025-01-01', '2025-12-31');

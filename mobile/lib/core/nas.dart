@@ -158,8 +158,9 @@ class NasCatalog {
       if (isCash(code)) {
         if (isForeignCash(code)) {
           final currency = line['currency'] as String? ?? '';
-          if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency) || currency == 'UZS')
+          if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency) || currency == 'UZS') {
             nasFail('NAS_FX_ANALYTIC');
+          }
           final original = scaled(line['foreign_amount'] as String? ?? '', 6);
           if (line['cash_flow'] == 'FX') {
             if (original != BigInt.zero) nasFail('NAS_FX_ANALYTIC');
@@ -168,8 +169,9 @@ class NasCatalog {
             if (original == BigInt.zero ||
                 rate == BigInt.zero ||
                 roundRatio(original * rate, BigInt.from(10).pow(12)) !=
-                    (dr - cr).abs())
+                    (dr - cr).abs()) {
               nasFail('NAS_FX_ANALYTIC');
+            }
           }
         }
         if ((line['cash_account_id'] as String? ?? '').isEmpty) {
@@ -237,8 +239,9 @@ class NasCatalog {
         final prefix = (l['account'] as String).substring(0, 2);
         if ({'83', '84', '85', '86', '87', '88', '89'}.contains(prefix) &&
             reason != '100' &&
-            !(allowed[reason] ?? {}).contains(prefix))
+            !(allowed[reason] ?? {}).contains(prefix)) {
           nasFail('NAS_ANALYTIC');
+        }
       }
     }
   }
@@ -800,6 +803,7 @@ class NasReports {
 String nasErrorText(String code) =>
     const {
       'NAS_FX_MANUAL': 'Valyuta uchun asl summa, kurs va pul oqimi tasnifini Qo‘lda provodka bo‘limida kiriting.',
+      'NAS_TAX_DUPLICATE': 'Bu soliq turi va davri uchun hisob-kitob bor. Tuzatishda avval asl yozuvni teskari yozing.',
       'NAS_LEGACY_DRAFT':
           'Eski qoralamani yangi asos hujjati bilan ko‘rib chiqib tasdiqlang.',
       'NAS_PRICE_CHANGED': 'Mahsulot narxi yoki versiyasi o‘zgargan. Amalni qayta ko‘rib chiqing.',

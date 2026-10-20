@@ -365,6 +365,9 @@ class NasOperationPlanner {
       };
       nasDate(payload['period_from'] as String);
       nasDate(payload['period_to'] as String);
+      if ((payload['period_to'] as String).compareTo(date) > 0) {
+        nasFail('NAS_DATE');
+      }
       if ((payload['period_from'] as String).compareTo(
             payload['period_to'] as String,
           ) >

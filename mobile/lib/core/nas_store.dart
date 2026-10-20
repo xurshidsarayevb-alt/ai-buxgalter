@@ -134,8 +134,9 @@ class NasStore {
       final draft = (await db.outbox())
           .where((r) => r['id'] == draftId && r['status'] == 'PENDING')
           .firstOrNull;
-      if (draft == null || draft['command']['kind'] != command['kind'])
+      if (draft == null || draft['command']['kind'] != command['kind']) {
         nasFail('NAS_LEGACY_DRAFT');
+      }
     }
     await _post(entry, generated: true);
     await db.enqueue(command);
@@ -212,6 +213,20 @@ class NasStore {
     final date = entry['date'] as String, lock = await lockedThrough;
     if (lock != null && date.compareTo(lock) <= 0) nasFail('NAS_LOCKED');
     final policy = policyAt(await policies(), date), previous = await entries();
+    if (entry['origin_kind'] == 'TAX_ASSESSMENT') {
+      final tax = entry['tax'] as Json;
+      final reversed = previous.map((e) => e['reversal_of']).toSet();
+      if (previous.any(
+        (e) =>
+            e['origin_kind'] == 'TAX_ASSESSMENT' &&
+            !reversed.contains(e['id']) &&
+            e['tax']?['type'] == tax['type'] &&
+            e['tax']?['period_from'] == tax['period_from'] &&
+            e['tax']?['period_to'] == tax['period_to'],
+      )) {
+        nasFail('NAS_TAX_DUPLICATE');
+      }
+    }
     if (entry['kind'] == 'OPENING') {
       if (date != policy['books_start'] ||
           previous.any((e) => e['kind'] != 'OPENING')) {
@@ -389,13 +404,21 @@ class NasStore {
         .map((m) => m['stock_id'])
         .toSet();
     final index = journal.indexOf(source);
-    if (journal
-        .skip(index + 1)
-        .any(
-          (e) => (e['stock_movements'] as List? ?? []).any(
-            (m) => ids.contains(m['stock_id']),
-          ),
-        )) {
+    final laterQuantity = <String, BigInt>{}, laterValue = <String, BigInt>{};
+    for (final e in journal.skip(index + 1)) {
+      for (final raw in e['stock_movements'] as List? ?? []) {
+        final key = raw['stock_id'] as String;
+        if (!ids.contains(key)) continue;
+        laterQuantity[key] =
+            (laterQuantity[key] ?? BigInt.zero) +
+            scaled(raw['quantity_delta'] as String, 6, signed: true);
+        laterValue[key] =
+            (laterValue[key] ?? BigInt.zero) +
+            BigInt.parse(raw['value_delta_minor'] as String);
+      }
+    }
+    if (laterQuantity.values.any((v) => v != BigInt.zero) ||
+        laterValue.values.any((v) => v != BigInt.zero)) {
       nasFail('NAS_STOCK_ORDER');
     }
     final reversed = <String, dynamic>{
@@ -495,7 +518,7 @@ class NasStore {
       balance += scaled(row['amount'] as String, 2, signed: true);
       if (balance.isNegative) nasFail('NAS_NUMBER');
     }
-    item['posted_at'] = DateTime.now().toUtc().toIso8601String();
+    item['posted_at'] ??= DateTime.now().toUtc().toIso8601String();
     await db.customStatement(
       'INSERT INTO nas_offbalance(id,payload) VALUES(?,?)',
       [item['id'], canonicalJson(item)],

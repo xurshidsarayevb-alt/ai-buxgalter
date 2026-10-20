@@ -286,6 +286,17 @@ class _NasManualPageState extends State<NasManualPage> {
       memo = TextEditingController();
   final lines = [_ManualLine(), _ManualLine()];
   String kind = 'NORMAL', equity = '100';
+  String? template;
+  final templates = <String, List<String>>{
+    'Ish haqi hisoblash': ['9420', '6710'],
+    'Ish haqidan soliq ushlash': ['6710', '6410'],
+    'Kompyuter amortizatsiyasi': ['9420', '0250'],
+    'Ishlab chiqarishga material berish': ['2010', '1010'],
+    'Umumishlab chiqarish xarajatini taqsimlash': ['2010', '2510'],
+    'Tayyor mahsulotni kirim qilish': ['2810', '2010'],
+    'Ta’sischi ulushini e’lon qilish': ['4610', '8330'],
+    'Dividend hisoblash': ['8710', '6610'],
+  };
   bool saving = false;
   @override
   void dispose() {
@@ -306,6 +317,29 @@ class _NasManualPageState extends State<NasManualPage> {
       children: [
         const Text(
           'Summalar so‘mda. Ish haqi, amortizatsiya, ishlab chiqarish va boshqa hujjatlar uchun ko‘p satrli yozuv. Savdo tovari 2910 uchun ombor formalaridan foydalaning.',
+        ),
+        choice(
+          'Boshlang‘ich provodka namunasi (ixtiyoriy)',
+          template,
+          [
+            for (final t in templates.keys) {'id': t, 'name': t},
+          ],
+          (v) => setState(() {
+            for (final l in lines) {
+              l.dispose();
+            }
+            lines.clear();
+            template = v;
+            final pair = templates[v]!;
+            lines.add(_ManualLine()..code = pair[0]);
+            lines.add(_ManualLine()..code = pair[1]);
+            memo.text = v!;
+            equity = pair[1] == '6610'
+                ? '090'
+                : pair[1] == '8330'
+                ? '020'
+                : '100';
+          }),
         ),
         choice(
           'Yozuv turi',

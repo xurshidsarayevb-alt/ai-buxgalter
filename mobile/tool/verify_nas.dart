@@ -2,6 +2,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+// This audit tool intentionally runs without package resolution.
+// ignore: avoid_relative_lib_imports
 import '../lib/core/nas.dart';
 
 void check(bool value, String message) {
@@ -38,9 +40,9 @@ void main() {
     'debit': dr,
     'credit': cr,
     if (isCash(code)) 'cash_account_id': 'bank',
-    if (flow != null) 'cash_flow': flow,
-    if (settlement != null) 'settlement_id': settlement,
-    if (party != null) 'party_id': party,
+    'cash_flow': ?flow,
+    'settlement_id': ?settlement,
+    'party_id': ?party,
   };
   final entries = <NasJson>[];
   void add(String id, List<NasJson> lines, {String kind = 'NORMAL'}) {
@@ -144,7 +146,7 @@ void main() {
     scaled('9999999999999999.99', 2).toString() == '999999999999999999',
     'large exact money',
   );
-  print(
+  stdout.writeln(
     'NAS independent golden scenario passed: entries, VAT, balance, profit, equity, cash, year close, historical chart, exact arithmetic.',
   );
 }
