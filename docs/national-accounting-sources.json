@@ -1,0 +1,160 @@
+{
+  "reviewed_at": "2026-10-20",
+  "sources": [
+    {
+      "filename": "3000 та БУХГАЛТЕРИЯ ЎТКАЗМАСИ.docx",
+      "bytes": 875123,
+      "sha256": "4a02706ee472722832810827aedc8dbfe26e6af01b30be5a523483dc83114b44",
+      "paragraphs": 1262,
+      "tables": 89,
+      "table_rows": 3676
+    },
+    {
+      "filename": "Soliq_ma'murchiligi_Jo'rayev_2018_@iqtisodchi_kutubxonasi.pdf",
+      "bytes": 3052115,
+      "sha256": "d1db3e38a2c7dbc7201dab9847e7c04f0ee40f57237e7a5a24f4055468c13de0",
+      "pages": 274,
+      "extracted_pages": 274,
+      "text_characters": 559414,
+      "low_text_pages": [
+        5,
+        238,
+        259,
+        271,
+        272,
+        273,
+        274
+      ]
+    },
+    {
+      "filename": "Soliq_nazariyasi_Jorayev_2019_[@iqtisodchi_kutubxonasi].pdf",
+      "bytes": 5285432,
+      "sha256": "f9b5c74f44433ed66500c5e83bc07116240b72537bdb2d306b2e07eeb399e75f",
+      "pages": 241,
+      "extracted_pages": 241,
+      "text_characters": 541357,
+      "low_text_pages": [
+        2,
+        5
+      ]
+    },
+    {
+      "filename": "Soliq_tushumlari_hisobi_va_prognozi_Xudoyqulov_2020_@iqtisodchi.pdf",
+      "bytes": 3349266,
+      "sha256": "a1b535a031d51b3d37143372bba34fd48b014605a3d97fc2bba3fe6da3f31ba8",
+      "pages": 147,
+      "extracted_pages": 147,
+      "text_characters": 566767,
+      "low_text_pages": []
+    },
+    {
+      "filename": "Zamonaviy_buxgalteriya_hisobi_noldan_balansgacha_G'ulomova_2013.pdf",
+      "bytes": 27405625,
+      "sha256": "b8ca95c7eb040e5bb6a6009f884ab6ffaf9fdfa38519cd595a482031ac771854",
+      "pages": 145,
+      "extracted_pages": 145,
+      "text_characters": 456269,
+      "low_text_pages": []
+    },
+    {
+      "filename": "баланс форма 1 узб.xls",
+      "bytes": 72192,
+      "sha256": "09365ec83be7ce32a7cc3d4422bf31b4c978d25f1f333645ae0c502fb06170b5",
+      "sheets": [
+        {
+          "name": "list01",
+          "rows": 26,
+          "columns": 9,
+          "nonempty_rows": 16
+        },
+        {
+          "name": "list02",
+          "rows": 120,
+          "columns": 8,
+          "nonempty_rows": 98
+        },
+        {
+          "name": "list03",
+          "rows": 23,
+          "columns": 7,
+          "nonempty_rows": 21
+        },
+        {
+          "name": "list04",
+          "rows": 128,
+          "columns": 11,
+          "nonempty_rows": 125
+        }
+      ]
+    },
+    {
+      "filename": "пул окими узб.xls",
+      "bytes": 37376,
+      "sha256": "f1f8bc05530de3b42c1fad3ed35007ae2e3896d243241661c1a197f809e0b120",
+      "sheets": [
+        {
+          "name": "list01",
+          "rows": 26,
+          "columns": 9,
+          "nonempty_rows": 25
+        },
+        {
+          "name": "list02",
+          "rows": 33,
+          "columns": 8,
+          "nonempty_rows": 32
+        },
+        {
+          "name": "list03",
+          "rows": 27,
+          "columns": 5,
+          "nonempty_rows": 25
+        }
+      ]
+    },
+    {
+      "filename": "форма-2 узб.xls",
+      "bytes": 50176,
+      "sha256": "ca4b403675d3d54991ebf16dd3d9b0976943f8394e4875380ba27161d6bb36ea",
+      "sheets": [
+        {
+          "name": "list01",
+          "rows": 26,
+          "columns": 9,
+          "nonempty_rows": 25
+        },
+        {
+          "name": "list02",
+          "rows": 32,
+          "columns": 8,
+          "nonempty_rows": 31
+        },
+        {
+          "name": "list03",
+          "rows": 27,
+          "columns": 5,
+          "nonempty_rows": 25
+        }
+      ]
+    },
+    {
+      "filename": "хусусий капитал.xls",
+      "bytes": 30720,
+      "sha256": "e751b01c0f6380f4f34a38894b16672c11038b2b557f37d2d584d1bc442aa5d6",
+      "sheets": [
+        {
+          "name": "list01",
+          "rows": 27,
+          "columns": 9,
+          "nonempty_rows": 15
+        },
+        {
+          "name": "list02",
+          "rows": 32,
+          "columns": 10,
+          "nonempty_rows": 27
+        }
+      ]
+    }
+  ]
+}

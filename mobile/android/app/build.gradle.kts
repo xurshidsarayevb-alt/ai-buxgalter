@@ -31,7 +31,7 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".local"
+            applicationIdSuffix = ".nas"
         }
         release {
             // Production signing must be supplied by the release operator.

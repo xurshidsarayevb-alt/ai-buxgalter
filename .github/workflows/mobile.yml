@@ -37,6 +37,9 @@ jobs:
       - name: Encrypted offline recovery and widget workflows
         working-directory: mobile
         run: flutter test --no-pub --coverage --reporter expanded
+      - name: Independent national accounting golden scenario
+        working-directory: mobile
+        run: dart tool/verify_nas.dart
       - name: Build installable Android test APK
         working-directory: mobile
         run: flutter build apk --debug --no-pub

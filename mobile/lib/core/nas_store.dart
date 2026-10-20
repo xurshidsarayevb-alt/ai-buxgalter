@@ -1,0 +1,643 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import 'command.dart';
+import 'nas.dart';
+import 'nas_operations.dart';
+import 'store.dart';
+
+class NasStore {
+  NasStore(this.db, this.catalog);
+  final OfflineStore db;
+  final NasCatalog catalog;
+
+  Future<void> initialize() => db.transaction(() async {
+    await db.customStatement(
+      '''CREATE TABLE IF NOT EXISTS nas_entries(
+      seq INTEGER PRIMARY KEY AUTOINCREMENT,id TEXT UNIQUE NOT NULL,
+      request_hash TEXT NOT NULL,payload TEXT NOT NULL,previous_hash TEXT NOT NULL,entry_hash TEXT NOT NULL)''',
+    );
+    await db.customStatement('''CREATE TABLE IF NOT EXISTS nas_policies(
+      effective_from TEXT PRIMARY KEY,payload TEXT NOT NULL)''');
+    await db.customStatement(
+      '''CREATE TABLE IF NOT EXISTS nas_offbalance(
+      seq INTEGER PRIMARY KEY AUTOINCREMENT,id TEXT UNIQUE NOT NULL,payload TEXT NOT NULL)''',
+    );
+    await db.customStatement(
+      '''CREATE TABLE IF NOT EXISTS nas_periods(
+      closed_through TEXT PRIMARY KEY,document TEXT NOT NULL,reason TEXT NOT NULL,entry_id TEXT,created_at TEXT NOT NULL)''',
+    );
+    for (final table in [
+      'nas_entries',
+      'nas_policies',
+      'nas_offbalance',
+      'nas_periods',
+    ]) {
+      for (final action in ['UPDATE', 'DELETE']) {
+        await db.customStatement(
+          "CREATE TRIGGER IF NOT EXISTS ${table}_${action.toLowerCase()} BEFORE $action ON $table BEGIN SELECT RAISE(ABORT,'NAS_IMMUTABLE'); END",
+        );
+      }
+    }
+  });
+
+  Future<List<Json>> entries() async =>
+      (await db
+              .customSelect('SELECT payload FROM nas_entries ORDER BY seq')
+              .get())
+          .map((r) => jsonDecode(r.read<String>('payload')) as Json)
+          .toList();
+  Future<List<Json>> policies() async =>
+      (await db
+              .customSelect(
+                'SELECT payload FROM nas_policies ORDER BY effective_from',
+              )
+              .get())
+          .map((r) => jsonDecode(r.read<String>('payload')) as Json)
+          .toList();
+  Future<List<Json>> offbalance() async =>
+      (await db
+              .customSelect('SELECT payload FROM nas_offbalance ORDER BY seq')
+              .get())
+          .map((r) => jsonDecode(r.read<String>('payload')) as Json)
+          .toList();
+  Future<String?> get lockedThrough async =>
+      (await db
+              .customSelect(
+                'SELECT MAX(closed_through) AS closed FROM nas_periods',
+              )
+              .getSingle())
+          .readNullable<String>('closed');
+  Future<Map<String, List<Json>>> operationalCache() async => {
+    for (final key in [
+      'branches',
+      'warehouses',
+      'products',
+      'accounts',
+      'customers',
+      'suppliers',
+      'expense_categories',
+      'stocks',
+      'debts',
+    ])
+      key: await db.records(key),
+  };
+
+  Future<void> savePolicy(Json value) => db.transaction(() async {
+    final policy = validatePolicy(value, catalog),
+        date = policy['effective_from'] as String;
+    final old = await policies(), journal = await entries();
+    if (old.isNotEmpty &&
+        (date.compareTo(old.last['effective_from'] as String) <= 0 ||
+            policy['books_start'] != old.first['books_start'])) {
+      nasFail('NAS_POLICY_RETROACTIVE');
+    }
+    if (journal.any((e) => (e['date'] as String).compareTo(date) >= 0)) {
+      nasFail('NAS_POLICY_RETROACTIVE');
+    }
+    policy['approved_at'] = DateTime.now().toUtc().toIso8601String();
+    await db.customStatement(
+      'INSERT INTO nas_policies(effective_from,payload) VALUES(?,?)',
+      [date, canonicalJson(policy)],
+    );
+  });
+
+  Future<Json> proposal(String kind, Json payload, {String? id}) async =>
+      NasOperationPlanner(
+        catalog,
+        await policies(),
+        await entries(),
+        await operationalCache(),
+      ).plan(kind, payload, id ?? const Uuid().v4());
+
+  Future<void> execute(Json command) => db.transaction(() async {
+    final id = command['client_operation_id'] as String;
+    final old = (await db.outbox()).where((r) => r['id'] == id).firstOrNull;
+    if (old != null) {
+      if (old['command']['payload_hash'] != command['payload_hash']) {
+        nasFail('NAS_DUPLICATE');
+      }
+      if (old['status'] == 'APPLIED') return;
+      // Previous guest drafts require a new preview, document and explicit confirmation.
+      nasFail('NAS_LEGACY_DRAFT');
+    }
+    final entry = await proposal(
+      command['kind'] as String,
+      command['payload'] as Json,
+      id: id,
+    );
+    final draftId =
+        command['payload']['accounting']?['legacy_draft_id'] as String?;
+    if (draftId != null) {
+      final draft = (await db.outbox())
+          .where((r) => r['id'] == draftId && r['status'] == 'PENDING')
+          .firstOrNull;
+      if (draft == null || draft['command']['kind'] != command['kind'])
+        nasFail('NAS_LEGACY_DRAFT');
+    }
+    await _post(entry, generated: true);
+    await db.enqueue(command);
+    await db.markSending([command]);
+    await db.applyResults(
+      [command],
+      [
+        {
+          'client_operation_id': id,
+          'status': 'APPLIED',
+          'receipt': {
+            'journal_id': id,
+            'local': true,
+            'standard': 'BHMS-21/3593',
+            'document': entry['document'],
+          },
+        },
+      ],
+    );
+    if (draftId != null) {
+      await db.customStatement(
+        "UPDATE outbox SET status='RESOLVED',resolution=?,replacement_id=? WHERE id=? AND status='PENDING'",
+        [
+          'Yangi hujjat bilan ko‘rib chiqildi va BHMS jurnaliga o‘tkazildi',
+          id,
+          draftId,
+        ],
+      );
+    }
+  });
+
+  Future<void> postManual(Json source) => db.transaction(() async {
+    final entry = jsonDecode(jsonEncode(source)) as Json;
+    entry.remove('stock_movements');
+    entry.remove('reversal_of');
+    entry.remove('tax');
+    entry['origin_kind'] = 'MANUAL';
+    final policiesList = await policies();
+    final policy = policyAt(policiesList, entry['date'] as String);
+    entry['policy_from'] = policy['effective_from'];
+    for (final l in entryLines(entry)) {
+      if (l['account'] == '2910') nasFail('NAS_STOCK_MANUAL');
+      if ({'4010', '6010'}.contains(l['account'])) {
+        l['settlement_id'] ??= entry['id'];
+        l['settlement_flow'] ??= l['account'] == '4010' ? '010' : '020';
+      }
+    }
+    catalog.validateEntry(entry);
+    await _post(entry, generated: false);
+  });
+
+  Future<void> _post(
+    Json value, {
+    required bool generated,
+    bool restoring = false,
+  }) async {
+    final entry = jsonDecode(jsonEncode(value)) as Json;
+    final requestContent = Map<String, dynamic>.from(entry)
+      ..remove('posted_at');
+    final requestHash = payloadHash(requestContent);
+    final existing = await db
+        .customSelect(
+          'SELECT request_hash FROM nas_entries WHERE id=?',
+          variables: [Variable(entry['id'] as String)],
+        )
+        .getSingleOrNull();
+    if (existing != null) {
+      if (existing.read<String>('request_hash') != requestHash) {
+        nasFail('NAS_DUPLICATE');
+      }
+      return;
+    }
+    catalog.validateEntry(entry, generated: generated);
+    final date = entry['date'] as String, lock = await lockedThrough;
+    if (lock != null && date.compareTo(lock) <= 0) nasFail('NAS_LOCKED');
+    final policy = policyAt(await policies(), date), previous = await entries();
+    if (entry['kind'] == 'OPENING') {
+      if (date != policy['books_start'] ||
+          previous.any((e) => e['kind'] != 'OPENING')) {
+        nasFail('NAS_OPENING_DATE');
+      }
+    }
+    if (!generated && entryLines(entry).any((l) => l['account'] == '2910')) {
+      nasFail('NAS_STOCK_MANUAL');
+    }
+    for (final l in entryLines(entry)) {
+      final code = l['account'] as String;
+      if (isCash(code)) {
+        final cash = (await db.records('accounts'))
+            .where((r) => r['id'] == l['cash_account_id'])
+            .firstOrNull;
+        final expected =
+            cash?['gl_account'] ?? (cash?['type'] == 'BANK' ? '5110' : '5010');
+        if (cash == null || cash['is_active'] == false || code != expected) {
+          nasFail('NAS_CASH_ANALYTIC');
+        }
+      }
+      if ({'4010', '6010'}.contains(code)) {
+        final parties = await db.records(
+          code == '4010' ? 'customers' : 'suppliers',
+        );
+        if (!parties.any((p) => p['id'] == l['party_id'])) {
+          nasFail('NAS_PARTY_ANALYTIC');
+        }
+      }
+    }
+    final moves = (entry['stock_movements'] as List? ?? []).cast<Json>();
+    for (final move in moves) {
+      final subsequent = previous.where(
+        (e) =>
+            (e['date'] as String).compareTo(date) > 0 &&
+            (e['stock_movements'] as List? ?? []).any(
+              (m) => m['stock_id'] == move['stock_id'],
+            ),
+      );
+      if (subsequent.isNotEmpty) nasFail('NAS_STOCK_DATE');
+      await _stockMove(move);
+    }
+    final next = [...previous, entry];
+    _checkCashHistory(next);
+    final debts = NasReports(
+      catalog,
+      next,
+      await policies(),
+    ).debtBalances('2026-12-31');
+    if (debts.any((d) => BigInt.parse(d['minor'] as String).isNegative)) {
+      nasFail('NAS_OVERPAYMENT');
+    }
+    entry['posted_at'] = restoring
+        ? entry['posted_at']
+        : DateTime.now().toUtc().toIso8601String();
+    final last = await db
+        .customSelect(
+          'SELECT entry_hash FROM nas_entries ORDER BY seq DESC LIMIT 1',
+        )
+        .getSingleOrNull();
+    final prevHash = last?.read<String>('entry_hash') ?? '';
+    final hash = payloadHash({'previous_hash': prevHash, 'entry': entry});
+    await db.customStatement(
+      'INSERT INTO nas_entries(id,request_hash,payload,previous_hash,entry_hash) VALUES(?,?,?,?,?)',
+      [entry['id'], requestHash, canonicalJson(entry), prevHash, hash],
+    );
+    await _refreshBalances([...previous, entry]);
+  }
+
+  void _checkCashHistory(List<Json> journal) {
+    final ordered =
+        [
+          for (var i = 0; i < journal.length; i++)
+            {'index': i, 'entry': journal[i]},
+        ]..sort((a, b) {
+          final cmp = (a['entry'] as Json)['date'].toString().compareTo(
+            (b['entry'] as Json)['date'].toString(),
+          );
+          return cmp != 0
+              ? cmp
+              : (a['index'] as int).compareTo(b['index'] as int);
+        });
+    final amounts = <String, BigInt>{};
+    for (final record in ordered) {
+      // Check at document boundary: a split payment and receipt can share one document.
+      for (final l in entryLines(
+        record['entry'] as Json,
+      ).where((l) => isCash(l['account'] as String))) {
+        final id = l['cash_account_id'] as String;
+        amounts[id] = (amounts[id] ?? BigInt.zero) + signedLine(l);
+      }
+      if (amounts.values.any((v) => v.isNegative)) {
+        nasFail('NAS_INSUFFICIENT_CASH');
+      }
+    }
+  }
+
+  Future<void> _stockMove(Json move) async {
+    final previous = (await db.records('stocks'))
+        .where((s) => s['id'] == move['stock_id'])
+        .firstOrNull;
+    final version = previous?['version'] ?? 0;
+    if (move['expected_version'] != null &&
+        move['expected_version'] != version) {
+      nasFail('NAS_STOCK_ORDER');
+    }
+    final q =
+        scaled(previous?['quantity'] as String? ?? '0', 6) +
+        scaled(move['quantity_delta'] as String, 6, signed: true);
+    final value =
+        minor(previous?['value'] ?? '0') +
+        BigInt.parse(move['value_delta_minor'] as String);
+    if (q.isNegative ||
+        value.isNegative ||
+        (q == BigInt.zero && value != BigInt.zero)) {
+      nasFail('NAS_INSUFFICIENT_STOCK');
+    }
+    final avg = q == BigInt.zero
+        ? BigInt.zero
+        : roundRatio(value * BigInt.from(10).pow(12), q);
+    await db.saveLocalRecord('stocks', {
+      'id': move['stock_id'],
+      'warehouse_id': move['warehouse_id'],
+      'product_id': move['product_id'],
+      'quantity': decimalText(q, 6),
+      'value': decimalText(value),
+      'stock_value': decimalText(value),
+      'average_cost': decimalText(avg, 8),
+      'version': (version as int) + 1,
+    });
+  }
+
+  Future<void> _refreshBalances(List<Json> journal) async {
+    final cash = <String, BigInt>{};
+    for (final e in journal) {
+      for (final l in entryLines(
+        e,
+      ).where((l) => isCash(l['account'] as String))) {
+        final id = l['cash_account_id'] as String;
+        cash[id] = (cash[id] ?? BigInt.zero) + signedLine(l);
+      }
+    }
+    for (final account in await db.records('accounts')) {
+      await db.saveLocalRecord('accounts', {
+        ...account,
+        'current_balance': decimalText(cash[account['id']] ?? BigInt.zero),
+      });
+    }
+    await db.customStatement("DELETE FROM cache WHERE resource='debts'");
+    for (final debt in NasReports(
+      catalog,
+      journal,
+      await policies(),
+    ).debtBalances('2026-12-31')) {
+      await db.saveLocalRecord('debts', debt);
+    }
+  }
+
+  Future<void> reverse(
+    String entryId,
+    String date,
+    String document,
+    String reason,
+  ) => db.transaction(() async {
+    final journal = await entries(),
+        source = journal.where((e) => e['id'] == entryId).firstOrNull;
+    if (source == null ||
+        source['kind'] == 'CLOSING' ||
+        source['kind'] == 'REVERSAL' ||
+        journal.any((e) => e['reversal_of'] == entryId)) {
+      nasFail('NAS_REVERSED');
+    }
+    if (date.compareTo(source['date'] as String) < 0) nasFail('NAS_DATE');
+    final ids = (source['stock_movements'] as List? ?? [])
+        .map((m) => m['stock_id'])
+        .toSet();
+    final index = journal.indexOf(source);
+    if (journal
+        .skip(index + 1)
+        .any(
+          (e) => (e['stock_movements'] as List? ?? []).any(
+            (m) => ids.contains(m['stock_id']),
+          ),
+        )) {
+      nasFail('NAS_STOCK_ORDER');
+    }
+    final reversed = <String, dynamic>{
+      ...source,
+      'id': const Uuid().v4(),
+      'date': date,
+      'document': document,
+      'memo': reason,
+      'kind': 'REVERSAL',
+      'origin_kind': 'REVERSAL',
+      'reversal_of': entryId,
+      'lines': [
+        for (final l in entryLines(source))
+          {...l, 'debit': l['credit'], 'credit': l['debit']},
+      ],
+      if (source['stock_movements'] != null)
+        'stock_movements': [
+          for (final raw in source['stock_movements'] as List)
+            {
+              ...raw as Json,
+              'expected_version': null,
+              'quantity_delta': decimalText(
+                -scaled(raw['quantity_delta'] as String, 6, signed: true),
+                6,
+              ),
+              'value_delta_minor': (-BigInt.parse(
+                raw['value_delta_minor'] as String,
+              )).toString(),
+            },
+        ],
+    };
+    reversed.remove('posted_at');
+    if (source['tax'] != null) {
+      reversed['tax'] = {...source['tax'] as Json, 'reversal': true};
+    }
+    await _post(reversed, generated: true);
+  });
+
+  Future<void> closeYear(int year, String document, String reason) =>
+      db.transaction(() async {
+        if (year >= DateTime.now().year) nasFail('NAS_CLOSE_FUTURE');
+        final date = '$year-12-31';
+        catalog.requireDate(date);
+        final lock = await lockedThrough;
+        if (lock != null && date.compareTo(lock) <= 0) nasFail('NAS_LOCKED');
+        if (document.trim().isEmpty || reason.trim().isEmpty) {
+          nasFail('NAS_DOCUMENT');
+        }
+        final journal = await entries(), policyList = await policies();
+        policyAt(policyList, date);
+        final report = NasReports(
+          catalog,
+          journal,
+          policyList,
+        ).make('$year-01-01', date);
+        if ((report['checks'] as Json).values.any((v) => v != '0')) {
+          nasFail('NAS_UNBALANCED');
+        }
+        final closing = NasReports(
+          catalog,
+          journal,
+          policyList,
+        ).closingEntry(year, const Uuid().v4(), document, reason);
+        if (entryLines(closing).isNotEmpty) {
+          await _post(closing, generated: true);
+        }
+        await db.customStatement(
+          'INSERT INTO nas_periods(closed_through,document,reason,entry_id,created_at) VALUES(?,?,?,?,?)',
+          [
+            date,
+            document,
+            reason,
+            entryLines(closing).isEmpty ? null : closing['id'],
+            DateTime.now().toUtc().toIso8601String(),
+          ],
+        );
+      });
+
+  Future<void> postOffbalance(Json value) => db.transaction(() async {
+    final item = jsonDecode(jsonEncode(value)) as Json;
+    final date = item['date'] as String, code = item['account'] as String;
+    if (catalog.accounts(date)[code]?['kind'] != 'BT' ||
+        (item['document'] as String? ?? '').trim().isEmpty ||
+        (item['memo'] as String? ?? '').trim().isEmpty) {
+      nasFail('NAS_DOCUMENT');
+    }
+    policyAt(await policies(), date);
+    final lock = await lockedThrough;
+    if (lock != null && date.compareTo(lock) <= 0) nasFail('NAS_LOCKED');
+    final delta = scaled(item['amount'] as String, 2, signed: true);
+    if (delta == BigInt.zero) nasFail('NAS_NUMBER');
+    final old = await offbalance();
+    var balance = BigInt.zero;
+    final ordered = [...old, item]
+      ..sort((a, b) => (a['date'] as String).compareTo(b['date'] as String));
+    for (final row in ordered.where((r) => r['account'] == code)) {
+      balance += scaled(row['amount'] as String, 2, signed: true);
+      if (balance.isNegative) nasFail('NAS_NUMBER');
+    }
+    item['posted_at'] = DateTime.now().toUtc().toIso8601String();
+    await db.customStatement(
+      'INSERT INTO nas_offbalance(id,payload) VALUES(?,?)',
+      [item['id'], canonicalJson(item)],
+    );
+  });
+
+  Future<Json> reports(String from, String to) async => db.transaction(
+    () async =>
+        NasReports(catalog, await entries(), await policies()).make(from, to),
+  );
+
+  Future<Json> exportSnapshot() => db.transaction(() async {
+    final chain = await db
+        .customSelect(
+          'SELECT seq,payload,previous_hash,entry_hash FROM nas_entries ORDER BY seq',
+        )
+        .get();
+    var previous = '';
+    final rows = <Json>[];
+    for (final row in chain) {
+      final entry = jsonDecode(row.read<String>('payload')) as Json;
+      final hash = payloadHash({'previous_hash': previous, 'entry': entry});
+      if (previous != row.read<String>('previous_hash') ||
+          hash != row.read<String>('entry_hash')) {
+        nasFail('NAS_EXPORT');
+      }
+      rows.add({'entry': entry, 'previous_hash': previous, 'entry_hash': hash});
+      previous = hash;
+    }
+    final result = <String, dynamic>{
+      'format': 'AI-BUXGALTER-NAS',
+      'version': 1,
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+      'catalog_hash': payloadHash(catalog.data),
+      'policies': await policies(),
+      'journal': rows,
+      'offbalance': await offbalance(),
+      'periods':
+          (await db
+                  .customSelect(
+                    'SELECT * FROM nas_periods ORDER BY closed_through',
+                  )
+                  .get())
+              .map((r) => r.data)
+              .toList(),
+      'catalogs': {
+        for (final key in [
+          'branches',
+          'warehouses',
+          'products',
+          'accounts',
+          'customers',
+          'suppliers',
+          'expense_categories',
+        ])
+          key: await db.records(key),
+      },
+      'legacy_drafts': (await db.outbox())
+          .where((r) => r['status'] == 'PENDING')
+          .map((r) => r['command'])
+          .toList(),
+    };
+    return {...result, 'checksum': payloadHash(result)};
+  });
+
+  Future<void> importSnapshot(Json snapshot) => db.transaction(() async {
+    final content = Map<String, dynamic>.from(snapshot)..remove('checksum');
+    if (snapshot['format'] != 'AI-BUXGALTER-NAS' ||
+        snapshot['version'] != 1 ||
+        snapshot['checksum'] != payloadHash(content) ||
+        snapshot['catalog_hash'] != payloadHash(catalog.data)) {
+      nasFail('NAS_EXPORT');
+    }
+    if ((await entries()).isNotEmpty ||
+        (await policies()).isNotEmpty ||
+        (await offbalance()).isNotEmpty ||
+        (await db.outbox()).isNotEmpty) {
+      nasFail('NAS_IMPORT_EMPTY');
+    }
+    for (final key in [
+      'branches',
+      'warehouses',
+      'products',
+      'accounts',
+      'customers',
+      'suppliers',
+      'expense_categories',
+    ]) {
+      if ((await db.records(key)).isNotEmpty) nasFail('NAS_IMPORT_EMPTY');
+      for (final item in (snapshot['catalogs'][key] as List).cast<Json>()) {
+        await db.saveLocalRecord(key, item);
+      }
+    }
+    for (final policy in (snapshot['policies'] as List).cast<Json>()) {
+      validatePolicy(policy, catalog);
+      await db.customStatement(
+        'INSERT INTO nas_policies(effective_from,payload) VALUES(?,?)',
+        [policy['effective_from'], canonicalJson(policy)],
+      );
+    }
+    var previous = '';
+    for (final raw in snapshot['journal'] as List) {
+      final e = raw['entry'] as Json;
+      final hash = payloadHash({'previous_hash': previous, 'entry': e});
+      if (raw['previous_hash'] != previous || raw['entry_hash'] != hash) {
+        nasFail('NAS_EXPORT');
+      }
+      final original = jsonDecode(jsonEncode(e)) as Json;
+      if (original['kind'] == 'REVERSAL' &&
+          !(await entries()).any((x) => x['id'] == original['reversal_of'])) {
+        nasFail('NAS_EXPORT');
+      }
+      await _post(original, generated: true, restoring: true);
+      previous = hash;
+    }
+    for (final row in (snapshot['offbalance'] as List).cast<Json>()) {
+      await postOffbalance(row);
+    }
+    for (final row in (snapshot['periods'] as List).cast<Json>()) {
+      catalog.requireDate(row['closed_through'] as String);
+      await db.customStatement(
+        'INSERT INTO nas_periods(closed_through,document,reason,entry_id,created_at) VALUES(?,?,?,?,?)',
+        [
+          row['closed_through'],
+          row['document'],
+          row['reason'],
+          row['entry_id'],
+          row['created_at'],
+        ],
+      );
+    }
+    for (final draft
+        in (snapshot['legacy_drafts'] as List? ?? []).cast<Json>()) {
+      // Rebind to the local identity; a draft never changes balances during restore.
+      await db.enqueue(
+        newCommand(
+          db.identity,
+          'imported-draft',
+          draft['kind'] as String,
+          draft['payload'] as Json,
+        ),
+      );
+    }
+  });
+}

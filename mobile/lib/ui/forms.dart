@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/command.dart';
 import '../core/controller.dart';
+import '../core/nas.dart';
 import 'app.dart';
+import 'nas_widgets.dart';
 
 String number(String text, {int scale = 2, bool positive = false}) {
   final value = text.trim();
@@ -71,10 +73,17 @@ class PaymentInput {
 }
 
 class OperationForm extends StatefulWidget {
-  const OperationForm(this.c, this.kind, {this.resolves, super.key});
+  const OperationForm(
+    this.c,
+    this.kind, {
+    this.resolves,
+    this.draft,
+    super.key,
+  });
   final AppController c;
   final String kind;
   final Json? resolves;
+  final Json? draft;
   @override
   State<OperationForm> createState() => _OperationFormState();
 }
@@ -116,7 +125,8 @@ class _OperationFormState extends State<OperationForm> {
         : widget.kind == 'CASH'
         ? cashKinds.first
         : widget.kind;
-    final old = widget.resolves?['command']['payload'] as Json?;
+    final old =
+        (widget.resolves ?? widget.draft)?['command']['payload'] as Json?;
     if (old != null) {
       for (final e in old.entries) {
         if (e.key.endsWith('_id')) {
@@ -151,6 +161,26 @@ class _OperationFormState extends State<OperationForm> {
       }
     }
     if (lines.isEmpty) lines.add(SaleLineInput());
+    if (c.localOnly) {
+      final accounting = old?['accounting'] as Json? ?? {};
+      final openingDate = c.nasPolicies.firstOrNull?['books_start'] as String?;
+      final defaultDate = {'STOCK_OPENING', 'CASH_OPENING'}.contains(kind)
+          ? (openingDate ?? '${DateTime.now().year}-01-01')
+          : DateTime.now().toIso8601String().substring(0, 10);
+      input('posting_date', (accounting['date'] as String?) ?? defaultDate);
+      input('document', accounting['document'] as String? ?? '');
+      input('tax_basis', accounting['tax_basis'] as String? ?? '');
+      selected['tax_mode'] =
+          accounting['tax_mode'] as String? ??
+          (c.nasPolicies.lastOrNull?['vat_registered'] == true
+              ? 'STANDARD'
+              : 'NONE');
+      selected['counter_account'] = accounting['counter_account'] as String?;
+      selected['expense_account'] = accounting['expense_account'] as String?;
+      selected['vat_deductible'] = accounting['vat_deductible'] == true
+          ? 'YES'
+          : 'NO';
+    }
   }
 
   @override
@@ -243,6 +273,32 @@ class _OperationFormState extends State<OperationForm> {
   }
 
   Json payload() {
+    final data = businessPayload();
+    if (!c.localOnly) return data;
+    return {
+      ...data,
+      'accounting': {
+        'date': nasDate(input('posting_date').text.trim()),
+        'document': requiredText('document'),
+        'tax_mode': selected['tax_mode'],
+        'tax_basis': input('tax_basis').text.trim(),
+        'vat_deductible': selected['vat_deductible'] == 'YES',
+        if (selected['counter_account'] != null)
+          'counter_account': selected['counter_account'],
+        if (selected['expense_account'] != null)
+          'expense_account': selected['expense_account'],
+        if (widget.draft != null) 'legacy_draft_id': widget.draft!['id'],
+      },
+      if (kind == 'STOCK_RECEIPT') ...{
+        'supplier_id': requiredId('supplier_id'),
+        'paid_amount': number(input('receipt_paid', '0').text),
+        'payment_account_id': selected['receipt_account'],
+        'due_date': date(),
+      },
+    };
+  }
+
+  Json businessPayload() {
     if (!canCreate(c, kind)) throw const ApiError('FORBIDDEN', 403);
     if (c.store?.identity.storageId != identity || !c.signedIn) {
       throw const ApiError('LOGIN_REQUIRED', 401);
@@ -399,6 +455,7 @@ class _OperationFormState extends State<OperationForm> {
           ...stockFields()
         else
           ...cashFields(),
+        if (c.localOnly) ...accountingFields(),
         if (error != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
@@ -626,6 +683,81 @@ class _OperationFormState extends State<OperationForm> {
     ] else
       reason(),
   ];
+  List<Widget> accountingFields() {
+    final chart = c.nas!.catalog
+        .accounts('2026-12-31')
+        .values
+        .where((a) => a['postable'] == true && a['kind'] != 'BT')
+        .toList();
+    final taxed = {'SALE', 'STOCK_RECEIPT', 'EXPENSE'}.contains(kind);
+    return [
+      const Divider(),
+      Text(
+        c.tr('Buxgalteriya hujjati', 'Бухгалтерский документ'),
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      if (c.nasPolicies.isEmpty)
+        const Text('Avval Milliy hisob → Hisob siyosatini to‘ldiring.'),
+      field(input('posting_date'), 'Hujjat sanasi (YYYY-MM-DD)'),
+      field(input('document'), 'Asos hujjati raqami'),
+      if ({
+        'STOCK_OPENING',
+        'CASH_OPENING',
+        'STOCK_WRITE_OFF',
+        'STOCK_ADJUSTMENT',
+      }.contains(kind))
+        NasAccountButton(
+          accounts: chart
+              .where((a) => a['code'] != '2910' && !isCash(a['code'] as String))
+              .toList(),
+          value: selected['counter_account'],
+          label: 'Qarshi hisobvaraq (asos hujjatiga ko‘ra)',
+          onChanged: (v) => setState(() => selected['counter_account'] = v),
+        ),
+      if (kind == 'EXPENSE')
+        NasAccountButton(
+          accounts: chart
+              .where((a) => {'9410', '9420', '9430'}.contains(a['code']))
+              .toList(),
+          value: selected['expense_account'],
+          label: 'Xarajat hisobvarag‘i',
+          onChanged: (v) => setState(() => selected['expense_account'] = v),
+        ),
+      if (taxed) ...[
+        choice(
+          'QQS holati (narx QQS bilan bo‘lsa jami narx)',
+          selected['tax_mode'],
+          [
+            {'id': 'NONE', 'name': 'QQSsiz — ro‘yxatdan o‘tmagan'},
+            {'id': 'STANDARD', 'name': 'Oddiy QQS — siyosatdagi stavka'},
+            {'id': 'ZERO', 'name': 'Nol stavka — asos hujjati bilan'},
+            {'id': 'EXEMPT', 'name': 'QQSdan ozod — asos hujjati bilan'},
+          ],
+          (v) => setState(() => selected['tax_mode'] = v),
+        ),
+        if (kind != 'SALE')
+          choice('Xariddagi QQSni hisobga olish', selected['vat_deductible'], [
+            {'id': 'NO', 'name': 'Tannarx/xarajat tarkibida qoladi'},
+            {'id': 'YES', 'name': 'Huquq tekshirildi — 4410ga ajratish'},
+          ], (v) => setState(() => selected['vat_deductible'] = v)),
+        field(
+          input('tax_basis'),
+          'QQS imtiyozi yoki hisobga olishning asosi (zarur bo‘lsa)',
+        ),
+      ],
+      if (kind == 'STOCK_RECEIPT') ...[
+        select('supplier_id', 'Yetkazib beruvchi', 'suppliers'),
+        amount(
+          'receipt_paid',
+          'Shu hujjatda to‘langan summa (UZS)',
+          'Оплачено в этом документе',
+        ),
+        select('receipt_account', 'To‘lov hisobi', 'accounts', optional: true),
+        field(input('due_date'), 'Qarz muddati: YYYY-MM-DD (ixtiyoriy)'),
+      ],
+    ];
+  }
+
   List<Widget> summary(Json data) {
     final widgets = <Widget>[];
     const resources = {
@@ -731,6 +863,8 @@ class _OperationFormState extends State<OperationForm> {
   Future<void> preview() async {
     try {
       final data = payload();
+      final proposed = c.localOnly ? await c.nas!.proposal(kind, data) : null;
+      if (!mounted) return;
       setState(() => error = null);
       var accepted = false;
       final confirmed = await showDialog<bool>(
@@ -744,14 +878,15 @@ class _OperationFormState extends State<OperationForm> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ...summary(data),
+                  if (proposed != null) nasJournalLines(entryLines(proposed)),
                   const SizedBox(height: 20),
                   Text(
                     c.tr(
                       c.localOnly
-                          ? 'Amal shu qurilmada navbatga saqlanadi. Hisob va ombor qoldiqlari o‘zgarmaydi.'
+                          ? 'Tasdiqlangach provodka jurnalga kiritiladi. Hisob, qarz va ombor qoldiqlari shu qurilmada yangilanadi.'
                           : 'Server tasdiqlagandan keyin qoldiqlar o‘zgaradi. Amaldagi narx va miqdorlar serverda tekshiriladi.',
                       c.localOnly
-                          ? 'Операция сохранится в очереди на этом устройстве. Остатки счетов и склада не изменятся.'
+                          ? 'После подтверждения проводка попадёт в журнал. Остатки, долги и склад обновятся на устройстве.'
                           : 'Остатки изменятся после подтверждения сервера. Цены и количество будут проверены.',
                     ),
                   ),
@@ -827,6 +962,8 @@ class CatalogPage extends StatefulWidget {
 class _CatalogPageState extends State<CatalogPage> {
   AppController get c => widget.c;
   String? type, branch;
+  String glAccount = '5010';
+  final currency = TextEditingController(text: 'UZS');
   bool saving = false;
   final name = TextEditingController(),
       sku = TextEditingController(),
@@ -834,7 +971,7 @@ class _CatalogPageState extends State<CatalogPage> {
       cost = TextEditingController(text: '0');
   @override
   void dispose() {
-    for (final x in [name, sku, price, cost]) {
+    for (final x in [name, sku, price, cost, currency]) {
       x.dispose();
     }
     super.dispose();
@@ -898,6 +1035,27 @@ class _CatalogPageState extends State<CatalogPage> {
                 c.rows('branches'),
                 (v) => setState(() => branch = v),
               ),
+            if (c.localOnly && type == 'financial-accounts') ...[
+              NasAccountButton(
+                accounts: c.nas!.catalog
+                    .accounts('2026-12-31')
+                    .values
+                    .where(
+                      (a) =>
+                          a['postable'] == true &&
+                          a['kind'] != 'BT' &&
+                          isCash(a['code'] as String),
+                    )
+                    .toList(),
+                value: glAccount,
+                label: 'Kassa / bank hisobvarag‘i',
+                onChanged: (v) => setState(() => glAccount = v),
+              ),
+              field(
+                currency,
+                'Valyuta kodi (UZS, USD, EUR...). Qoldiq hisobi UZSda.',
+              ),
+            ],
             if (type == 'products') ...[
               field(sku, 'SKU'),
               field(
@@ -937,7 +1095,15 @@ class _CatalogPageState extends State<CatalogPage> {
         'name': name.text.trim(),
         if ({'warehouses', 'financial-accounts'}.contains(type))
           'branch_id': branch,
-        if (type == 'financial-accounts') 'type': 'CASH',
+        if (type == 'financial-accounts') ...{
+          'type': c.localOnly && glAccount != '5010' && glAccount != '5020'
+              ? 'BANK'
+              : 'CASH',
+          if (c.localOnly) ...{
+            'gl_account': glAccount,
+            'currency': currency.text.trim().toUpperCase(),
+          },
+        },
         if (type == 'products') ...{
           'sku': sku.text.trim(),
           'unit': 'dona',

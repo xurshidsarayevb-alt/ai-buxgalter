@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/command.dart';
 import '../core/controller.dart';
+import '../core/nas.dart';
 import 'forms.dart';
+import 'nas_accounting.dart';
 import 'recovery.dart';
 
 class Workspace extends StatefulWidget {
@@ -198,6 +200,24 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
           ),
         ),
         const SizedBox(height: 20),
+        if (c.localOnly) ...[
+          FilledButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => NasAccountingPage(c)),
+            ),
+            icon: const Icon(Icons.menu_book_outlined),
+            label: Text(
+              c.tr('Milliy hisob va hisobotlar', 'Национальный учёт и отчёты'),
+            ),
+          ),
+          if (c.nasPolicies.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text('Boshlash uchun: Milliy hisob → Hisob siyosati.'),
+            ),
+          const SizedBox(height: 12),
+        ],
         if (c.permissions.contains('sales.create'))
           action(
             'SALE',
@@ -241,10 +261,10 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         Text(
           c.tr(
             c.localOnly
-                ? 'Amallar shu qurilmada navbatga saqlanadi. Navbatdagi amallar hisob va ombor qoldiqlarini o‘zgartirmaydi.'
+                ? 'Tasdiqlangan amallar BHMS jurnalida saqlanadi va qoldiqlarni yangilaydi. Eski navbatdagi qoralamalar alohida ko‘rib chiqiladi.'
                 : 'Offline savdo va to‘lovlar server tasdiqlaguncha qoldiqlarni o‘zgartirmaydi. Ziddiyatli amallarni Navbat bo‘limida ko‘rib chiqing.',
             c.localOnly
-                ? 'Операции сохраняются в очереди на этом устройстве и не изменяют остатки счетов и склада.'
+                ? 'Подтверждённые операции хранятся в журнале и обновляют остатки. Старые черновики проверяются отдельно.'
                 : 'Офлайн-продажи и платежи изменяют остатки только после подтверждения сервера. Конфликты доступны в разделе «Очередь».',
           ),
           style: Theme.of(context).textTheme.bodySmall,
@@ -327,6 +347,20 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                   Text(errorText(c, row['error_code'] as String)),
                 if (row['resolution'] != null)
                   Text(row['resolution'] as String),
+                if (c.localOnly && row['status'] == 'PENDING')
+                  TextButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => OperationForm(
+                          c,
+                          row['command']['kind'] as String,
+                          draft: row,
+                        ),
+                      ),
+                    ),
+                    child: const Text('Qoralamani hujjat bilan ko‘rib chiqish'),
+                  ),
                 if ({'CONFLICT', 'REJECTED'}.contains(row['status']))
                   Wrap(
                     spacing: 8,
@@ -840,6 +874,7 @@ String statusName(AppController c, String status) {
 }
 
 String errorText(AppController c, String code) {
+  if (code.startsWith('NAS_')) return nasErrorText(code);
   const labels = {
     'VERIFICATION_REQUIRED': [
       'Avval hisobingizni tasdiqlang.',

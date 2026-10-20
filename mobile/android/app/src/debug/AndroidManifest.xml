@@ -2,6 +2,6 @@
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="AI Buxgalter (hisobsiz)"
+        android:label="AI Buxgalter BHMS"
         tools:replace="android:label"/>
 </manifest>

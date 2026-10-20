@@ -1,0 +1,426 @@
+import 'nas.dart';
+
+/// Builds a proposal only. NasStore revalidates and commits it atomically.
+class NasOperationPlanner {
+  NasOperationPlanner(this.catalog, this.policies, this.entries, this.cache);
+  final NasCatalog catalog;
+  final List<NasJson> policies, entries;
+  final Map<String, List<NasJson>> cache;
+  NasJson record(String resource, Object? id) {
+    final value = (cache[resource] ?? [])
+        .where((r) => r['id'] == id && r['is_active'] != false)
+        .firstOrNull;
+    if (value == null) nasFail('NAS_CATALOG');
+    return value;
+  }
+
+  NasJson plan(String kind, NasJson payload, String id) {
+    final a = payload['accounting'] as NasJson? ?? {};
+    final date = a['date'] as String? ?? '';
+    final policy = policyAt(policies, date);
+    catalog.requireDate(date);
+    final lines = <NasJson>[], moves = <NasJson>[];
+    NasJson? tax;
+    final entry = <String, dynamic>{
+      'id': id,
+      'date': date,
+      'document': a['document'] ?? '',
+      'memo': payload['reason'] ?? payload['description'] ?? kind,
+      'kind': {'CASH_OPENING', 'STOCK_OPENING'}.contains(kind)
+          ? 'OPENING'
+          : 'NORMAL',
+      'origin_kind': kind,
+      'policy_from': policy['effective_from'],
+      'lines': lines,
+      if (a['equity_row'] != null) 'equity_row': a['equity_row'],
+    };
+    void add(String code, BigInt dr, BigInt cr, [NasJson? analytic]) {
+      if (dr == BigInt.zero && cr == BigInt.zero) return;
+      lines.add({
+        'account': code,
+        'debit': decimalText(dr),
+        'credit': decimalText(cr),
+        ...?(analytic),
+      });
+    }
+
+    final zero = BigInt.zero;
+    String cashCode(Object? accountId) {
+      final account = record('accounts', accountId);
+      final code =
+          account['gl_account'] as String? ??
+          (account['type'] == 'BANK' ? '5110' : '5010');
+      if (!isCash(code) || isForeignCash(code)) nasFail('NAS_FX_MANUAL');
+      return code;
+    }
+
+    void cash(
+      Object? accountId,
+      BigInt amount,
+      String flow, {
+      bool incoming = false,
+    }) {
+      final code = cashCode(accountId);
+      add(code, incoming ? amount : zero, incoming ? zero : amount, {
+        'cash_account_id': accountId,
+        if (entry['kind'] != 'OPENING') 'cash_flow': flow,
+      });
+    }
+
+    NasJson settlement(String code, Object? party, String flow) {
+      record(code == '4010' ? 'customers' : 'suppliers', party);
+      return {
+        'party_id': party,
+        'settlement_id': id,
+        'settlement_flow': flow,
+        if (payload['due_date'] != null) 'due_date': payload['due_date'],
+      };
+    }
+
+    NasJson stock(Object? warehouse, Object? product) {
+      record('warehouses', warehouse);
+      record('products', product);
+      return (cache['stocks'] ?? [])
+              .where(
+                (s) =>
+                    s['warehouse_id'] == warehouse &&
+                    s['product_id'] == product,
+              )
+              .firstOrNull ??
+          {
+            'id': '$warehouse:$product',
+            'warehouse_id': warehouse,
+            'product_id': product,
+            'quantity': '0',
+            'value': '0',
+            'version': 0,
+          };
+    }
+
+    BigInt quantity(Object? raw) {
+      if (raw is! String) nasFail('NAS_NUMBER');
+      final value = scaled(raw, 6);
+      if (value <= zero) nasFail('NAS_NUMBER');
+      return value;
+    }
+
+    BigInt outgoing(NasJson s, BigInt q) {
+      final oldQ = scaled(s['quantity'] as String, 6),
+          oldV = minor(s['value'] ?? s['stock_value'] ?? '0');
+      if (q > oldQ || oldQ == zero) nasFail('NAS_INSUFFICIENT_STOCK');
+      return q == oldQ ? oldV : roundRatio(oldV * q, oldQ);
+    }
+
+    void move(NasJson s, BigInt q, BigInt value) => moves.add({
+      'stock_id': s['id'],
+      'warehouse_id': s['warehouse_id'],
+      'product_id': s['product_id'],
+      'quantity_delta': decimalText(q, 6),
+      'value_delta_minor': value.toString(),
+      'expected_version': s['version'] ?? 0,
+    });
+    NasJson inventoryAnalytic(NasJson s) => {
+      'stock_id': s['id'],
+      'warehouse_id': s['warehouse_id'],
+      'product_id': s['product_id'],
+    };
+    NasJson vat(BigInt gross, {bool purchase = false}) {
+      final mode =
+          a['tax_mode'] as String? ??
+          (policy['vat_registered'] == true ? 'STANDARD' : 'NONE');
+      final deductible = a['vat_deductible'] == true;
+      if ((deductible || {'ZERO', 'EXEMPT'}.contains(mode)) &&
+          (a['tax_basis'] as String? ?? '').trim().isEmpty) {
+        nasFail('NAS_VAT_DEDUCTION');
+      }
+      final result = splitVat(
+        gross,
+        mode,
+        policy,
+        purchase: purchase,
+        deductible: purchase && deductible,
+      );
+      tax = {
+        ...result,
+        'type': 'VAT',
+        'direction': purchase ? 'INPUT' : 'OUTPUT',
+        'basis': a['tax_basis'] ?? '',
+        'policy_from': policy['effective_from'],
+      };
+      return result;
+    }
+
+    void supplierInvoice(BigInt gross, BigInt paid, String flow) {
+      if (paid > gross) nasFail('NAS_OVERPAYMENT');
+      final analytic = settlement('6010', payload['supplier_id'], flow);
+      add('6010', zero, gross, analytic);
+      if (paid > zero) {
+        add('6010', paid, zero, analytic);
+        cash(payload['payment_account_id'], paid, flow);
+      }
+    }
+
+    if (kind == 'SALE') {
+      record('warehouses', payload['warehouse_id']);
+      final items = (payload['items'] as List? ?? []).cast<NasJson>();
+      if (items.isEmpty ||
+          items.map((i) => i['product_id']).toSet().length != items.length) {
+        nasFail('NAS_LINES');
+      }
+      var gross = zero;
+      for (final item in items) {
+        final p = record('products', item['product_id']);
+        if (item['expected_product_version'] != null &&
+            item['expected_product_version'] != p['version']) {
+          nasFail('NAS_PRICE_CHANGED');
+        }
+        final q = quantity(item['quantity']),
+            discount = minor(item['discount_amount'] ?? '0');
+        final amount = roundRatio(
+          q * minor(p['sale_price']),
+          BigInt.from(1000000),
+        );
+        if (discount > amount) nasFail('NAS_OVERPAYMENT');
+        gross += amount - discount;
+        final s = stock(payload['warehouse_id'], item['product_id']),
+            cost = outgoing(s, q);
+        move(s, -q, -cost);
+        add('9120', cost, zero);
+        add('2910', zero, cost, inventoryAnalytic(s));
+      }
+      gross -= minor(payload['discount_amount'] ?? '0');
+      if (gross <= zero) nasFail('NAS_NUMBER');
+      final split = vat(gross),
+          net = BigInt.parse(split['base_minor'] as String),
+          taxAmount = BigInt.parse(split['vat_minor'] as String);
+      final payments = (payload['payments'] as List? ?? []).cast<NasJson>();
+      if (payments.map((p) => p['account_id']).toSet().length !=
+          payments.length) {
+        nasFail('NAS_DUPLICATE');
+      }
+      final paid = payments.fold(zero, (n, p) => n + minor(p['amount']));
+      if (paid > gross || (paid < gross && payload['customer_id'] == null)) {
+        nasFail('NAS_OVERPAYMENT');
+      }
+      NasJson? analytic;
+      if (payload['customer_id'] != null) {
+        analytic = settlement('4010', payload['customer_id'], '010');
+        add('4010', gross, zero, analytic);
+      }
+      add('9020', zero, net);
+      add('6410', zero, taxAmount, {'tax_type': 'VAT'});
+      for (final payment in payments) {
+        final amount = minor(payment['amount']);
+        if (amount <= zero) nasFail('NAS_NUMBER');
+        cash(payment['account_id'], amount, '010', incoming: true);
+        if (analytic != null) add('4010', zero, amount, analytic);
+      }
+    } else if (kind.startsWith('STOCK_')) {
+      final items = (payload['items'] as List? ?? []).cast<NasJson>();
+      if (items.length != 1) nasFail('NAS_LINES');
+      final item = items.single,
+          s = stock(payload['warehouse_id'], item['product_id']);
+      final oldQ = scaled(s['quantity'] as String, 6);
+      final adjustment = kind == 'STOCK_ADJUSTMENT';
+      if (adjustment && item['expected_version'] != s['version']) {
+        nasFail('NAS_STOCK_ORDER');
+      }
+      final q = adjustment
+          ? scaled(item['counted_quantity'] as String, 6) - oldQ
+          : quantity(item['quantity']);
+      if (q == zero) nasFail('NAS_NO_CHANGE');
+      final incoming =
+          {'STOCK_OPENING', 'STOCK_RECEIPT'}.contains(kind) ||
+          (adjustment && q > zero);
+      final value = incoming
+          ? roundRatio(
+              q.abs() * scaled(item['unit_cost'] as String, 8),
+              BigInt.from(10).pow(12),
+            )
+          : outgoing(s, q.abs());
+      if (value <= zero) nasFail('NAS_NUMBER');
+      if (kind == 'STOCK_TRANSFER') {
+        if (payload['warehouse_id'] == payload['destination_warehouse_id']) {
+          nasFail('NAS_CATALOG');
+        }
+        final destination = stock(
+          payload['destination_warehouse_id'],
+          item['product_id'],
+        );
+        move(s, -q, -value);
+        move(destination, q, value);
+        add('2910', value, zero, inventoryAnalytic(destination));
+        add('2910', zero, value, inventoryAnalytic(s));
+      } else if (kind == 'STOCK_RECEIPT') {
+        final split = vat(value, purchase: true),
+            deductible = BigInt.parse(split['deductible_minor'] as String);
+        final cost = value - deductible;
+        move(s, q, cost);
+        add('2910', cost, zero, inventoryAnalytic(s));
+        add('4410', deductible, zero, {'tax_type': 'VAT'});
+        supplierInvoice(value, minor(payload['paid_amount'] ?? '0'), '020');
+      } else {
+        final code = a['counter_account'] as String? ?? '';
+        if (code == '2910' || isCashSafe(code)) nasFail('NAS_ACCOUNT');
+        move(
+          s,
+          incoming
+              ? q
+              : q.isNegative
+              ? q
+              : -q,
+          incoming ? value : -value,
+        );
+        add(
+          '2910',
+          incoming ? value : zero,
+          incoming ? zero : value,
+          inventoryAnalytic(s),
+        );
+        add(code, incoming ? zero : value, incoming ? value : zero);
+      }
+    } else if (kind == 'CASH_OPENING') {
+      final amount = minor(payload['amount']);
+      if (amount <= zero) nasFail('NAS_NUMBER');
+      final code = a['counter_account'] as String? ?? '';
+      if (isCashSafe(code)) nasFail('NAS_ACCOUNT');
+      cash(payload['account_id'], amount, '130', incoming: true);
+      add(code, zero, amount);
+    } else if (kind == 'CASH_TRANSFER') {
+      final amount = minor(payload['amount']);
+      if (amount <= zero ||
+          payload['from_account_id'] == payload['to_account_id']) {
+        nasFail('NAS_NUMBER');
+      }
+      cash(payload['from_account_id'], amount, 'INTERNAL');
+      cash(payload['to_account_id'], amount, 'INTERNAL', incoming: true);
+    } else if (kind == 'DEBT_PAYMENT') {
+      final debt = record('debts', payload['debt_id']),
+          amount = minor(payload['amount']);
+      if (amount <= zero || amount > minor(debt['remaining_amount'])) {
+        nasFail('NAS_OVERPAYMENT');
+      }
+      final receivable = debt['type'] == 'RECEIVABLE';
+      final analytic = {
+        'party_id': debt['party_id'],
+        'settlement_id': debt['settlement_id'],
+        'settlement_flow':
+            debt['settlement_flow'] ?? (receivable ? '010' : '020'),
+        if (debt['due_date'] != null) 'due_date': debt['due_date'],
+      };
+      cash(
+        payload['account_id'],
+        amount,
+        receivable ? '010' : debt['settlement_flow'] as String? ?? '020',
+        incoming: receivable,
+      );
+      add(
+        receivable ? '4010' : '6010',
+        receivable ? zero : amount,
+        receivable ? amount : zero,
+        analytic,
+      );
+    } else if (kind == 'EXPENSE') {
+      record('branches', payload['branch_id']);
+      record('expense_categories', payload['category_id']);
+      final amount = minor(payload['amount']),
+          paid = minor(payload['paid_amount'] ?? '0');
+      if (amount <= zero || paid > amount) nasFail('NAS_NUMBER');
+      final split = vat(amount, purchase: true),
+          deductible = BigInt.parse(split['deductible_minor'] as String);
+      final code = a['expense_account'] as String? ?? '';
+      if (!{'9410', '9420', '9430'}.contains(code)) nasFail('NAS_ACCOUNT');
+      add(code, amount - deductible, zero, {
+        'branch_id': payload['branch_id'],
+        'category_id': payload['category_id'],
+      });
+      add('4410', deductible, zero, {'tax_type': 'VAT'});
+      if (payload['supplier_id'] != null) {
+        supplierInvoice(amount, paid, '040');
+      } else {
+        if (paid != amount) nasFail('NAS_PARTY_ANALYTIC');
+        cash(payload['payment_account_id'], paid, '040');
+      }
+    } else if (kind == 'TAX_ASSESSMENT') {
+      final type = payload['tax_type'] as String;
+      if (type != policy['regime']) nasFail('NAS_POLICY');
+      final base = minor(payload['base']),
+          rate = scaled(
+            policy[type == 'PROFIT' ? 'profit_rate' : 'turnover_rate']
+                as String,
+            4,
+          );
+      final amount = roundRatio(base * rate, BigInt.from(1000000));
+      if (amount <= zero) nasFail('NAS_NO_CHANGE');
+      add(type == 'PROFIT' ? '9810' : '9430', amount, zero, {'tax_type': type});
+      add('6410', zero, amount, {'tax_type': type});
+      tax = {
+        'type': type,
+        'base_minor': base.toString(),
+        'tax_minor': amount.toString(),
+        'rate': policy[type == 'PROFIT' ? 'profit_rate' : 'turnover_rate'],
+        'period_from': payload['period_from'],
+        'period_to': payload['period_to'],
+        'basis': payload['reason'],
+      };
+      nasDate(payload['period_from'] as String);
+      nasDate(payload['period_to'] as String);
+      if ((payload['period_from'] as String).compareTo(
+            payload['period_to'] as String,
+          ) >
+          0) {
+        nasFail('NAS_DATE');
+      }
+    } else if (kind == 'TAX_PAYMENT') {
+      final amount = minor(payload['amount']);
+      if (amount <= zero) nasFail('NAS_NUMBER');
+      final type = payload['tax_type'];
+      if (!{'VAT', 'PROFIT', 'TURNOVER', 'OTHER'}.contains(type)) {
+        nasFail('NAS_POLICY');
+      }
+      final advance = payload['advance'] == true;
+      if (!advance) {
+        var liability = zero;
+        for (final e in entries.where(
+          (e) => (e['date'] as String).compareTo(date) <= 0,
+        )) {
+          for (final l in entryLines(
+            e,
+          ).where((l) => l['account'] == '6410' && l['tax_type'] == type)) {
+            liability -= signedLine(l);
+          }
+        }
+        if (amount > liability) nasFail('NAS_OVERPAYMENT');
+      }
+      add(advance ? '4410' : '6410', amount, zero, {'tax_type': type});
+      cash(payload['account_id'], amount, type == 'PROFIT' ? '190' : '200');
+    } else if (kind == 'VAT_OFFSET') {
+      final amount = minor(payload['amount']);
+      if (amount <= zero) nasFail('NAS_NUMBER');
+      var input = zero, output = zero;
+      for (final e in entries.where(
+        (e) => (e['date'] as String).compareTo(date) <= 0,
+      )) {
+        for (final l in entryLines(e).where((l) => l['tax_type'] == 'VAT')) {
+          if (l['account'] == '4410') input += signedLine(l);
+          if (l['account'] == '6410') output -= signedLine(l);
+        }
+      }
+      if (policy['vat_registered'] != true ||
+          amount > input ||
+          amount > output) {
+        nasFail('NAS_VAT_DEDUCTION');
+      }
+      add('6410', amount, zero, {'tax_type': 'VAT'});
+      add('4410', zero, amount, {'tax_type': 'VAT'});
+    } else {
+      nasFail('NAS_OPERATION');
+    }
+    if (tax != null) entry['tax'] = tax;
+    if (moves.isNotEmpty) entry['stock_movements'] = moves;
+    catalog.validateEntry(entry);
+    return entry;
+  }
+}
+
+bool isCashSafe(String code) => code.length == 4 && isCash(code);

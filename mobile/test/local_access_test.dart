@@ -34,8 +34,9 @@ Future<void> closeLocal(AppController c) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test(
-    'account-free encrypted workspace and pending commands survive restart',
+    'account-free encrypted workspace and posted BHMS commands survive restart',
     () async {
       final dir = await Directory.systemTemp.createTemp('aib-local-');
       final file = File('${dir.path}/local.sqlite');
@@ -65,15 +66,35 @@ void main() {
         'sale_price': '12500.50',
       });
       final account = c.rows('accounts').single['id'];
+      await c.saveNasPolicy({
+        'effective_from': '2026-01-01',
+        'books_start': '2026-01-01',
+        'organization': 'Mening biznesim',
+        'regime': 'TURNOVER',
+        'vat_registered': false,
+        'vat_rate': '12',
+        'profit_rate': '15',
+        'turnover_rate': '4',
+        'reporting_class': 'SMALL',
+        'inventory_method': 'AVECO',
+        'tax_basis': 'Tekshirildi',
+        'approved_by': 'Rahbar',
+      });
       await c.enqueue('CASH_OPENING', {
         'account_id': account,
         'amount': '10000.25',
         'reason': 'Boshlang‘ich',
+        'accounting': {
+          'date': '2026-01-01',
+          'document': 'OCH-1',
+          'counter_account': '8330',
+        },
       });
       await c.sync();
-      expect(c.queue.single['status'], 'PENDING');
-      expect(c.queue.single['receipt'], isNull);
-      expect(c.rows('accounts').single['current_balance'], '0');
+      expect(c.queue.single['status'], 'APPLIED');
+      expect(c.queue.single['receipt']['local'], isTrue);
+      expect(c.rows('accounts').single['current_balance'], '10000.25');
+      expect(c.nasJournal, hasLength(1));
       final commandId = c.queue.single['id'];
       final deviceId = c.deviceId;
       await closeLocal(c);
@@ -86,7 +107,9 @@ void main() {
       expect(reopened.rows('products').single['sale_price'], '12500.50');
       expect(reopened.rows('accounts').single['id'], account);
       expect(reopened.queue.single['id'], commandId);
-      expect(reopened.queue.single['status'], 'PENDING');
+      expect(reopened.queue.single['status'], 'APPLIED');
+      expect(reopened.rows('accounts').single['current_balance'], '10000.25');
+      expect(reopened.nasJournal, hasLength(1));
       expect(reopened.deviceId, deviceId);
       expect(reopened.api, isNull);
       await closeLocal(reopened);

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -11,6 +12,8 @@ import 'package:uuid/uuid.dart';
 import 'api.dart';
 import 'command.dart';
 import 'store.dart';
+import 'nas.dart';
+import 'nas_store.dart';
 import 'sync_engine.dart';
 
 class SecureVault implements TokenVault {
@@ -53,6 +56,9 @@ class AppController extends ChangeNotifier {
   Api? api;
   OfflineStore? store;
   SyncEngine? engine;
+  NasStore? nas;
+  List<Json> nasJournal = [], nasPolicies = [];
+  String? nasLockedThrough;
   List<Json> companies = [], queue = [];
   Map<String, List<Json>> cache = {};
   String locale = 'uz', status = '', deviceId = '', scopeHash = '';
@@ -138,6 +144,12 @@ class AppController extends ChangeNotifier {
       }
       final db = opened;
       await db.initialize();
+      final catalog = NasCatalog(
+        jsonDecode(await rootBundle.loadString('assets/nas/uz-2025.json'))
+            as Json,
+      );
+      nas = NasStore(db, catalog);
+      await nas!.initialize();
       await db.transaction(() async {
         if ((await db.records('company')).isEmpty) {
           await db.saveLocalRecord('company', {
@@ -174,6 +186,7 @@ class AppController extends ChangeNotifier {
       companies = await db.records('company');
       await reload();
     } catch (_) {
+      nas = null;
       store = null;
       await opened?.close();
       status = 'LOCAL_STORAGE_UNAVAILABLE';
@@ -206,6 +219,20 @@ class AppController extends ChangeNotifier {
     final resource = resources[type];
     if (resource == null || store == null) {
       throw const ApiError('FORBIDDEN', 403);
+    }
+    if (type == 'financial-accounts') {
+      final code =
+          data['gl_account'] as String? ??
+          (data['type'] == 'BANK' ? '5110' : '5010');
+      if (nas!.catalog.accounts('2026-12-31')[code]?['postable'] != true ||
+          !isCash(code)) {
+        nasFail('NAS_ACCOUNT');
+      }
+      data = {
+        ...data,
+        'gl_account': code,
+        'currency': data['currency'] ?? 'UZS',
+      };
     }
     await store!.saveLocalRecord(resource, {
       ...data,
@@ -388,6 +415,11 @@ class AppController extends ChangeNotifier {
     }
     cache = next;
     queue = await store!.outbox();
+    if (nas != null) {
+      nasJournal = await nas!.entries();
+      nasPolicies = await nas!.policies();
+      nasLockedThrough = await nas!.lockedThrough;
+    }
     scopeHash = await store!.meta('scope') ?? '';
     if (!_disposed) notifyListeners();
   }
@@ -437,6 +469,12 @@ class AppController extends ChangeNotifier {
       throw const ApiError('LOGIN_REQUIRED', 401);
     }
     final command = newCommand(store!.identity, deviceId, kind, payload);
+    if (localOnly) {
+      if (resolves != null) nasFail('NAS_LEGACY_DRAFT');
+      await nas!.execute(command);
+      await reload();
+      return;
+    }
     if (resolves == null) {
       await store!.enqueue(command);
     } else {
@@ -444,6 +482,38 @@ class AppController extends ChangeNotifier {
     }
     await reload();
     unawaited(sync());
+  }
+
+  Future<void> saveNasPolicy(Json policy) async {
+    await nas!.savePolicy(policy);
+    final current = company;
+    if (current != null) {
+      await store!.saveLocalRecord('company', {
+        ...current,
+        'name': policy['organization'],
+      });
+    }
+    await reload();
+  }
+
+  Future<void> postNasManual(Json entry) async {
+    await nas!.postManual(entry);
+    await reload();
+  }
+
+  Future<void> reverseNas(
+    String id,
+    String date,
+    String document,
+    String reason,
+  ) async {
+    await nas!.reverse(id, date, document, reason);
+    await reload();
+  }
+
+  Future<void> closeNasYear(int year, String document, String reason) async {
+    await nas!.closeYear(year, document, reason);
+    await reload();
   }
 
   Future<void> logout() async {
