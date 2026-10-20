@@ -171,6 +171,56 @@ String reportRow(Json report, String form, String code) =>
         as String;
 
 void main() {
+  test('cumulative tax posts only the delta and classifies an overpayment as an asset', () async {
+    final f = await fixture();
+    addTearDown(f.db.close);
+    await opening(f);
+    Future<void> assess(String end, String base) =>
+        f.command('TAX_ASSESSMENT', {
+          'tax_type': 'PROFIT',
+          'base': base,
+          'period_from': '2025-01-01',
+          'period_to': end,
+          'reason': 'O‘sib boruvchi tekshirilgan baza',
+          'accounting': metadata('SOL-$end', date: end),
+        });
+    await assess('2025-01-31', '100');
+    await f.command('TAX_PAYMENT', {
+      'tax_type': 'PROFIT',
+      'amount': '15',
+      'account_id': 'bank',
+      'reason': 'To‘lov',
+      'accounting': metadata('PAY-JAN', date: '2025-01-31'),
+    });
+    await assess('2025-02-28', '300');
+    var amounts = balances(await f.nas.entries(), (_) => true);
+    expect(amounts['9810'], BigInt.from(4500));
+    expect(amounts['6410'], BigInt.from(-3000));
+    await expectLater(
+      assess('2025-02-28', '300'),
+      throwsA(nasError('NAS_TAX_DUPLICATE')),
+    );
+    await assess('2025-03-31', '0');
+    amounts = balances(await f.nas.entries(), (_) => true);
+    expect(amounts['9810'], BigInt.zero);
+    expect(amounts['6410'], BigInt.zero);
+    expect(amounts['4410'], BigInt.from(1500));
+    await assess('2025-04-30', '200');
+    await f.command('TAX_OFFSET', {
+      'tax_type': 'PROFIT',
+      'amount': '15',
+      'reason': 'Bo‘nakni hisobga olish',
+      'accounting': metadata('OFFSET', date: '2025-04-30'),
+    });
+    amounts = balances(await f.nas.entries(), (_) => true);
+    expect(amounts['9810'], BigInt.from(3000));
+    expect(amounts['6410'], BigInt.from(-1500));
+    expect(amounts['4410'], BigInt.zero);
+    expect(
+      (await f.nas.reports('2025-01-01', '2025-12-31'))['checks'].values,
+      everyElement('0'),
+    );
+  });
   test(
     'NRV write-down, cost-limited reversal and zero-value stock movements',
     () async {
@@ -417,6 +467,15 @@ void main() {
         containsAll(['72.00', '360.00']),
       );
       await f.nas.closeYear(2025, 'YOP-1', 'Yil yakuni');
+      await expectLater(
+        f.nas.reverse(
+          (await f.nas.entries()).first['id'] as String,
+          '2026-01-01',
+          'OLD-REV',
+          'Oldingi yil xatosi',
+        ),
+        throwsA(nasError('NAS_CLOSED_SOURCE')),
+      );
       expect(await f.nas.lockedThrough, '2025-12-31');
       final after = await f.nas.reports('2025-01-01', '2025-12-31');
       expect(reportRow(after, 'profit', '270'), '29750');

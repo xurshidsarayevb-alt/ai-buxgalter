@@ -96,7 +96,7 @@ Future<void> capture(WidgetTester t, GlobalKey key, String name) async {
   });
 }
 
-Future<void> close(_Controller c) async {
+Future<void> _close(_Controller c) async {
   final db = c.store;
   c.store = null;
   await db?.close();
@@ -163,7 +163,7 @@ void main() {
       expect(find.text('Milliy buxgalteriya hisobi'), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
-      await t.runAsync(() => close(c));
+      await t.runAsync(() => _close(c));
     },
   );
   testWidgets(
@@ -252,7 +252,7 @@ void main() {
       expect(t.takeException(), isNull);
       await capture(t, key, 'nas-cash-flow-360');
       await t.pumpWidget(const SizedBox());
-      await t.runAsync(() => close(c));
+      await t.runAsync(() => _close(c));
     },
   );
 }

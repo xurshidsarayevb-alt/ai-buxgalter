@@ -410,14 +410,77 @@ class NasOperationPlanner {
                 as String,
             4,
           );
-      final amount = roundRatio(base * rate, BigInt.from(1000000));
-      if (amount <= zero) nasFail('NAS_NO_CHANGE');
-      add(type == 'PROFIT' ? '9810' : '9430', amount, zero, {'tax_type': type});
-      add('6410', zero, amount, {'tax_type': type});
+      final periodFrom = nasDate(payload['period_from'] as String),
+          periodTo = nasDate(payload['period_to'] as String);
+      final reversed = entries.map((e) => e['reversal_of']).toSet();
+      var previousTax = zero;
+      for (final e in entries.where((e) => e['tax']?['type'] == type)) {
+        final t = e['tax'] as NasJson;
+        if (t['period_from'] == null || t['period_to'] == null) continue;
+        final overlap =
+            (t['period_from'] as String).compareTo(periodTo) <= 0 &&
+            (t['period_to'] as String).compareTo(periodFrom) >= 0;
+        if (e['origin_kind'] == 'TAX_ASSESSMENT' &&
+            !reversed.contains(e['id']) &&
+            overlap) {
+          if (t['period_from'] == periodFrom && t['period_to'] == periodTo) {
+            nasFail('NAS_TAX_DUPLICATE');
+          }
+          if (t['period_from'] != periodFrom ||
+              (t['period_to'] as String).compareTo(periodTo) > 0 ||
+              e['policy_from'] != policy['effective_from']) {
+            nasFail('NAS_TAX_PERIOD');
+          }
+        }
+        if (t['period_from'] == periodFrom &&
+            (t['period_to'] as String).compareTo(periodTo) < 0) {
+          previousTax +=
+              BigInt.parse(t['tax_minor'] as String) *
+              (t['reversal'] == true ? -BigInt.one : BigInt.one);
+        }
+      }
+      final target = roundRatio(base * rate, BigInt.from(1000000)),
+          amount = target - previousTax;
+      if (amount == zero) nasFail('NAS_NO_CHANGE');
+      add(
+        type == 'PROFIT' ? '9810' : '9430',
+        amount.isNegative ? zero : amount,
+        amount.isNegative ? -amount : zero,
+        {'tax_type': type},
+      );
+      add(
+        '6410',
+        amount.isNegative ? -amount : zero,
+        amount.isNegative ? zero : amount,
+        {'tax_type': type},
+      );
+      var liability = zero;
+      for (final e in entries.where(
+        (e) => (e['date'] as String).compareTo(date) <= 0,
+      )) {
+        for (final l in entryLines(
+          e,
+        ).where((l) => l['account'] == '6410' && l['tax_type'] == type)) {
+          liability -= signedLine(l);
+        }
+      }
+      if (liability + amount < zero) {
+        final overpaid = -(liability + amount);
+        add('4410', overpaid, zero, {
+          'tax_type': type,
+          'tax_origin': 'OVERPAYMENT',
+        });
+        add('6410', zero, overpaid, {
+          'tax_type': type,
+          'tax_origin': 'OVERPAYMENT',
+        });
+      }
       tax = {
         'type': type,
         'base_minor': base.toString(),
         'tax_minor': amount.toString(),
+        'cumulative_tax_minor': target.toString(),
+        'previous_accrued_minor': previousTax.toString(),
         'rate': policy[type == 'PROFIT' ? 'profit_rate' : 'turnover_rate'],
         'period_from': payload['period_from'],
         'period_to': payload['period_to'],
@@ -457,25 +520,29 @@ class NasOperationPlanner {
       }
       add(advance ? '4410' : '6410', amount, zero, {'tax_type': type});
       cash(payload['account_id'], amount, type == 'PROFIT' ? '190' : '200');
-    } else if (kind == 'VAT_OFFSET') {
+    } else if (kind == 'VAT_OFFSET' || kind == 'TAX_OFFSET') {
       final amount = minor(payload['amount']);
       if (amount <= zero) nasFail('NAS_NUMBER');
+      final type = kind == 'VAT_OFFSET' ? 'VAT' : payload['tax_type'];
+      if (!{'VAT', 'PROFIT', 'TURNOVER', 'OTHER'}.contains(type)) {
+        nasFail('NAS_POLICY');
+      }
       var input = zero, output = zero;
       for (final e in entries.where(
         (e) => (e['date'] as String).compareTo(date) <= 0,
       )) {
-        for (final l in entryLines(e).where((l) => l['tax_type'] == 'VAT')) {
+        for (final l in entryLines(e).where((l) => l['tax_type'] == type)) {
           if (l['account'] == '4410') input += signedLine(l);
           if (l['account'] == '6410') output -= signedLine(l);
         }
       }
-      if (policy['vat_registered'] != true ||
+      if ((type == 'VAT' && policy['vat_registered'] != true) ||
           amount > input ||
           amount > output) {
         nasFail('NAS_VAT_DEDUCTION');
       }
-      add('6410', amount, zero, {'tax_type': 'VAT'});
-      add('4410', zero, amount, {'tax_type': 'VAT'});
+      add('6410', amount, zero, {'tax_type': type});
+      add('4410', zero, amount, {'tax_type': type});
     } else {
       nasFail('NAS_OPERATION');
     }

@@ -1043,6 +1043,7 @@ class NasTaxPage extends StatelessWidget {
           for (final item in [
             ('TAX_ASSESSMENT', 'Soliq hisoblash'),
             ('VAT_OFFSET', 'QQS bo‘yicha 4410 qoldig‘ini hisobga olish'),
+            ('TAX_OFFSET', 'Soliq bo‘naklarini 6410 qarziga hisobga olish'),
             ('TAX_PAYMENT', 'Soliq to‘lash / bo‘nak'),
           ])
             Padding(
@@ -1134,7 +1135,7 @@ class _NasTaxFormState extends State<NasTaxForm> {
           field(periodFrom, 'Soliq davri boshi (YYYY-MM-DD)'),
           field(periodTo, 'Soliq davri oxiri (YYYY-MM-DD)'),
           const Text(
-            'Soliq tuzatishlari kiritilgan va tekshirilgan bazani yozing. Stavka hujjat sanasidagi tasdiqlangan hisob siyosatidan olinadi.',
+            'Davr boshidan o‘sib boruvchi, soliq tuzatishlari kiritilgan bazani yozing. Avval hisoblangan summa qayta qo‘shilmaydi. Ustma-ust tushadigan turli davr boshlarini aralashtirmang. Stavka hujjat sanasidagi hisob siyosatidan olinadi.',
           ),
           field(
             base,

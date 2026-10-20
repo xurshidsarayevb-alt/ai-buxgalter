@@ -412,6 +412,10 @@ class NasStore {
       nasFail('NAS_REVERSED');
     }
     if (date.compareTo(source['date'] as String) < 0) nasFail('NAS_DATE');
+    final closed = await lockedThrough;
+    if (closed != null && (source['date'] as String).compareTo(closed) <= 0) {
+      nasFail('NAS_CLOSED_SOURCE');
+    }
     final ids = (source['stock_movements'] as List? ?? [])
         .map((m) => m['stock_id'])
         .toSet();

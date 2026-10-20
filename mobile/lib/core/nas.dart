@@ -842,6 +842,8 @@ String nasErrorText(String code) =>
     const {
       'NAS_FX_MANUAL': 'Valyuta uchun asl summa, kurs va pul oqimi tasnifini Qo‘lda provodka bo‘limida kiriting.',
       'NAS_TAX_DUPLICATE': 'Bu soliq turi va davri uchun hisob-kitob bor. Tuzatishda avval asl yozuvni teskari yozing.',
+      'NAS_TAX_PERIOD': 'Soliq davrlari yoki stavka versiyalari ustma-ust tushmoqda. Bir xil davr boshidan o‘sib boruvchi bazani yoki alohida davrlarni tanlang.',
+      'NAS_CLOSED_SOURCE': 'Asl yozuv yopilgan davrda. Xatoni hisob siyosatiga muvofiq alohida tuzatish hujjati bilan rasmiylashtiring.',
       'NAS_LEGACY_DRAFT':
           'Eski qoralamani yangi asos hujjati bilan ko‘rib chiqib tasdiqlang.',
       'NAS_PRICE_CHANGED': 'Mahsulot narxi yoki versiyasi o‘zgargan. Amalni qayta ko‘rib chiqing.',

@@ -28,6 +28,7 @@ jobs:
           echo "$RUNNER_TEMP/flutter-sdk/flutter/bin" >> "$GITHUB_PATH"
           echo "FLUTTER_ROOT=$RUNNER_TEMP/flutter-sdk/flutter" >> "$GITHUB_ENV"
       - name: Resolve locked dependencies
+        id: dependencies
         run: flutter --no-version-check pub get --enforce-lockfile --directory "$GITHUB_WORKSPACE/mobile"
       - name: Static analysis and formatting
         working-directory: mobile
@@ -35,6 +36,7 @@ jobs:
           dart format --output=none --set-exit-if-changed lib test
           flutter analyze --no-pub
       - name: Encrypted offline recovery and widget workflows
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         working-directory: mobile
         run: flutter test --no-pub --coverage --reporter expanded
       - name: Independent national accounting golden scenario
