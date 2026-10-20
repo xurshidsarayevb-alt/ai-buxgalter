@@ -1,0 +1,139 @@
+{
+  "analysis_date": "2026-10-21",
+  "timezone": "Asia/Tashkent",
+  "source_count": 10,
+  "pdf_pages": 2307,
+  "sources": [
+    {
+      "key": "01",
+      "name": "178_Бухгалтерия_ҳисоби_К_Б_Уразов,_М_Э_Пўлатов_Дарслик_2020.pdf",
+      "bytes": 14765930,
+      "sha256": "5b2fbf7b1ef8ace7dcdbd39816819692c5b9d45d7f5a9cd528e42ab88fb4c0b2",
+      "pages": 562,
+      "text_pages": 562,
+      "chars": 562,
+      "ocr": {
+        "engine": "Tesseract 5",
+        "resolution_dpi": 170,
+        "language": "uzb_cyrl+eng",
+        "completed_pages": 562,
+        "chars": 1035889,
+        "sparse_pages": [
+          1,
+          559
+        ]
+      },
+      "sparse_page_count": 562
+    },
+    {
+      "key": "02",
+      "name": "BH Nazariyasi _ Urazov K.B. _ 2018.pdf",
+      "bytes": 2007643,
+      "sha256": "72d6af7fdf6e18981b9976d43ba2a55705d60bacdaed8d4c580da01de068b7b6",
+      "pages": 240,
+      "text_pages": 240,
+      "chars": 534141,
+      "sparse_page_count": 2
+    },
+    {
+      "key": "03",
+      "name": "BUXGALTERIYA HISOBI (2).pdf",
+      "bytes": 5138764,
+      "sha256": "8fa75ecc98b1b7375102aa8cf130563319dd98a6b629b39c3ab1fe59f4761bca",
+      "pages": 292,
+      "text_pages": 292,
+      "chars": 525233,
+      "sparse_page_count": 0
+    },
+    {
+      "key": "04",
+      "name": "BUXGALTERIYA.pdf",
+      "bytes": 5832756,
+      "sha256": "1545d7a5cb47c72faf436ec45a7a4914945582cf90ac09f7ad425112d5fe85b6",
+      "pages": 29,
+      "text_pages": 29,
+      "chars": 29,
+      "ocr": {
+        "engine": "Tesseract 5",
+        "resolution_dpi": 170,
+        "language": "eng",
+        "completed_pages": 29,
+        "chars": 11259,
+        "sparse_pages": [
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29
+        ]
+      },
+      "sparse_page_count": 29
+    },
+    {
+      "key": "05",
+      "name": "Buxgalteriya hisobi va audit.pdf",
+      "bytes": 14607689,
+      "sha256": "eb6dbb7c92ddb53a93dcd9aff75c9a685609bdda7a8b2a5e1a660d33c85ad56f",
+      "pages": 450,
+      "text_pages": 450,
+      "chars": 1005475,
+      "sparse_page_count": 2
+    },
+    {
+      "key": "06",
+      "name": "Buxgalteriya hisobi.pdf",
+      "bytes": 6577686,
+      "sha256": "af3243dc71da0f00ca4426e75f35ea7ad8cb7a297f04cc2340a9098fe3291d72",
+      "pages": 134,
+      "text_pages": 134,
+      "chars": 678551,
+      "sparse_page_count": 0
+    },
+    {
+      "key": "07",
+      "name": "Naqd_pulsiz_hisob_kitoblar_va_to'lov_tizimi_O'quv_qo'llanma_Toshkent.pdf",
+      "bytes": 18891550,
+      "sha256": "056de56d7973bcc5e08c4acb7c8dd72fe729ffa1ce5e87fee34df6089085a3e9",
+      "pages": 218,
+      "text_pages": 218,
+      "chars": 411009,
+      "sparse_page_count": 2
+    },
+    {
+      "key": "08",
+      "name": "Naqd_pulsiz_hisob_kitoblar_va_to`lov_tizimi_Navro`zova_2014_@iqtisodchi.pdf",
+      "bytes": 6505263,
+      "sha256": "38311e0b025616b36c951e2c4516e067de504dd539b6111b983f65e491d8dd53",
+      "pages": 242,
+      "text_pages": 242,
+      "chars": 438032,
+      "sparse_page_count": 2
+    },
+    {
+      "key": "09",
+      "name": "O'UM Biznesda buxgalteriya hisobi.docx",
+      "bytes": 1044899,
+      "sha256": "2ce495a8ed9b54f92555b588c6a2888f81f6c8080e2d7aeaf9829ad8f6647745",
+      "paragraphs": 5365,
+      "tables": 142,
+      "table_rows": 1974,
+      "chars": 574785,
+      "sparse_page_count": 0
+    },
+    {
+      "key": "10",
+      "name": "XALQARO BUXGALTERIYA HISOBI.pdf",
+      "bytes": 2939300,
+      "sha256": "6c0b16b52b95b5147236fd52b7b38dcb344c1143a5585d81dec754222cbe3daa",
+      "pages": 140,
+      "text_pages": 140,
+      "chars": 289634,
+      "sparse_page_count": 1
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 name: ai_buxgalter
 description: AI Buxgalter offline-first mobile client
 publish_to: none
-version: 0.12.0+12
+version: 0.13.0+13
 environment:
   sdk: ^3.13.4
 dependencies:
@@ -17,6 +17,9 @@ dependencies:
   uuid: 4.6.0
   http: 1.6.0
   decimal: 3.2.6
+  archive: 4.5.2
+  pdf: 3.13.1
+  cryptography: 2.9.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -25,6 +28,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/nas/uz-2025.json
+    - assets/fonts/DejaVuSans.ttf
+    - assets/fonts/DejaVuSans-Bold.ttf
+    - assets/fonts/LICENSE.txt
 hooks:
   user_defines:
     sqlite3:

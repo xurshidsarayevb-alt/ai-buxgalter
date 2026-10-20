@@ -918,7 +918,10 @@ class _OperationFormState extends State<OperationForm> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ...summary(data),
-                  if (proposed != null) nasJournalLines(entryLines(proposed)),
+                  if (proposed != null) ...[
+                    nasJournalLines(entryLines(proposed)),
+                    nasReadingPanel(c.nas!.catalog, proposed),
+                  ],
                   const SizedBox(height: 20),
                   Text(
                     c.tr(

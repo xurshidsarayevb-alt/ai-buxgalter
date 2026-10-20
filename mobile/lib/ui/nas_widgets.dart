@@ -1,6 +1,30 @@
 import 'package:flutter/material.dart';
 
 import '../core/nas.dart';
+import '../core/nas_journal.dart';
+
+Widget nasReadingPanel(NasCatalog catalog, NasJson entry) {
+  final reading = NasJournalReading(catalog, entry);
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SizedBox(height: 8),
+      Text(reading.classification),
+      Text(reading.totals),
+      ExpansionTile(
+        title: const Text('Provodkani o‘qish'),
+        children: [
+          for (final text in [...reading.explanations, ...reading.notes])
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Align(alignment: Alignment.centerLeft, child: Text(text)),
+            ),
+        ],
+      ),
+    ],
+  );
+}
 
 String nasDisplay(Object? raw, {bool thousands = false}) => raw == null
     ? '—'

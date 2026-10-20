@@ -53,6 +53,16 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       onPressed: c.restore,
                       child: Text(c.tr('Qayta urinish', 'Повторить')),
                     ),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => NasBackupPage(c),
+                        ),
+                      ),
+                      icon: const Icon(Icons.restore),
+                      label: const Text('Zaxira faylidan tiklash'),
+                    ),
                   ],
                 ),
         ),

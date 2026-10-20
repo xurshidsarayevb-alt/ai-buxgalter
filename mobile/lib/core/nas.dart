@@ -588,6 +588,8 @@ class NasReports {
       for (final r in catalog.form('cash_flow'))
         r['code'] as String: BigInt.zero,
     };
+    final cfIncome = {for (final code in cashFlowRows) code: BigInt.zero};
+    final cfExpense = {for (final code in cashFlowRows) code: BigInt.zero};
     final fx = {
       for (final r in catalog.form('fx_cash')) r['code'] as String: BigInt.zero,
     };
@@ -601,7 +603,15 @@ class NasReports {
         e,
       ).where((l) => isCash(l['account'] as String))) {
         final tag = l['cash_flow'], amount = signedLine(l);
-        if (cashFlowRows.contains(tag)) cf[tag as String] = cf[tag]! + amount;
+        if (cashFlowRows.contains(tag)) {
+          cf[tag as String] = cf[tag]! + amount;
+          // A correction cancels the original column; it is not a new opposite flow.
+          final reversal = e['reversal_of'] != null;
+          final receipt = reversal ? amount.isNegative : amount > BigInt.zero;
+          final gross = reversal ? -amount.abs() : amount.abs();
+          final column = receipt ? cfIncome : cfExpense;
+          column[tag] = column[tag]! + gross;
+        }
         if (tag == 'FX') cf['221'] = cf['221']! + amount;
         if (isForeignCash(l['account'] as String)) {
           if (tag == 'FX') {
@@ -755,7 +765,24 @@ class NasReports {
       'policy': policy,
       'balance': rows('balance', balanceEnd, opening: balanceStart),
       'profit': rows('profit', profit, previous: priorProfit),
-      'cash_flow': rows('cash_flow', cf),
+      'cash_flow': [
+        for (final row in rows('cash_flow', cf))
+          {
+            ...row,
+            'income_minor':
+                (cfIncome[row['code']] ??
+                        (BigInt.parse(row['current_minor'] as String).isNegative
+                            ? BigInt.zero
+                            : BigInt.parse(row['current_minor'] as String)))
+                    .toString(),
+            'expense_minor':
+                (cfExpense[row['code']] ??
+                        (BigInt.parse(row['current_minor'] as String).isNegative
+                            ? -BigInt.parse(row['current_minor'] as String)
+                            : BigInt.zero))
+                    .toString(),
+          },
+      ],
       'fx_cash': rows('fx_cash', fx),
       'equity': [
         for (final def in catalog.form('equity'))
@@ -840,6 +867,23 @@ class NasReports {
 
 String nasErrorText(String code) =>
     const {
+      'NAS_EXPORT_SIZE': 'Fayl hajmi chegaradan oshdi. Tayyor fayl 64 MiB, zaxira mazmuni 48 MiBdan kichik bo‘lsin.',
+      'NAS_FILE_PLATFORM': 'Tizim fayl oynasi ushbu qurilmada mavjud emas. Android ilovasida faylni saqlang yoki oching.',
+      'NAS_BACKUP_INVALID': 'Zaxira fayli buzilgan yoki tekshiruvdan o‘tmadi. Boshqa nusxani tanlang; joriy hisob o‘zgartirilmadi.',
+      'NAS_BACKUP_VERSION': 'Bu zaxira formati yoki versiyasi qo‘llanmaydi. Mos AI Buxgalter nusxasini tanlang.',
+      'NAS_BACKUP_PASSWORD': 'Parol noto‘g‘ri yoki parolli fayl buzilgan. Parolni tekshiring yoki boshqa nusxani tanlang.',
+      'NAS_BACKUP_PASSWORD_LENGTH':
+          'Zaxira paroli kamida 8 belgi va 512 baytdan kichik bo‘lsin.',
+      'NAS_BACKUP_DEVICE_KEY': 'Ichki nusxa kaliti mavjud emas. Alohida saqlangan parolli yoki JSON zaxirani tanlang.',
+      'NAS_BACKUP_IO': 'Nusxani o‘qib yoki yozib bo‘lmadi. Bo‘sh xotira va tanlangan fayl/jildga ruxsatni tekshiring.',
+      'NAS_BACKUP_EXTERNAL': 'Tashqi jildga nusxa yozilmadi. Jildni qayta tanlang va yana saqlang.',
+      'NAS_RECOVERY_POINTER': 'Faol ish joyi haqidagi ma’lumot mos emas. Saqlangan bazalar o‘chirilmaydi.',
+      'NAS_RECOVERY_KEY': 'Mavjud baza kaliti topilmadi. Baza saqlandi; tashqi zaxiradan tiklang.',
+      'NAS_RECOVERY_CHANGED':
+          'Faol ish joyi o‘zgardi. Nusxani qaytadan tekshiring.',
+      'NAS_RECOVERY_BUSY': 'Boshqa tiklash yoki ishga tushirish davom etmoqda. Tugashini kuting.',
+      'NAS_RECOVERY_PREVIOUS': 'Oldingi ish joyi mavjud emas.',
+      'NAS_RECOVERY_PLATFORM': 'Ushbu muhitda yangi shifrlangan ish joyi ochilmaydi. Android ilovasida tiklang.',
       'NAS_FX_MANUAL': 'Valyuta uchun asl summa, kurs va pul oqimi tasnifini Qo‘lda provodka bo‘limida kiriting.',
       'NAS_TAX_DUPLICATE': 'Bu soliq turi va davri uchun hisob-kitob bor. Tuzatishda avval asl yozuvni teskari yozing.',
       'NAS_TAX_PERIOD': 'Soliq davrlari yoki stavka versiyalari ustma-ust tushmoqda. Bir xil davr boshidan o‘sib boruvchi bazani yoki alohida davrlarni tanlang.',

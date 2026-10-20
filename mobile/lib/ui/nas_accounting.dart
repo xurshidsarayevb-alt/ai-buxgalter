@@ -1,17 +1,21 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/command.dart';
 import '../core/controller.dart';
 import '../core/nas.dart';
+import '../core/nas_export.dart';
+import '../core/nas_files.dart';
+import '../core/nas_journal.dart';
+import 'nas_backup_panel.dart';
+import 'nas_exports.dart';
 import 'app.dart';
 import 'forms.dart';
 import 'nas_widgets.dart';
 
-const _files = MethodChannel('uz.aibuxgalter/files');
 String _today() => DateTime.now().toIso8601String().substring(0, 10);
 String _yearStart() => '${DateTime.now().year}-01-01';
 List<Json> _postingAccounts(
@@ -52,6 +56,17 @@ class NasAccountingPage extends StatelessWidget {
                 : '${c.nasPolicies.last['organization']}\n${c.nasJournal.length} ta tasdiqlangan yozuv · Yopilgan davr: ${c.nasLockedThrough ?? 'yo‘q'}',
           ),
           const SizedBox(height: 20),
+          NasExportMenu(
+            c: c,
+            filePrefix: 'AI-Buxgalter-malumotlar',
+            label: 'Ma’lumotlar va qoldiqlar',
+            document: () async => NasExportDocument.records(
+              c.cache,
+              organization:
+                  c.nasPolicies.lastOrNull?['organization'] as String? ??
+                  'Mahalliy hisob',
+            ),
+          ),
           _button(
             Icons.tune,
             'Hisob siyosati',
@@ -84,7 +99,7 @@ class NasAccountingPage extends StatelessWidget {
           ),
           _button(
             Icons.archive_outlined,
-            'Nusxa va davrni yopish',
+            'Zaxira va tiklash',
             () => _open(context, NasBackupPage(c)),
           ),
           const SizedBox(height: 16),
@@ -257,6 +272,7 @@ class _NasPolicyPageState extends State<NasPolicyPage> {
 
 class _ManualLine {
   String? code, cash, party, flow, fxRow;
+  String hint = '';
   String taxType = 'OTHER';
   bool leaseInterest = false;
   final dr = TextEditingController(text: '0'),
@@ -287,16 +303,7 @@ class _NasManualPageState extends State<NasManualPage> {
   final lines = [_ManualLine(), _ManualLine()];
   String kind = 'NORMAL', equity = '100';
   String? template;
-  final templates = <String, List<String>>{
-    'Ish haqi hisoblash': ['9420', '6710'],
-    'Ish haqidan soliq ushlash': ['6710', '6410'],
-    'Kompyuter amortizatsiyasi': ['9420', '0250'],
-    'Ishlab chiqarishga material berish': ['2010', '1010'],
-    'Umumishlab chiqarish xarajatini taqsimlash': ['2010', '2510'],
-    'Tayyor mahsulotni kirim qilish': ['2810', '2010'],
-    'Ta’sischi ulushini e’lon qilish': ['4610', '8330'],
-    'Dividend hisoblash': ['8710', '6610'],
-  };
+  final templates = {for (final t in nasJournalTemplates) t.name: t};
   bool saving = false;
   @override
   void dispose() {
@@ -330,17 +337,29 @@ class _NasManualPageState extends State<NasManualPage> {
             }
             lines.clear();
             template = v;
-            final pair = templates[v]!;
-            lines.add(_ManualLine()..code = pair[0]);
-            lines.add(_ManualLine()..code = pair[1]);
+            final selected = templates[v]!;
+            for (final item in selected.lines) {
+              lines.add(
+                _ManualLine()
+                  ..code = item.account
+                  ..flow = item.flow
+                  ..hint =
+                      '${item.side == 'D' ? 'Debet' : 'Kredit'}: ${item.label}'
+                  ..dr.text = item.side == 'D' ? '' : '0'
+                  ..cr.text = item.side == 'C' ? '' : '0',
+              );
+            }
             memo.text = v!;
-            equity = pair[1] == '6610'
-                ? '090'
-                : pair[1] == '8330'
-                ? '020'
-                : '100';
+            equity = selected.equity;
           }),
         ),
+        if (template != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(
+              '${templates[template]!.explanation}\nManba: ${templates[template]!.source}',
+            ),
+          ),
         choice(
           'Yozuv turi',
           kind,
@@ -391,7 +410,11 @@ class _NasManualPageState extends State<NasManualPage> {
           children: [
             Row(
               children: [
-                Expanded(child: Text('${index + 1}-satr')),
+                Expanded(
+                  child: Text(
+                    '${index + 1}-satr${l.hint.isEmpty ? '' : ' · ${l.hint}'}',
+                  ),
+                ),
                 if (lines.length > 2)
                   IconButton(
                     onPressed: () {
@@ -531,7 +554,10 @@ class _NasManualPageState extends State<NasManualPage> {
         if (l['settlement_id'] == 'pending') l['settlement_id'] = entry['id'];
       }
       c.nas!.catalog.validateEntry(entry);
-      if (!await confirmNasEntry(context, entry) || !mounted) return;
+      if (!await confirmNasEntry(context, entry, catalog: c.nas!.catalog) ||
+          !mounted) {
+        return;
+      }
       setState(() => saving = true);
       await c.postNasManual(entry);
       if (mounted) Navigator.pop(context);
@@ -543,7 +569,11 @@ class _NasManualPageState extends State<NasManualPage> {
   }
 }
 
-Future<bool> confirmNasEntry(BuildContext context, Json entry) async =>
+Future<bool> confirmNasEntry(
+  BuildContext context,
+  Json entry, {
+  NasCatalog? catalog,
+}) async =>
     await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -555,6 +585,7 @@ Future<bool> confirmNasEntry(BuildContext context, Json entry) async =>
             children: [
               Text('${entry['date']} · ${entry['document']}\n${entry['memo']}'),
               nasJournalLines(entryLines(entry)),
+              if (catalog != null) nasReadingPanel(catalog, entry),
               const Text(
                 'Tasdiqlangach yozuv jurnalga kiritiladi va qoldiqlar o‘zgaradi. Tuzatish teskari yozuv bilan bajariladi.',
               ),
@@ -591,6 +622,23 @@ class NasJournalPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          NasExportMenu(
+            c: c,
+            filePrefix: account == null
+                ? 'BHMS-jurnal'
+                : 'BHMS-ledger-$account',
+            label: account == null
+                ? 'Jurnalni yuklash'
+                : 'Bosh kitobni yuklash',
+            document: () async => NasExportDocument.journal(
+              c.nas!.catalog,
+              c.nasJournal,
+              account: account,
+              organization:
+                  c.nasPolicies.lastOrNull?['organization'] as String? ??
+                  'Mahalliy hisob',
+            ),
+          ),
           if (account == null)
             OutlinedButton.icon(
               onPressed: () async {
@@ -644,6 +692,7 @@ class NasJournalPage extends StatelessWidget {
                                 .where((l) => l['account'] == account)
                                 .toList(),
                     ),
+                    nasReadingPanel(c.nas!.catalog, e),
                     if (e['tax'] != null)
                       Text(
                         'Soliq: ${e['tax']['type']} · stavka ${e['tax']['rate']}%',
@@ -797,6 +846,23 @@ class _NasReportPageState extends State<NasReportPage> {
           const SizedBox(height: 16),
           table(),
           const SizedBox(height: 16),
+          NasExportMenu(
+            c: c,
+            filePrefix: 'BHMS-$type',
+            label: 'Shaklni yuklash',
+            document: () async => NasExportDocument.reports(
+              report!,
+              type: type,
+              thousands: thousands,
+            ),
+          ),
+          NasExportMenu(
+            c: c,
+            filePrefix: 'BHMS-barcha-hisobotlar',
+            label: 'Barcha shakllarni yuklash',
+            document: () async =>
+                NasExportDocument.reports(report!, thousands: thousands),
+          ),
           OutlinedButton.icon(
             onPressed: exportCsv,
             icon: const Icon(Icons.download_outlined),
@@ -877,71 +943,8 @@ class _NasReportPageState extends State<NasReportPage> {
     }
   }
 
-  List<String> get columns => type == 'equity'
-      ? [
-          'Ustav',
-          'Qo‘shilgan',
-          'Rezerv',
-          'Taqsimlanmagan',
-          'Xususiy aksiyalar (−)',
-          'Maqsadli va rezervlar',
-          'Jami',
-        ]
-      : type == 'trial'
-      ? ['Ochilish D−K', 'Debet', 'Kredit', 'Yopilish D−K']
-      : type == 'balance'
-      ? ['Davr boshiga', 'Davr oxiriga']
-      : type == 'profit'
-      ? [
-          'O‘tgan: daromad',
-          'O‘tgan: xarajat',
-          'Joriy: daromad',
-          'Joriy: xarajat',
-        ]
-      : type == 'cash_flow'
-      ? ['Kirim', 'Chiqim']
-      : ['Miqdori'];
-  List<Object?> values(Json row) {
-    if (type == 'equity') {
-      return row['disclosure_required'] == true
-          ? List.filled(7, null)
-          : [...row['columns_minor'] as List, row['current_minor']];
-    }
-    if (type == 'trial') {
-      return [
-        row['opening_minor'],
-        row['debit_minor'],
-        row['credit_minor'],
-        row['closing_minor'],
-      ];
-    }
-    if (type == 'balance') return [row['opening_minor'], row['current_minor']];
-    if (type == 'profit') {
-      List<Object?> period(Object? raw) {
-        if (raw == null) return [null, null];
-        final amount = BigInt.parse(raw as String), side = row['presentation'];
-        if (side == 'INCOME') return [raw, 'X'];
-        if (side == 'EXPENSE') return ['X', raw];
-        return [
-          amount.isNegative ? '0' : raw,
-          amount.isNegative ? (-amount).toString() : '0',
-        ];
-      }
-
-      return [
-        ...period(row['previous_minor']),
-        ...period(row['current_minor']),
-      ];
-    }
-    if (type == 'cash_flow') {
-      final amount = BigInt.parse(row['current_minor'] as String);
-      return [
-        amount.isNegative ? '0' : amount.toString(),
-        amount.isNegative ? (-amount).toString() : '0',
-      ];
-    }
-    return [row['current_minor']];
-  }
+  List<String> get columns => nasReportColumns(type);
+  List<Object?> values(Json row) => nasReportValues(type, row);
 
   Widget table() => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
@@ -1192,7 +1195,10 @@ class _NasTaxFormState extends State<NasTaxForm> {
       };
       final proposed = await c.nas!.proposal(widget.kind, payload);
       if (!mounted) return;
-      if (!await confirmNasEntry(context, proposed) || !mounted) return;
+      if (!await confirmNasEntry(context, proposed, catalog: c.nas!.catalog) ||
+          !mounted) {
+        return;
+      }
       setState(() => saving = true);
       await c.enqueue(widget.kind, payload);
       if (mounted) Navigator.pop(context);
@@ -1343,34 +1349,25 @@ Future<void> _saveNasFile(
   String content,
 ) async {
   try {
-    final saved = await _files.invokeMethod<bool>('save', {
-      'name': name,
-      'mime': mime,
-      'content': content,
-    });
+    final saved = await const NasFiles().save(
+      name,
+      mime,
+      Uint8List.fromList(utf8.encode(content)),
+    );
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          content: Text(saved ? 'Fayl saqlandi.' : 'Saqlash bekor qilindi.'),
+        ),
+      );
+    }
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
           content: Text(
-            saved == true ? 'Fayl saqlandi.' : 'Saqlash bekor qilindi.',
+            'Faylni saqlab bo‘lmadi. Android saqlash oynasini tekshiring.',
           ),
-        ),
-      );
-    }
-  } on MissingPluginException {
-    await Clipboard.setData(ClipboardData(text: content));
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mazmun nusxalandi. Faylga saqlash Androidda mavjud.'),
-        ),
-      );
-    }
-  } catch (e) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Faylni saqlab bo‘lmadi. Qayta urinib ko‘ring.'),
         ),
       );
     }
@@ -1389,101 +1386,23 @@ class _NasBackupPageState extends State<NasBackupPage> {
   bool busy = false;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Nusxa va davrni yopish')),
+    appBar: AppBar(title: const Text('Zaxira, tiklash va davrni yopish')),
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text(
-          'Hisob qurilmada saqlanadi. Nusxa ichida ma’lumotnomalar, siyosat versiyalari, jurnal, balansdan tashqari yozuvlar va yopilgan davrlar bo‘ladi. Jurnal zanjiri va fayl nazorat xeshi tekshiriladi.',
-        ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: busy ? null : export,
-          icon: const Icon(Icons.save_alt),
-          label: const Text('To‘liq nusxani faylga saqlash'),
-        ),
-        OutlinedButton.icon(
-          onPressed: busy ? null : restore,
-          icon: const Icon(Icons.restore),
-          label: const Text('Nusxadan bo‘sh ish joyiga tiklash'),
-        ),
+        NasBackupPanel(c),
         const SizedBox(height: 28),
         Text('Yopilgan davr: ${c.nasLockedThrough ?? 'yo‘q'}'),
         const Text(
           'Yilni yopishda 9xxx hisoblari 9910 orqali 8710ga o‘tkaziladi. Shu yilga yangi yozuv kiritish bloklanadi. Joriy yil yakunlanmaguncha uni yopmang.',
         ),
         OutlinedButton(
-          onPressed: busy ? null : closeYear,
+          onPressed: busy || c.busy || c.nas == null ? null : closeYear,
           child: const Text('Yakunlangan yilni yopish'),
         ),
       ],
     ),
   );
-  Future<void> export() async {
-    try {
-      setState(() => busy = true);
-      final snapshot = await c.nas!.exportSnapshot();
-      if (mounted) {
-        await _saveNasFile(
-          context,
-          'AI-Buxgalter-BHMS-${_today()}.json',
-          'application/json',
-          const JsonEncoder.withIndent('  ').convert(snapshot),
-        );
-      }
-    } catch (e) {
-      if (mounted) showError(context, c, e);
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Future<void> restore() async {
-    try {
-      setState(() => busy = true);
-      String? content;
-      try {
-        content = await _files.invokeMethod<String>('open');
-      } on MissingPluginException {
-        content = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-      }
-      if (content == null || !mounted) return;
-      if (content.length > 8 * 1024 * 1024) nasFail('NAS_EXPORT');
-      final snapshot = jsonDecode(content) as Json;
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Nusxani tiklash'),
-          content: Text(
-            'Jurnal: ${(snapshot['journal'] as List?)?.length ?? 0} yozuv\nSiyosat: ${(snapshot['policies'] as List?)?.length ?? 0} versiya\nFaqat ma’lumotlari bo‘lmagan ish joyiga tiklanadi. Mavjud hisob ustiga yozilmaydi.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Bekor'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Tiklash'),
-            ),
-          ],
-        ),
-      );
-      if (ok != true || !mounted) return;
-      await c.nas!.importSnapshot(snapshot);
-      await c.reload();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Nusxa tekshirildi va tiklandi.')),
-        );
-      }
-    } catch (e) {
-      if (mounted) showError(context, c, e);
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
   Future<void> closeYear() async {
     try {
       final yearText = await askText(

@@ -14,6 +14,9 @@ import 'command.dart';
 import 'store.dart';
 import 'nas.dart';
 import 'nas_store.dart';
+import 'nas_backup.dart';
+import 'nas_backup_service.dart';
+import 'nas_recovery.dart';
 import 'sync_engine.dart';
 
 class SecureVault implements TokenVault {
@@ -49,7 +52,12 @@ class SecureVault implements TokenVault {
 typedef StoreOpener = Future<OfflineStore> Function(Identity identity);
 
 class AppController extends ChangeNotifier {
-  AppController(this.vault, {this.storeOpener, this.localOnly = false});
+  AppController(
+    this.vault, {
+    this.storeOpener,
+    this.localOnly = false,
+    this.workspaceRepository,
+  });
   final TokenVault vault;
   final StoreOpener? storeOpener;
   final bool localOnly;
@@ -57,6 +65,12 @@ class AppController extends ChangeNotifier {
   OfflineStore? store;
   SyncEngine? engine;
   NasStore? nas;
+  NasWorkspaceRepository? workspaceRepository;
+  NasBackupService? backups;
+  NasRestoreCandidate? _restoreCandidate;
+  String localSlot = 'primary';
+  String? backupWarning;
+  bool hasPreviousWorkspace = false;
   List<Json> nasJournal = [], nasPolicies = [];
   String? nasLockedThrough;
   List<Json> companies = [], queue = [];
@@ -129,7 +143,13 @@ class AppController extends ChangeNotifier {
     OfflineStore? opened;
     try {
       const identity = Identity('local://device', 'guest', 'local-workspace');
-      if (storeOpener != null) {
+      await _localServices();
+      if (workspaceRepository != null) {
+        final pointer = await workspaceRepository!.pointer();
+        localSlot = pointer['current'] as String;
+        hasPreviousWorkspace = pointer['previous'] != null;
+        opened = await workspaceRepository!.open(localSlot);
+      } else if (storeOpener != null) {
         opened = await storeOpener!(identity);
       } else {
         final dir = await getApplicationSupportDirectory();
@@ -183,9 +203,11 @@ class AppController extends ChangeNotifier {
         await db.setMeta('device_id', deviceId);
       });
       store = db;
+      backups?.attach(nas!);
       companies = await db.records('company');
       await reload();
     } catch (_) {
+      backups?.source = null;
       nas = null;
       store = null;
       await opened?.close();
@@ -193,6 +215,195 @@ class AppController extends ChangeNotifier {
     } finally {
       busy = false;
       if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> _localServices() async {
+    if (workspaceRepository == null && storeOpener == null) {
+      final dir = await getApplicationSupportDirectory();
+      workspaceRepository = NasWorkspaceRepository(
+        dir,
+        NasSecureSecrets((vault as SecureVault).storage),
+      );
+    }
+    if (workspaceRepository != null && backups == null) {
+      final repository = workspaceRepository!;
+      final service = NasBackupService(
+        Directory('${repository.directory.path}/nas-backups'),
+        repository.secrets,
+        onChanged: () {
+          if (!_disposed) notifyListeners();
+        },
+      );
+      try {
+        await service.initialize();
+        backups = service;
+        backupWarning = null;
+      } catch (_) {
+        backupWarning = 'NAS_BACKUP_IO';
+      }
+    }
+  }
+
+  Future<NasRestoreCandidate> prepareNasRestore(Json snapshot) async {
+    if (!localOnly || busy || _restoreCandidate != null) {
+      nasFail('NAS_RECOVERY_BUSY');
+    }
+    busy = true;
+    notifyListeners();
+    OfflineStore? fresh;
+    String? slot;
+    try {
+      NasBackupCodec.validateSnapshot(snapshot);
+      await _localServices();
+      final repository = workspaceRepository;
+      if (repository == null) nasFail('NAS_RECOVERY_PLATFORM');
+      final previous = (await repository.pointer())['current'] as String;
+      slot = await repository.newSlot();
+      fresh = await repository.open(slot);
+      await fresh.initialize();
+      final catalog =
+          nas?.catalog ??
+          NasCatalog(
+            jsonDecode(await rootBundle.loadString('assets/nas/uz-2025.json'))
+                as Json,
+          );
+      final candidate = NasStore(fresh, catalog);
+      await candidate.initialize();
+      await candidate.importSnapshot(snapshot);
+      final policies = await candidate.policies(),
+          journal = await candidate.entries();
+      final originalPolicies = (snapshot['policies'] as List).cast<Json>();
+      if (canonicalJson(policies) != canonicalJson(originalPolicies) ||
+          journal.length != (snapshot['journal'] as List).length) {
+        nasFail('NAS_BACKUP_INVALID');
+      }
+      // Re-export checks the stored chain, not just the incoming envelope checksum.
+      final verified = await candidate.exportSnapshot();
+      if (canonicalJson(verified['journal']) !=
+          canonicalJson(snapshot['journal'])) {
+        nasFail('NAS_BACKUP_INVALID');
+      }
+      final name =
+          policies.lastOrNull?['organization'] as String? ?? 'Mening biznesim';
+      await fresh.saveLocalRecord('company', {
+        'id': NasWorkspaceRepository.identity.companyId,
+        'name': name,
+        'permissions': _localPermissions,
+      });
+      final check = await fresh.customSelect('PRAGMA quick_check').get();
+      if (check.length != 1 || check.single.data.values.single != 'ok') {
+        nasFail('NAS_BACKUP_INVALID');
+      }
+      await fresh.customStatement('PRAGMA wal_checkpoint(TRUNCATE)');
+      final result = NasRestoreCandidate(
+        slot: slot,
+        previousSlot: previous,
+        store: fresh,
+        nas: candidate,
+        summary: {
+          'organization': name,
+          'created_at': snapshot['created_at'],
+          'journal': journal.length,
+          'policies': policies.length,
+          'products': (await fresh.records('products')).length,
+          'accounts': (await fresh.records('accounts')).length,
+          'offbalance': (await candidate.offbalance()).length,
+          'history': (await fresh.outbox()).length,
+          'closed_through': await candidate.lockedThrough,
+          'cash_balances': [
+            for (final a in await fresh.records('accounts'))
+              '${a['name']}: ${a['current_balance']} ${a['currency'] ?? 'UZS'}',
+          ],
+          'validated': true,
+        },
+      );
+      _restoreCandidate = result;
+      return result;
+    } catch (_) {
+      await fresh?.close();
+      if (slot != null) await workspaceRepository?.discard(slot);
+      rethrow;
+    } finally {
+      busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> cancelNasRestore(NasRestoreCandidate candidate) async {
+    if (candidate.activated || _restoreCandidate != candidate) return;
+    _restoreCandidate = null;
+    await candidate.store.close();
+    await workspaceRepository!.discard(candidate.slot);
+  }
+
+  Future<void> activateNasRestore(NasRestoreCandidate candidate) async {
+    if (_restoreCandidate != candidate || candidate.activated || busy) {
+      nasFail('NAS_RECOVERY_BUSY');
+    }
+    busy = true;
+    notifyListeners();
+    try {
+      final old = store;
+      // The pointer is the commit point. No active DB or key is overwritten.
+      await workspaceRepository!.activate(
+        candidate.slot,
+        expected: candidate.previousSlot,
+      );
+      candidate.activated = true;
+      _restoreCandidate = null;
+      await backups?.close();
+      backups = null;
+      store = candidate.store;
+      nas = candidate.nas;
+      localSlot = candidate.slot;
+      hasPreviousWorkspace = true;
+      status = '';
+      deviceId = await store!.meta('device_id') ?? const Uuid().v4();
+      await store!.setMeta('device_id', deviceId);
+      await _localServices();
+      backups?.attach(nas!);
+      companies = await store!.records('company');
+      await reload();
+      await old?.close();
+    } finally {
+      busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> previousNasWorkspace() async {
+    if (busy || _restoreCandidate != null || workspaceRepository == null) {
+      nasFail('NAS_RECOVERY_BUSY');
+    }
+    final pointer = await workspaceRepository!.pointer();
+    final previous = pointer['previous'] as String?;
+    if (previous == null) nasFail('NAS_RECOVERY_PREVIOUS');
+    final opened = await workspaceRepository!.open(previous);
+    try {
+      await opened.initialize();
+      final catalog =
+          nas?.catalog ??
+          NasCatalog(
+            jsonDecode(await rootBundle.loadString('assets/nas/uz-2025.json'))
+                as Json,
+          );
+      final target = NasStore(opened, catalog);
+      await target.initialize();
+      await target.exportSnapshot();
+      final candidate = NasRestoreCandidate(
+        slot: previous,
+        previousSlot: pointer['current'] as String,
+        store: opened,
+        nas: target,
+        summary: {},
+      );
+      _restoreCandidate = candidate;
+      await activateNasRestore(candidate);
+    } catch (_) {
+      if (store != opened) await opened.close();
+      _restoreCandidate = null;
+      rethrow;
     }
   }
 
@@ -420,6 +631,7 @@ class AppController extends ChangeNotifier {
       nasJournal = await nas!.entries();
       nasPolicies = await nas!.policies();
       nasLockedThrough = await nas!.lockedThrough;
+      backups?.schedule();
     }
     scopeHash = await store!.meta('scope') ?? '';
     if (!_disposed) notifyListeners();
@@ -549,9 +761,38 @@ class AppController extends ChangeNotifier {
     final db = store;
     unawaited(
       (_syncFuture ?? Future<void>.value()).whenComplete(() async {
+        await backups?.close();
+        final candidate = _restoreCandidate;
+        if (candidate != null && !candidate.activated) {
+          await candidate.store.close();
+          await workspaceRepository?.discard(candidate.slot);
+        }
         await db?.close();
       }),
     );
     super.dispose();
   }
 }
+
+const _localPermissions = [
+  'sales.create',
+  'sales.discount',
+  'inventory.read',
+  'inventory.cost.read',
+  'inventory.opening',
+  'inventory.receipt',
+  'inventory.write_off',
+  'inventory.transfer',
+  'inventory.adjustment',
+  'cash.opening',
+  'cash.transfer',
+  'cash.manage',
+  'debts.collect',
+  'debts.pay',
+  'expenses.write',
+  'branches.write',
+  'warehouses.write',
+  'products.write',
+  'customers.write',
+  'suppliers.write',
+];

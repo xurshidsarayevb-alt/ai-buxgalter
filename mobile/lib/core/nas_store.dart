@@ -244,7 +244,9 @@ class NasStore {
             .firstOrNull;
         final expected =
             cash?['gl_account'] ?? (cash?['type'] == 'BANK' ? '5110' : '5010');
-        if (cash == null || cash['is_active'] == false || code != expected) {
+        if (cash == null ||
+            (!restoring && cash['is_active'] == false) ||
+            code != expected) {
           nasFail('NAS_CASH_ANALYTIC');
         }
         if (isForeignCash(code) && cash['currency'] != l['currency']) {
@@ -633,7 +635,7 @@ class NasStore {
     }
     final result = <String, dynamic>{
       'format': 'AI-BUXGALTER-NAS',
-      'version': 1,
+      'version': 2,
       'created_at': DateTime.now().toUtc().toIso8601String(),
       'catalog_hash': payloadHash(catalog.data),
       'policies': await policies(),
@@ -663,6 +665,17 @@ class NasStore {
           .where((r) => r['status'] == 'PENDING')
           .map((r) => r['command'])
           .toList(),
+      'operation_history': [
+        for (final row in (await db.outbox()).reversed)
+          {
+            'command': row['command'],
+            'status': row['status'],
+            'receipt': row['receipt'],
+            'error_code': row['error_code'],
+            'resolution': row['resolution'],
+            'replacement_id': row['replacement_id'],
+          },
+      ],
     };
     return {...result, 'checksum': payloadHash(result)};
   });
@@ -670,7 +683,7 @@ class NasStore {
   Future<void> importSnapshot(Json snapshot) => db.transaction(() async {
     final content = Map<String, dynamic>.from(snapshot)..remove('checksum');
     if (snapshot['format'] != 'AI-BUXGALTER-NAS' ||
-        snapshot['version'] != 1 ||
+        !{1, 2}.contains(snapshot['version']) ||
         snapshot['checksum'] != payloadHash(content) ||
         snapshot['catalog_hash'] != payloadHash(catalog.data)) {
       nasFail('NAS_EXPORT');
@@ -733,16 +746,49 @@ class NasStore {
         ],
       );
     }
-    for (final draft
-        in (snapshot['legacy_drafts'] as List? ?? []).cast<Json>()) {
+    final history = snapshot['version'] == 2
+        ? (snapshot['operation_history'] as List).cast<Json>()
+        : [
+            for (final draft
+                in (snapshot['legacy_drafts'] as List? ?? []).cast<Json>())
+              <String, dynamic>{'command': draft, 'status': 'PENDING'},
+          ];
+    for (final row in history) {
+      final draft = row['command'] as Json;
+      if (draft['payload_hash'] != payloadHash(draft['payload'] as Json) ||
+          !{
+            'PENDING',
+            'SENDING',
+            'APPLIED',
+            'CONFLICT',
+            'REJECTED',
+            'BLOCKED',
+            'RESOLVED',
+          }.contains(row['status']) ||
+          (draft['client_operation_id'] as String? ?? '').isEmpty) {
+        nasFail('NAS_EXPORT');
+      }
       // Rebind to the local identity; a draft never changes balances during restore.
-      await db.enqueue(
-        newCommand(
-          db.identity,
-          'imported-draft',
-          draft['kind'] as String,
-          draft['payload'] as Json,
-        ),
+      final command = newCommand(
+        db.identity,
+        'imported-draft',
+        draft['kind'] as String,
+        draft['payload'] as Json,
+        dependsOn: (draft['depends_on'] as List? ?? []).cast<String>(),
+      )..['client_operation_id'] = draft['client_operation_id'];
+      command['client_created_at'] =
+          draft['client_created_at'] ?? command['client_created_at'];
+      await db.enqueue(command);
+      await db.customStatement(
+        'UPDATE outbox SET status=?,receipt=?,error_code=?,resolution=?,replacement_id=? WHERE id=?',
+        [
+          row['status'] == 'SENDING' ? 'PENDING' : row['status'],
+          row['receipt'] == null ? null : canonicalJson(row['receipt']),
+          row['error_code'],
+          row['resolution'],
+          row['replacement_id'],
+          command['client_operation_id'],
+        ],
       );
     }
   });
