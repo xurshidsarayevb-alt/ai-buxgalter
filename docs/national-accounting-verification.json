@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "verified_on": "2026-10-20",
+  "version": "0.12.0+12",
+  "scope": "Android default local account-free BHMS mode",
+  "repository": "xurshidsarayevb-alt/ai-buxgalter",
+  "verified_source_commit": "423cf26c01fb958bb6eb4f05761569747f825dbf",
+  "verified_source_tree": "bc2a43c8e0f4e4eb3664cba24128273e974ac98b",
+  "ci": {
+    "run_id": 39406510544,
+    "job_id": 118573629397,
+    "url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/39406510544",
+    "status": "completed",
+    "conclusion": "success",
+    "flutter": "3.47.5",
+    "dart": "3.13.4",
+    "locked_dependencies": true,
+    "format": "passed",
+    "static_analysis": "passed; No issues found",
+    "tests": {
+      "passed": 36,
+      "failed": 0,
+      "evidence": "00:24 +36: All tests passed!"
+    },
+    "independent_fixed_number_accounting_scenario": "passed",
+    "android_debug_build": "passed"
+  },
+  "artifact": {
+    "id": 12257558346,
+    "name": "mobile-android-verification",
+    "url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/39406510544/artifacts/12257558346",
+    "zip_size_bytes": 84858710,
+    "zip_sha256": "f802ca3280377a2047d67dfe8eb01d801f73983f71777907c921b6e2edac7c63",
+    "expires_at": "2026-11-03T10:22:47Z"
+  },
+  "apk": {
+    "name": "AI-Buxgalter-Android-test.apk",
+    "size_bytes": 168543174,
+    "sha256": "76d7e218bb6291144ce58c4ca2dc68ced32710254441cba0d36a59d73499c13f",
+    "package": "uz.aibuxgalter.ai_buxgalter.nas",
+    "label": "AI Buxgalter BHMS",
+    "version_name": "0.12.0",
+    "version_code": 12,
+    "min_sdk": 24,
+    "target_sdk": 36,
+    "debuggable": true,
+    "allow_backup": false,
+    "cleartext_traffic": false,
+    "activity": "uz.aibuxgalter.ai_buxgalter.MainActivity",
+    "inspection": {
+      "zip_crc": "passed",
+      "binary_manifest": "passed",
+      "activity_class_in_dex": "present",
+      "bundled_catalog_matches_source": true,
+      "bundled_catalog_sha256": "8753216fb71004951a04150d3a2c7ce54796c8ed799bfbccb66bbd68526dc262"
+    }
+  },
+  "critical_source_blobs": [
+    {
+      "path": "mobile/assets/nas/uz-2025.json",
+      "git_blob_sha": "561a2f7092b2f11418efc59f15066e892b71dbdd"
+    },
+    {
+      "path": "mobile/lib/core/nas.dart",
+      "git_blob_sha": "cbfc770fd5dc73a8ab14f54d79f507f190744faf"
+    },
+    {
+      "path": "mobile/lib/core/nas_operations.dart",
+      "git_blob_sha": "ef5502a278d4c49871769ebe417f08b5a242a7ea"
+    },
+    {
+      "path": "mobile/lib/core/nas_store.dart",
+      "git_blob_sha": "e56df85bd94ea796825c27e677e536ff304011a5"
+    },
+    {
+      "path": "mobile/lib/ui/nas_accounting.dart",
+      "git_blob_sha": "1a3c8bf07688b65789277eb5c450e98f387c3023"
+    },
+    {
+      "path": "mobile/lib/ui/nas_widgets.dart",
+      "git_blob_sha": "bd48e22f49f35197ad24a2a6cbfd662ce1b0e527"
+    },
+    {
+      "path": "mobile/lib/core/controller.dart",
+      "git_blob_sha": "c8db8875d5855ba83f8c5d0b12a7f0195df4c969"
+    },
+    {
+      "path": "mobile/lib/ui/forms.dart",
+      "git_blob_sha": "13f8b19cf9bf26019dca1cf8f4b76f8c629bcb95"
+    },
+    {
+      "path": "mobile/lib/ui/app.dart",
+      "git_blob_sha": "9daa7c36b60a2974e8f8f9d5a64c75b0387f5ddb"
+    },
+    {
+      "path": "mobile/test/nas_test.dart",
+      "git_blob_sha": "97743518086148326ead7f9e6190aa841f2440a5"
+    },
+    {
+      "path": "mobile/test/nas_widget_test.dart",
+      "git_blob_sha": "2f9e0d5c5a4c8c4e179be7862994e92865df6fd6"
+    },
+    {
+      "path": "mobile/tool/verify_nas.dart",
+      "git_blob_sha": "75af5f94a1284f6284a3787fd95ec3c825bdd48e"
+    }
+  ],
+  "tested_cases": [
+    "Independent balanced journal, VAT, balance, profit, equity, cash and year close",
+    "Exact decimals, invalid/group accounts, dates, closed periods and duplicate commands",
+    "Atomic local journals, balances, encrypted persistence and rollback",
+    "AVECO, NRV write-down/restoration and zero-value stock quantity movements",
+    "VAT classification, bounded invoice rounding, cumulative tax deltas, payments and offsets",
+    "Paid-tax and deducted-purchase reversals; stock/tax ordering and 4410/6410 normalization",
+    "Backup validation, immutable journal hash chain and empty-workspace restore",
+    "Policy onboarding and real form-preview-post-report workflow at narrow width",
+    "Original online/offline recovery and widget regressions"
+  ],
+  "limitations": [
+    "No physical-device install was performed",
+    "Debug/test APK; production signing and signed iOS distribution not verified",
+    "Widget captures use the test font and verify geometry, not production typography",
+    "BHMS local journal is not automatically synchronized to backend/web",
+    "Tax bases and eligibility require user verification; declarations are not automatically submitted",
+    "No complete automatic payroll, fixed-assets or manufacturing subsystems",
+    "Reports remain drafts until required disclosures and reconciliation checks are completed",
+    "Android JSON file exchange is limited to 8 MiB",
+    "Catalog covers supported 2025–2026 periods; later regulatory changes require review"
+  ],
+  "delivery": {
+    "status": "verified_ci_artifact_available; permanent_draft_release_pending"
+  }
+}

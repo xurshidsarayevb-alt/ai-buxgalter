@@ -1,31 +1,31 @@
 # AI Buxgalter mobile
 
-## Account-free Android build — 0.11.1+11
+## Account-free BHMS Android build — 0.12.0+12
 
-The application now opens its existing workspace directly, without asking for
-an account, password, or server address. Catalog records and pending operations
-are stored in an isolated encrypted database on this device. Existing online
-accounts, cached company databases, and backend authentication are untouched.
-The debug package is `uz.aibuxgalter.ai_buxgalter.local`, labeled
-`AI Buxgalter (hisobsiz)`, so it installs alongside the previous test application
-without overwriting its data or requiring the previous debug signing key.
+The app opens its local workspace without an account, password or server
+address. Start at **Milliy hisob va hisobotlar → Hisob siyosati**. The debug
+package is `uz.aibuxgalter.ai_buxgalter.nas`, labeled **AI Buxgalter BHMS**,
+for Android 7+. It installs alongside previous packages and does not migrate
+or overwrite their data.
 
-Sales, stock, cash and other operation forms retain their existing preview and
-confirmation flow. Confirmed operations remain **pending in the local queue**;
-this build does not post them to a server or change confirmed balances. The
-local banner and confirmation text state this explicitly. Local catalog
-creation works without internet. Settings no longer show account sign-out or
-server device management in this mode. No sample financial transactions or
-remote access tokens are created. Removing the local application erases its
-device-only records; there is no cloud backup for this mode.
+Confirmed local operations now post atomically to an encrypted double-entry
+journal and update stock, cash and debt balances. The local mode includes a
+versioned Uzbekistan BHMS chart, AVECO/NRV inventory, VAT/profit/turnover tax
+calculations, trial balance/general ledger, four draft financial statements,
+reversals, year close and JSON backup. Legacy pending drafts require review;
+they are not silently posted. This local journal does not synchronize with the
+original backend. Existing authenticated mode and its protocol are preserved.
 
-The controller's authenticated mode remains available to existing online tests
-and integrations. The notes below describe that original server sync protocol.
+Read the [source analysis](../docs/national-accounting-analysis.md),
+[usage, scope and limitations](../docs/national-accounting-handoff.md), and
+[verification evidence](../docs/national-accounting-verification.json).
+Reporting is a review draft, not a tax filing. Payroll, fixed assets and
+production have manual journal templates rather than complete automatic
+subsystems. AI and OCR remain in the web client.
 
 Flutter 3.47.5 / Dart 3.13.4. Android and iOS platform projects are included.
-Uzbek and Russian screens support sales, stock documents, cash openings and
-transfers, debt payments, expenses, catalog creation, and device revocation.
-Full reports, AI proposals and OCR remain available in the web client.
+The verified Android workflow passed formatting, static analysis, 36 tests,
+an independent fixed-number accounting scenario, and APK compilation.
 
 ```bash
 python3 scripts/install_flutter.py /tmp/ai-buxgalter-flutter
@@ -33,18 +33,24 @@ export PATH="/tmp/ai-buxgalter-flutter/flutter/bin:$PATH"
 export CI=true FLUTTER_SUPPRESS_ANALYTICS=true
 flutter pub get --enforce-lockfile --directory "$PWD/mobile"
 cd mobile
+dart format --output=none --set-exit-if-changed lib test
 flutter analyze --no-pub
-flutter test --no-pub
+flutter test --no-pub --coverage
+dart tool/verify_nas.dart
 flutter build apk --debug --no-pub
 ```
 
-Install the debug APK only for testing. Release signing is deliberately not
-configured with a debug key. Configure a private Android signing key or an
-Apple development team/provisioning profile for distribution. iOS requires
-macOS/Xcode; Linux verification does not certify a signed iOS build.
-The app accepts an HTTPS API origin at login. To bake in an origin use
+Install this debug APK for testing. Configure a private Android signing key
+for production distribution. iOS requires macOS/Xcode and provisioning;
+the Android CI does not certify a signed iOS build or a physical-device install.
+Export the local JSON backup before erasing device storage. Import requires
+an empty workspace; the Android file exchange limit is 8 MiB.
+
+The notes below describe the preserved **authenticated server mode**.
+That mode accepts an HTTPS API origin at login, optionally supplied through
 `--dart-define=API_ORIGIN=https://api.example.com`. It must be the API origin,
-not the web BFF URL or an `/api/v1` path. Production rejects cleartext traffic.
+not the web BFF URL or an `/api/v1` path. The default account-free mode does
+not need this setting.
 
 ## Offline protocol
 
@@ -80,4 +86,4 @@ original actor is required to recover their pending commands on a new device.
 Tests cover real encryption/wrong keys, crash recovery, committed-response
 loss, partial batches, immutable history, tenant ownership, scope purges,
 refresh races, redirects, and sale preview/conflict replacement in the UI.
-CI uploads the Android test APK, coverage and readable UZ/RU screenshots.
+CI uploads the Android test APK, coverage and widget captures. Default test-font captures verify geometry, not production typography.

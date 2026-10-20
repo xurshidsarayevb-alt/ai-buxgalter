@@ -1,0 +1,191 @@
+name: Retain verified BHMS Android package
+on:
+  push:
+    branches: ['feat/uz-national-accounting']
+    paths: ['.github/workflows/nas-package.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: nas-verified-android-draft
+  cancel-in-progress: false
+jobs:
+  retain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Verify pinned artifact and retain APK in draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import http.client
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import tempfile
+          from urllib.parse import quote, urlparse
+          from urllib.request import urlopen
+          import zipfile
+          
+          REPO = "xurshidsarayevb-alt/ai-buxgalter"
+          SOURCE = "423cf26c01fb958bb6eb4f05761569747f825dbf"
+          RUN = 39406510544
+          ARTIFACT = 12257558346
+          ZIP_SIZE = 84858710
+          ZIP_SHA = "f802ca3280377a2047d67dfe8eb01d801f73983f71777907c921b6e2edac7c63"
+          APK_SIZE = 168543174
+          APK_SHA = "76d7e218bb6291144ce58c4ca2dc68ced32710254441cba0d36a59d73499c13f"
+          CATALOG_SHA = "8753216fb71004951a04150d3a2c7ce54796c8ed799bfbccb66bbd68526dc262"
+          TAG = "bhms-0.12.0-test"
+          NAME = "AI-Buxgalter-BHMS-0.12.0-test.apk"
+          assert os.environ["GITHUB_REPOSITORY"] == REPO
+          TOKEN = os.environ["GH_TOKEN"]
+          PREFIX = "/repos/" + REPO
+          HEADERS = {
+              "Authorization": "Bearer " + TOKEN,
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "ai-buxgalter-verified-package",
+          }
+          
+          def api(method, path, payload=None):
+              connection = http.client.HTTPSConnection("api.github.com", timeout=120)
+              headers = dict(HEADERS)
+              data = None
+              if payload is not None:
+                  data = json.dumps(payload, ensure_ascii=False).encode()
+                  headers["Content-Type"] = "application/json"
+              try:
+                  connection.request(method, PREFIX + path, body=data, headers=headers)
+                  response = connection.getresponse()
+                  raw = response.read()
+                  if not 200 <= response.status < 300:
+                      raise RuntimeError(f"GitHub {method} {path}: HTTP {response.status}")
+                  return json.loads(raw)
+              finally:
+                  connection.close()
+          
+          def sha256(path):
+              result = hashlib.sha256()
+              with path.open("rb") as stream:
+                  for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                      result.update(chunk)
+              return result.hexdigest()
+          
+          run = api("GET", f"/actions/runs/{RUN}")
+          assert run["head_sha"] == SOURCE and run["conclusion"] == "success"
+          artifact = api("GET", f"/actions/artifacts/{ARTIFACT}")
+          assert artifact["name"] == "mobile-android-verification"
+          assert not artifact["expired"] and artifact["size_in_bytes"] == ZIP_SIZE
+          assert artifact["digest"] == "sha256:" + ZIP_SHA
+          
+          with tempfile.TemporaryDirectory(prefix="nas-verified-") as directory:
+              root = Path(directory)
+              archive = root / "verified.zip"
+              apk = root / NAME
+              connection = http.client.HTTPSConnection("api.github.com", timeout=120)
+              try:
+                  connection.request("GET", PREFIX + f"/actions/artifacts/{ARTIFACT}/zip", headers=HEADERS)
+                  response = connection.getresponse()
+                  if response.status not in (302, 303, 307):
+                      raise RuntimeError(f"Artifact redirect: HTTP {response.status}")
+                  location = response.getheader("Location")
+                  assert location and urlparse(location).scheme == "https"
+                  response.read()
+              finally:
+                  connection.close()
+              # The signed artifact URL receives no GitHub Authorization header.
+              with urlopen(location, timeout=120) as remote, archive.open("wb") as output:
+                  copied = 0
+                  for chunk in iter(lambda: remote.read(1024 * 1024), b""):
+                      copied += len(chunk)
+                      if copied > ZIP_SIZE:
+                          raise RuntimeError("Artifact exceeds verified size")
+                      output.write(chunk)
+              assert archive.stat().st_size == ZIP_SIZE and sha256(archive) == ZIP_SHA
+              with zipfile.ZipFile(archive) as bundle:
+                  members = [item for item in bundle.infolist()
+                             if item.filename == "app-debug.apk" or item.filename.endswith("/app-debug.apk")]
+                  assert len(members) == 1 and members[0].file_size == APK_SIZE
+                  with bundle.open(members[0]) as incoming, apk.open("wb") as output:
+                      shutil.copyfileobj(incoming, output, 1024 * 1024)
+              assert apk.stat().st_size == APK_SIZE and sha256(apk) == APK_SHA
+              with zipfile.ZipFile(apk) as package:
+                  catalog = package.read("assets/flutter_assets/assets/nas/uz-2025.json")
+                  assert hashlib.sha256(catalog).hexdigest() == CATALOG_SHA
+              releases = api("GET", "/releases?per_page=100")
+              matches = [release for release in releases if release["tag_name"] == TAG]
+              assert len(matches) <= 1
+              if matches:
+                  release = matches[0]
+                  assert release["draft"] and release["target_commitish"] == SOURCE
+              else:
+                  release = api("POST", "/releases", {
+                      "tag_name": TAG,
+                      "target_commitish": SOURCE,
+                      "name": "AI Buxgalter BHMS 0.12.0 — Android test",
+                      "draft": True,
+                      "prerelease": True,
+                      "body": (
+                          "Android 7+. Login, parol va server manzilisiz mahalliy BHMS hisobi.\n\n"
+                          "Boshlash: Milliy hisob va hisobotlar → Hisob siyosati.\n\n"
+                          "Jurnal, AVECO/NRV, QQS/foyda/aylanma solig‘i va 4 moliyaviy shakl. "
+                          "Format, statik tahlil, 36 ta sinov va mustaqil hisob ssenariysi o‘tgan.\n\n"
+                          f"Manba: {SOURCE}\nCI: https://github.com/{REPO}/actions/runs/{RUN}\n\n"
+                          f"APK SHA-256: {APK_SHA}\n\n"
+                          "Debug/test APK. Hisobotlar tekshirish uchun loyiha; deklaratsiya avtomatik yuborilmaydi. "
+                          "Eski ilova yoniga alohida o‘rnatiladi, eski ma’lumotlar avtomatik ko‘chmaydi. "
+                          "Jurnal mahalliy; backend bilan avtomatik sinxronlashmaydi."
+                      ),
+                  })
+              release_id = release["id"]
+              existing = [asset for asset in api("GET", f"/releases/{release_id}/assets?per_page=100")
+                          if asset["name"] == NAME]
+              assert len(existing) <= 1
+              if existing:
+                  asset = existing[0]
+                  assert asset["size"] == APK_SIZE and asset.get("digest") == "sha256:" + APK_SHA
+              else:
+                  upload = http.client.HTTPSConnection("uploads.github.com", timeout=180)
+                  headers = dict(HEADERS)
+                  headers.update({"Content-Type": "application/vnd.android.package-archive",
+                                  "Content-Length": str(APK_SIZE)})
+                  try:
+                      with apk.open("rb") as stream:
+                          upload.request("POST", PREFIX + f"/releases/{release_id}/assets?name=" + quote(NAME),
+                                         body=stream, headers=headers)
+                          response = upload.getresponse()
+                          raw = response.read()
+                      if response.status != 201:
+                          raise RuntimeError(f"Release asset upload: HTTP {response.status}")
+                      asset = json.loads(raw)
+                  finally:
+                      upload.close()
+                  assert asset["size"] == APK_SIZE and asset.get("digest") == "sha256:" + APK_SHA
+              evidence = {
+                  "source_commit": SOURCE,
+                  "source_workflow_run_id": RUN,
+                  "source_artifact_id": ARTIFACT,
+                  "zip_sha256": ZIP_SHA,
+                  "apk_sha256": APK_SHA,
+                  "apk_size_bytes": APK_SIZE,
+                  "release_id": release_id,
+                  "release_html_url": release["html_url"],
+                  "release_draft": release["draft"],
+                  "asset_id": asset["id"],
+                  "asset_name": asset["name"],
+                  "asset_browser_download_url": asset["browser_download_url"],
+                  "asset_digest": asset["digest"],
+              }
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write("Verified APK retained in owner-accessible draft release.\n\n")
+                  summary.write(f"[Download page]({release['html_url']})\n\n")
+                  summary.write(f"SHA-256: {APK_SHA}\n\n")
+                  summary.write("No source rebuild or public release was performed.\n")
+              print(json.dumps(evidence, ensure_ascii=False))
+          
+          PY
