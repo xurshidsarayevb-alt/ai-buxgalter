@@ -5,6 +5,10 @@ bo‘yicha jurnal va hisobot yadrosini qo‘shadi. Manbalar dasturlashdan oldin
 [tahlil qilingan](national-accounting-analysis.md); asl fayllar xeshlari
 [manba ro‘yxatida](national-accounting-sources.json).
 
+## APKni olish
+
+[APKni yuklab olish sahifasi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-e8c96e674b5c8d99f5c8). **Assets** bo‘limidan `AI-Buxgalter-BHMS-0.12.0-test.apk`ni tanlang. Bu private loyihadagi tayyor sinov nusxasi; GitHubda loyiha egasi yoki hamkor hisobidan ochiladi.
+
 ## Boshlash
 
 1. Android 7 yoki yangi tizimga test APKni o‘rnating. Ilova nomi

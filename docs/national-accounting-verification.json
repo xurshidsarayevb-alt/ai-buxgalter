@@ -128,6 +128,21 @@
     "Catalog covers supported 2025–2026 periods; later regulatory changes require review"
   ],
   "delivery": {
-    "status": "verified_ci_artifact_available; permanent_draft_release_pending"
+    "status": "verified_apk_retained_in_private_draft_release",
+    "workflow_run_id": 39461614012,
+    "job_id": 118762230062,
+    "conclusion": "success",
+    "release_id": 418646561,
+    "release_draft": true,
+    "release_url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-e8c96e674b5c8d99f5c8",
+    "asset_id": 659919788,
+    "asset_name": "AI-Buxgalter-BHMS-0.12.0-test.apk",
+    "asset_download_url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/download/untagged-e8c96e674b5c8d99f5c8/AI-Buxgalter-BHMS-0.12.0-test.apk",
+    "asset_sha256": "76d7e218bb6291144ce58c4ca2dc68ced32710254441cba0d36a59d73499c13f",
+    "asset_size_bytes": 168543174,
+    "access": "Repository owner/collaborator GitHub access required; this is an unpublished draft release.",
+    "package_checks": "Re-downloaded pinned successful CI artifact; verified archive size/digest, extracted exact APK, verified APK size/digest and bundled catalog; uploaded identical bytes and confirmed GitHub asset digest.",
+    "source_unchanged": true,
+    "source_change_check": "Compared delivery tree against verified source: only documentation and isolated package-retention workflow changed."
   }
 }

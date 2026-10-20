@@ -6,6 +6,8 @@ O‘zbek va rus tilidagi veb ilova, FastAPI backend va Flutter Android/iOS klien
 
 **Android BHMS 0.12.0+12:** ilova login, parol va server manzilisiz ochiladi. Mahalliy tasdiqlangan operatsiyalar ikkiyoqlama jurnal, pul/ombor/qarz qoldiqlari, AVECO/NRV, soliqlar va to‘rtta moliyaviy shaklni yangilaydi. Boshlash: **Milliy hisob va hisobotlar → Hisob siyosati**. [Manbalar tahlili](docs/national-accounting-analysis.md), [foydalanish va cheklovlar](docs/national-accounting-handoff.md), [36 ta sinov va APK dalili](docs/national-accounting-verification.json). Ushbu BHMS jurnalining backend/veb bilan avtomatik sinxronlashuvi yo‘q.
 
+[APKni yuklab olish sahifasi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-e8c96e674b5c8d99f5c8). **Assets** bo‘limidan `AI-Buxgalter-BHMS-0.12.0-test.apk`ni tanlang. Bu private loyihadagi tayyor sinov nusxasi; GitHubda loyiha egasi yoki hamkor hisobidan ochiladi.
+
 ## Lokal ishga tushirish
 
 Python 3.12+ va Docker Compose v2 bilan:
