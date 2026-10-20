@@ -75,6 +75,11 @@
         "assets/fonts/DejaVuSans-Bold.ttf": "5c1247acef7f2b8522a31742c76d6adcb5569bacc0be7ceaa4dc39dd252ce895"
       },
       "zip_crc": "passed"
+    },
+    "line_coverage": {
+      "covered": 3637,
+      "instrumented": 5176,
+      "percent": 70.27
     }
   },
   "physical_device_installation": "not verified",
@@ -159,5 +164,19 @@
         "xlsx_render_pages": 2
       }
     }
+  },
+  "retained_download": {
+    "release_id": 418896786,
+    "release_html_url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-472763ab71ea807fc474",
+    "release_draft": true,
+    "asset_id": 660532668,
+    "asset_name": "AI-Buxgalter-BHMS-0.13.0-test.apk",
+    "asset_size_bytes": 174837529,
+    "asset_sha256": "57966bc359fec240ebd9a9caab6ac5e094beb0889ee5005440fbedb28cc71866",
+    "asset_browser_download_url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/download/untagged-472763ab71ea807fc474/AI-Buxgalter-BHMS-0.13.0-test.apk",
+    "retention_workflow_run_id": 39500361522,
+    "retention_workflow_url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/39500361522",
+    "retention_result": "success",
+    "access": "private repository owner or collaborator"
   }
 }

@@ -6,7 +6,7 @@ O‘zbek va rus tilidagi veb ilova, FastAPI backend va Flutter Android/iOS klien
 
 **Android BHMS 0.13.0+13:** ilova login, parol va server manzilisiz ochiladi. Murakkab provodkalar izohi, haqiqiy PDF/Word/Excel eksporti, 14 ta avtomatik shifrlangan zaxira, ixtiyoriy tashqi jildga kunlik parolli nusxa va tekshirilgan yangi ish joyiga tiklash qo‘shildi. Boshlash: **Milliy hisob va hisobotlar → Hisob siyosati**. [Yangi 10 ta adabiyot tahlili](docs/literature-exports-backup-analysis.md), [0.13 qo‘llanma](docs/exports-backup-handoff.md), [tekshirish dalili](docs/exports-backup-verification.json). Ushbu BHMS jurnalining backend/veb bilan avtomatik sinxronlashuvi yo‘q.
 
-Yangi Android APK va uning SHA-256 qiymati [0.13 tekshirish dalili](docs/exports-backup-verification.json)da beriladi. Paket `.nas13` bilan eski ilova yoniga o‘rnatiladi; eski ilovani o‘chirmang. 0.12 JSON zaxirasini yangi ilovada tiklash mumkin.
+[0.13 APKni yuklab olish](https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-472763ab71ea807fc474). **Assets**dan `AI-Buxgalter-BHMS-0.13.0-test.apk`ni tanlang; private loyihani egasi yoki hamkor hisobidan oching. Paket `.nas13` bilan eski ilova yoniga o‘rnatiladi; eski ilovani o‘chirmang. Android ilova ma’lumotida **0.13.0** versiyasini tekshiring. 0.12 JSON zaxirasini yangi ilovada tiklash mumkin. [Yig‘ish dalili va SHA-256](docs/exports-backup-verification.json).
 
 ## Lokal ishga tushirish
 
