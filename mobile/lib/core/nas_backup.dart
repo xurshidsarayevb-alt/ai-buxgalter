@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -10,6 +11,26 @@ import 'nas.dart';
 /// Portable envelopes authenticate both the snapshot and the public header.
 /// Device keys never appear in a file; password keys are only stored in the OS vault.
 class NasBackupCodec {
+  static Future<Uint8List> encodeIsolated(
+    Json snapshot, {
+    String? password,
+    Json? material,
+    Uint8List? deviceKey,
+  }) => Isolate.run(
+    () => encode(
+      snapshot,
+      password: password,
+      material: material,
+      deviceKey: deviceKey,
+    ),
+  );
+  static Future<Json> decodeIsolated(
+    List<int> bytes, {
+    String? password,
+    Uint8List? deviceKey,
+  }) => Isolate.run(
+    () => decode(bytes, password: password, deviceKey: deviceKey),
+  );
   static const maximumBytes = 64 * 1024 * 1024;
   static const maximumPlainBytes = 48 * 1024 * 1024;
   static const iterations = 600000;

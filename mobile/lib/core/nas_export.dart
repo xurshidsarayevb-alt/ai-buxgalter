@@ -17,6 +17,38 @@ const nasReportNames = {
   'trial': 'Aylanma-saldo',
 };
 
+const nasCheckNames = {
+  'trial_difference_minor': 'Debet = kredit',
+  'inventory_difference_minor': 'Ombor qiymati = 2910 hisobi',
+  'balance_difference_minor': 'Aktiv = kapital + majburiyat',
+  'opening_balance_difference_minor': 'Ochilish balansi',
+  'cash_difference_minor': 'Pul oqimi va pul qoldig‘i o‘zgarishi',
+  'fx_difference_minor': 'Valyuta pul harakati',
+  'equity_difference_minor': 'Kapital ochilishi, harakati va yopilishi',
+};
+
+class NasExportJob {
+  const NasExportJob(this.document, this.format, {this.regular, this.bold});
+  final NasExportDocument document;
+  final String format;
+  final ByteData? regular, bold;
+}
+
+// A top-level worker sends only document data, never a Flutter State or context.
+Future<Uint8List> buildNasDocument(NasExportJob job) async {
+  const exporter = NasDocumentExporter();
+  return switch (job.format) {
+    'pdf' => await exporter.pdf(
+      job.document,
+      regular: job.regular!,
+      bold: job.bold!,
+    ),
+    'docx' => exporter.docx(job.document),
+    'xlsx' => exporter.xlsx(job.document),
+    _ => throw const FormatException('NAS_EXPORT'),
+  };
+}
+
 List<String> nasReportColumns(String type) => switch (type) {
   'equity' => [
     'Ustav',
@@ -142,7 +174,7 @@ class NasExportDocument {
     final types = type == null ? nasReportNames.keys.toList() : [type];
     final checks = (report['checks'] as Json).entries.map(
       (e) =>
-          '${e.key}: ${decimalText(BigInt.parse(e.value as String))} UZS farq',
+          '${nasCheckNames[e.key] ?? e.key}: ${decimalText(BigInt.parse(e.value as String))} UZS farq',
     );
     final policy = report['policy'] as Json;
     return NasExportDocument(

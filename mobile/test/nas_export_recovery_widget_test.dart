@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ai_buxgalter/core/controller.dart';
+import 'package:ai_buxgalter/core/command.dart';
 import 'package:ai_buxgalter/core/nas_export.dart';
 import 'package:ai_buxgalter/core/nas_files.dart';
 import 'package:ai_buxgalter/core/nas_recovery.dart';
@@ -13,6 +15,32 @@ import 'package:ai_buxgalter/ui/nas_exports.dart';
 
 import 'nas_documents_backup_test.dart' as helpers;
 import 'nas_test.dart' as data;
+
+class TrackingRecoveryController extends AppController {
+  TrackingRecoveryController(NasWorkspaceRepository repository)
+    : super(
+        helpers.NoAccount(),
+        localOnly: true,
+        workspaceRepository: repository,
+      );
+  final requested = Completer<void>(), activated = Completer<void>();
+  Future<NasRestoreCandidate>? preparing;
+  @override
+  Future<NasRestoreCandidate> prepareNasRestore(Json snapshot) {
+    preparing = super.prepareNasRestore(snapshot);
+    requested.complete();
+    return preparing!;
+  }
+
+  @override
+  Future<void> activateNasRestore(NasRestoreCandidate candidate) async {
+    try {
+      await super.activateNasRestore(candidate);
+    } finally {
+      activated.complete();
+    }
+  }
+}
 
 // Isolate and SQLite callbacks need both real I/O time and Flutter fake-clock frames.
 Future<void> settleIO(WidgetTester tester, bool Function() ready) async {
@@ -84,8 +112,9 @@ void main() {
         await tester.pump();
         await settleIO(tester, () => calls.length == index + 1);
         expect(tester.takeException(), isNull);
-        if (index == 0)
+        if (index == 0) {
           expect(find.text('Saqlash bekor qilindi.'), findsOneWidget);
+        }
       }
       final first = calls[0].arguments as Map,
           excel = calls[1].arguments as Map,
@@ -111,22 +140,25 @@ void main() {
   testWidgets(
     'damaged account-free startup can restore a file through a verified preview',
     (tester) async {
-      final dir = await Directory.systemTemp.createTemp('nas-restore-ui-');
-      final repo = NasWorkspaceRepository(dir, helpers.MemorySecrets());
-      await repo
-          .file('primary')
-          .writeAsString('existing damaged data must remain');
-      final c = AppController(
-        helpers.NoAccount(),
-        localOnly: true,
-        workspaceRepository: repo,
-      );
-      final fixture = await data.fixture();
-      await data.opening(fixture);
-      await data.purchase(fixture);
-      final bytes = Uint8List.fromList(
-        utf8.encode(jsonEncode(await fixture.nas.exportSnapshot())),
-      );
+      late Directory dir;
+      late NasWorkspaceRepository repo;
+      late TrackingRecoveryController c;
+      late data.Fixture fixture;
+      late Uint8List bytes;
+      await tester.runAsync(() async {
+        dir = await Directory.systemTemp.createTemp('nas-restore-ui-');
+        repo = NasWorkspaceRepository(dir, helpers.MemorySecrets());
+        await repo
+            .file('primary')
+            .writeAsString('existing damaged data must remain');
+        c = TrackingRecoveryController(repo);
+        fixture = await data.fixture();
+        await data.opening(fixture);
+        await data.purchase(fixture);
+        bytes = Uint8List.fromList(
+          utf8.encode(jsonEncode(await fixture.nas.exportSnapshot())),
+        );
+      });
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(NasFiles.channel, (call) async {
             expect(call.method, 'openBytes');
@@ -149,20 +181,25 @@ void main() {
       expect(find.text('Kirish'), findsNothing);
       await tester.tap(find.text('Zaxira faylidan tiklash'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Zaxira faylidan tiklash'));
-      await tester.pump();
-      await settleIO(
-        tester,
-        () => find.text('Tekshirilgan zaxirani tiklash').evaluate().isNotEmpty,
-      );
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Zaxira faylidan tiklash'));
+        await c.requested.future.timeout(const Duration(seconds: 15));
+        await c.preparing!.timeout(const Duration(seconds: 15));
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Tekshirilgan zaxirani tiklash'), findsOneWidget);
       expect(c.store, isNull);
-      expect((await repo.pointer())['current'], 'primary');
-      await tester.tap(find.text('Yangi ish joyiga tiklash'));
-      await tester.pump();
-      await settleIO(tester, () => c.signedIn && c.nasJournal.length == 2);
+      expect((await tester.runAsync(repo.pointer))?['current'], 'primary');
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Yangi ish joyiga tiklash'));
+        await c.activated.future.timeout(const Duration(seconds: 15));
+      });
+      await tester.pumpAndSettle();
+      expect(c.signedIn, isTrue);
+      expect(c.nasJournal.length, 2);
       expect(c.rows('products').single['name'], 'Tovar');
       expect(
-        await repo.file('primary').readAsString(),
+        await tester.runAsync(repo.file('primary').readAsString),
         'existing damaged data must remain',
       );
       expect(find.text('Kirish'), findsNothing);

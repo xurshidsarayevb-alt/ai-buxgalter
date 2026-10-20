@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:isolate';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../core/controller.dart';
@@ -59,20 +59,15 @@ class _NasExportMenuState extends State<NasExportMenu> {
     setState(() => busy = true);
     try {
       final doc = await widget.document();
-      const exporter = NasDocumentExporter();
       final regular = format == 'pdf'
           ? await rootBundle.load('assets/fonts/DejaVuSans.ttf')
           : null;
       final bold = format == 'pdf'
           ? await rootBundle.load('assets/fonts/DejaVuSans-Bold.ttf')
           : null;
-      final bytes = await Isolate.run(
-        () async => switch (format) {
-          'pdf' => await exporter.pdf(doc, regular: regular!, bold: bold!),
-          'docx' => exporter.docx(doc),
-          'xlsx' => exporter.xlsx(doc),
-          _ => throw const FormatException('NAS_EXPORT'),
-        },
+      final bytes = await compute(
+        buildNasDocument,
+        NasExportJob(doc, format, regular: regular, bold: bold),
       );
       if (!mounted) return;
       final prefix = widget.filePrefix.replaceAll(

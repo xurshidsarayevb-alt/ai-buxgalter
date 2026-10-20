@@ -1,31 +1,34 @@
 # AI Buxgalter mobile
 
-## Account-free BHMS Android build — 0.12.0+12
+## Account-free BHMS Android build — 0.13.0+13
 
 The app opens its local workspace without an account, password or server
-address. Start at **Milliy hisob va hisobotlar → Hisob siyosati**. The debug
-package is `uz.aibuxgalter.ai_buxgalter.nas`, labeled **AI Buxgalter BHMS**,
-for Android 7+. It installs alongside previous packages and does not migrate
-or overwrite their data.
+address. Start at **Milliy hisob va hisobotlar → Hisob siyosati**. Android 7+;
+package `uz.aibuxgalter.ai_buxgalter.nas13`, label **AI Buxgalter BHMS 0.13**.
+It installs alongside 0.12. Do not uninstall the old app: export its JSON and
+restore it in 0.13. Existing data is not migrated automatically.
 
-Confirmed local operations now post atomically to an encrypted double-entry
-journal and update stock, cash and debt balances. The local mode includes a
-versioned Uzbekistan BHMS chart, AVECO/NRV inventory, VAT/profit/turnover tax
-calculations, trial balance/general ledger, four draft financial statements,
-reversals, year close and JSON backup. Legacy pending drafts require review;
-they are not silently posted. This local journal does not synchronize with the
-original backend. Existing authenticated mode and its protocol are preserved.
+This version adds compound-entry explanations and templates, gross cashflow
+columns, actual PDF/DOCX/XLSX exports for reports, journal and operational data,
+14 rotating encrypted backups, optional daily external-folder copies while
+the app runs, and verified restore into a separate encrypted workspace.
+The previous workspace remains available. Recovery is accessible even if the
+current database cannot open. Portable `.aib` backups use AES-256-GCM with
+PBKDF2-HMAC-SHA256 (600,000 iterations); JSON is explicitly unencrypted.
+Internal backups do not survive app-data deletion. Save an external file and
+its password before erasing storage. File limit is 64 MiB (snapshot 48 MiB).
 
-Read the [source analysis](../docs/national-accounting-analysis.md),
-[usage, scope and limitations](../docs/national-accounting-handoff.md), and
-[verification evidence](../docs/national-accounting-verification.json).
-Reporting is a review draft, not a tax filing. Payroll, fixed assets and
-production have manual journal templates rather than complete automatic
-subsystems. AI and OCR remain in the web client.
+Read the [new literature analysis](../docs/literature-exports-backup-analysis.md),
+[export/backup usage](../docs/exports-backup-handoff.md), and
+[verification evidence](../docs/exports-backup-verification.json).
+The versioned BHMS chart, AVECO/NRV, taxes, journal and four draft financial
+statements remain local. This journal does not synchronize with the backend.
+Reporting is a review draft, not a tax filing. Payroll and production templates
+are not complete automatic subsystems. AI and OCR remain in the web client.
 
-Flutter 3.47.5 / Dart 3.13.4. Android and iOS platform projects are included.
-The verified Android workflow passed formatting, static analysis, 36 tests,
-an independent fixed-number accounting scenario, and APK compilation.
+Flutter 3.47.5 / Dart 3.13.4. Local verification: formatting, static analysis,
+47 tests and an independent fixed-number accounting scenario. CI builds the
+Android debug APK; see the evidence file for its immutable source and digest.
 
 ```bash
 python3 scripts/install_flutter.py /tmp/ai-buxgalter-flutter
@@ -40,11 +43,9 @@ dart tool/verify_nas.dart
 flutter build apk --debug --no-pub
 ```
 
-Install this debug APK for testing. Configure a private Android signing key
-for production distribution. iOS requires macOS/Xcode and provisioning;
-the Android CI does not certify a signed iOS build or a physical-device install.
-Export the local JSON backup before erasing device storage. Import requires
-an empty workspace; the Android file exchange limit is 8 MiB.
+This is a debug/test APK. Production distribution needs a private Android
+signing key. Android CI does not certify a physical-device installation.
+iOS requires macOS/Xcode and provisioning; it is not built by this workflow.
 
 The notes below describe the preserved **authenticated server mode**.
 That mode accepts an HTTPS API origin at login, optionally supplied through

@@ -1,0 +1,31 @@
+{
+  "version": "0.13.0+13",
+  "package": "uz.aibuxgalter.ai_buxgalter.nas13",
+  "base_commit": "902febd5bfb76b84d348afeacb5ef57011e0b38a",
+  "local_verification": {
+    "format": "passed",
+    "analyze": "No issues found",
+    "tests": 47,
+    "tests_result": "All tests passed",
+    "independent_golden_scenario": "passed",
+    "coverage_lcov_lines": 4690
+  },
+  "covered_new_scenarios": [
+    "compound journals and account effects",
+    "gross cashflow and reversal",
+    "snapshot v2 complete history and v1 compatibility",
+    "authenticated encryption, password and corruption rejection",
+    "staged encrypted restore, cancellation, pointer-write failure, rollback",
+    "recovery from unreadable current database",
+    "14 verified automatic copies and external failure",
+    "OOXML precision, codes and formula injection",
+    "real PDF DOCX XLSX generation",
+    "download menu formats and save cancellation",
+    "startup recovery through verified preview"
+  ],
+  "android_ci": {
+    "status": "pending build"
+  },
+  "physical_device_installation": "not verified",
+  "production_signing": "debug/test only"
+}

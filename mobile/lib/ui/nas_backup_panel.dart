@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:isolate';
 
 import 'package:flutter/material.dart';
 
@@ -19,7 +18,7 @@ class NasBackupPanel extends StatefulWidget {
 
 class _NasBackupPanelState extends State<NasBackupPanel> {
   AppController get c => widget.c;
-  bool busy = false;
+  bool busy = false, reviewing = false;
   List<Json> copies = [];
   @override
   void initState() {
@@ -55,6 +54,16 @@ class _NasBackupPanelState extends State<NasBackupPanel> {
     }
   }
 
+  Future<T?> review<T>(WidgetBuilder builder) async {
+    if (!mounted) return null;
+    setState(() => reviewing = true);
+    try {
+      return await showDialog<T>(context: context, builder: builder);
+    } finally {
+      if (mounted) setState(() => reviewing = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: c,
@@ -65,7 +74,7 @@ class _NasBackupPanelState extends State<NasBackupPanel> {
           'To‘liq zaxira jurnal, hisob siyosati, ma’lumotnomalar, operatsiya tarixi va yopilgan davrlarni saqlaydi. PDF, Word va Excel fayllari tiklash uchun zaxira emas.',
         ),
         const SizedBox(height: 12),
-        if (busy) const LinearProgressIndicator(),
+        if (busy && !reviewing) const LinearProgressIndicator(),
         Text('Oxirgi ichki nusxa: ${time(c.backups?.lastLocal)}'),
         Text('Oxirgi tashqi nusxa: ${time(c.backups?.lastExternal)}'),
         Text('Oxirgi qo‘lda saqlash: ${time(c.backups?.lastExport)}'),
@@ -192,16 +201,16 @@ class _NasBackupPanelState extends State<NasBackupPanel> {
   Future<void> export({required bool encrypted}) async {
     String? password;
     if (encrypted) {
-      password = await showDialog<String>(
-        context: context,
-        builder: (_) => const _BackupPasswordDialog(create: true),
+      password = await review<String>(
+        (_) => const _BackupPasswordDialog(create: true),
       );
       if (password == null || !mounted) return;
     }
     final snapshot = await c.nas!.exportSnapshot();
     final secret = password;
-    final bytes = await Isolate.run(
-      () => NasBackupCodec.encode(snapshot, password: secret),
+    final bytes = await NasBackupCodec.encodeIsolated(
+      snapshot,
+      password: secret,
     );
     if (!mounted) return;
     final date = DateTime.now()
@@ -226,15 +235,15 @@ class _NasBackupPanelState extends State<NasBackupPanel> {
     if (bytes == null || !mounted) return;
     String? password;
     if (NasBackupCodec.needsPassword(bytes)) {
-      password = await showDialog<String>(
-        context: context,
-        builder: (_) => const _BackupPasswordDialog(create: false),
+      password = await review<String>(
+        (_) => const _BackupPasswordDialog(create: false),
       );
       if (password == null || !mounted) return;
     }
     final secret = password;
-    final snapshot = await Isolate.run(
-      () => NasBackupCodec.decode(bytes, password: secret),
+    final snapshot = await NasBackupCodec.decodeIsolated(
+      bytes,
+      password: secret,
     );
     await restore(snapshot);
   }
@@ -245,9 +254,8 @@ class _NasBackupPanelState extends State<NasBackupPanel> {
       candidate = await c.prepareNasRestore(snapshot);
       if (!mounted) return;
       final info = candidate.summary;
-      final accepted = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
+      final accepted = await review<bool>(
+        (ctx) => AlertDialog(
           title: const Text('Tekshirilgan zaxirani tiklash'),
           content: SingleChildScrollView(
             child: Column(
@@ -293,9 +301,8 @@ class _NasBackupPanelState extends State<NasBackupPanel> {
   Future<void> configure() async {
     final folder = await const NasFiles().chooseFolder();
     if (folder == null || !mounted) return;
-    final password = await showDialog<String>(
-      context: context,
-      builder: (_) => const _BackupPasswordDialog(create: true),
+    final password = await review<String>(
+      (_) => const _BackupPasswordDialog(create: true),
     );
     if (password == null || !mounted) return;
     await c.backups!.configureExternal(folder, password);
@@ -306,9 +313,8 @@ class _NasBackupPanelState extends State<NasBackupPanel> {
   }
 
   Future<void> previous() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
+    final ok = await review<bool>(
+      (ctx) => AlertDialog(
         title: const Text('Oldingi ish joyi'),
         content: const Text(
           'Oldingi ma’lumotlar ochiladi. Hozirgi ish joyi ham alohida saqlanadi.',

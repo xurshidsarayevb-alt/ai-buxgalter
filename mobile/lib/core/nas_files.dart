@@ -9,7 +9,9 @@ Object nasFileError(Object error) => error is MissingPluginException
     ? FormatException(
         error.code == 'FILE_SIZE' ? 'NAS_EXPORT_SIZE' : 'NAS_BACKUP_IO',
       )
-    : error;
+    : error is FormatException && error.message.toString().startsWith('NAS_')
+    ? error
+    : const FormatException('NAS_BACKUP_IO');
 
 class NasFiles {
   const NasFiles();
