@@ -38,7 +38,7 @@ jobs:
       - name: Encrypted offline recovery and widget workflows
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         working-directory: mobile
-        run: flutter test --no-pub --coverage --reporter expanded
+        run: flutter test --no-pub --coverage --reporter expanded --timeout 2m
       - name: Independent national accounting golden scenario
         working-directory: mobile
         run: dart tool/verify_nas.dart

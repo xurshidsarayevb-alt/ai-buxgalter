@@ -11,7 +11,6 @@ import 'package:ai_buxgalter/core/controller.dart';
 import 'package:ai_buxgalter/core/nas_store.dart';
 import 'package:ai_buxgalter/core/store.dart';
 import 'package:ai_buxgalter/main.dart';
-import 'package:ai_buxgalter/ui/forms.dart';
 import 'package:ai_buxgalter/ui/nas_accounting.dart';
 import 'package:ai_buxgalter/ui/nas_widgets.dart';
 
@@ -86,10 +85,10 @@ Future<void> capture(WidgetTester t, GlobalKey key, String name) async {
   await t.pumpAndSettle();
   final boundary =
       key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  final image = await boundary.toImage(pixelRatio: 1);
-  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-  image.dispose();
   await t.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 1);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
     final f = File('test-evidence/$name.png');
     await f.parent.create(recursive: true);
     await f.writeAsBytes(bytes!.buffer.asUint8List());
@@ -191,9 +190,10 @@ void main() {
       });
       final tracking = _TrackingNas(c.store!, c.nas!.catalog);
       c.nas = tracking;
-      await t.pumpWidget(MaterialApp(home: OperationForm(c, 'CASH_OPENING')));
+      await show(t, find.text('Pul va to‘lovlar'));
+      await t.tap(find.text('Pul va to‘lovlar'));
       await t.pumpAndSettle();
-      await t.tap(find.byType(DropdownButtonFormField<String>).first);
+      await t.tap(find.byType(DropdownButtonFormField<String>).last);
       await t.pumpAndSettle();
       await t.tap(find.text('Kassa').last);
       await t.pumpAndSettle();
