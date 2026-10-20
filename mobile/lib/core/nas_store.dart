@@ -247,6 +247,9 @@ class NasStore {
         if (cash == null || cash['is_active'] == false || code != expected) {
           nasFail('NAS_CASH_ANALYTIC');
         }
+        if (isForeignCash(code) && cash['currency'] != l['currency']) {
+          nasFail('NAS_FX_ANALYTIC');
+        }
       }
       if ({'4010', '6010'}.contains(code)) {
         final parties = await db.records(
@@ -339,9 +342,16 @@ class NasStore {
     final value =
         minor(previous?['value'] ?? '0') +
         BigInt.parse(move['value_delta_minor'] as String);
+    final cost =
+        minor(previous?['cost_value'] ?? previous?['value'] ?? '0') +
+        BigInt.parse(
+          (move['cost_delta_minor'] ?? move['value_delta_minor']) as String,
+        );
     if (q.isNegative ||
         value.isNegative ||
-        (q == BigInt.zero && value != BigInt.zero)) {
+        cost.isNegative ||
+        value > cost ||
+        (q == BigInt.zero && (value != BigInt.zero || cost != BigInt.zero))) {
       nasFail('NAS_INSUFFICIENT_STOCK');
     }
     final avg = q == BigInt.zero
@@ -353,6 +363,7 @@ class NasStore {
       'product_id': move['product_id'],
       'quantity': decimalText(q, 6),
       'value': decimalText(value),
+      'cost_value': decimalText(cost),
       'stock_value': decimalText(value),
       'average_cost': decimalText(avg, 8),
       'version': (version as int) + 1,
@@ -396,6 +407,7 @@ class NasStore {
     if (source == null ||
         source['kind'] == 'CLOSING' ||
         source['kind'] == 'REVERSAL' ||
+        source['reversal_of'] != null ||
         journal.any((e) => e['reversal_of'] == entryId)) {
       nasFail('NAS_REVERSED');
     }
@@ -427,7 +439,7 @@ class NasStore {
       'date': date,
       'document': document,
       'memo': reason,
-      'kind': 'REVERSAL',
+      'kind': source['kind'] == 'QUANTITY' ? 'QUANTITY' : 'REVERSAL',
       'origin_kind': 'REVERSAL',
       'reversal_of': entryId,
       'lines': [
@@ -446,6 +458,9 @@ class NasStore {
               ),
               'value_delta_minor': (-BigInt.parse(
                 raw['value_delta_minor'] as String,
+              )).toString(),
+              'cost_delta_minor': (-BigInt.parse(
+                (raw['cost_delta_minor'] ?? raw['value_delta_minor']) as String,
               )).toString(),
             },
         ],
@@ -627,7 +642,7 @@ class NasStore {
         nasFail('NAS_EXPORT');
       }
       final original = jsonDecode(jsonEncode(e)) as Json;
-      if (original['kind'] == 'REVERSAL' &&
+      if (original['reversal_of'] != null &&
           !(await entries()).any((x) => x['id'] == original['reversal_of'])) {
         nasFail('NAS_EXPORT');
       }

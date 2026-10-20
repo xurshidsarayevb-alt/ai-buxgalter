@@ -105,6 +105,7 @@ class _OperationFormState extends State<OperationForm> {
       'STOCK_WRITE_OFF': 'inventory.write_off',
       'STOCK_TRANSFER': 'inventory.transfer',
       'STOCK_ADJUSTMENT': 'inventory.adjustment',
+      if (c.localOnly) 'STOCK_VALUATION': 'inventory.adjustment',
     }.entries)
       if (c.permissions.contains(pair.value)) pair.key,
   ];
@@ -170,6 +171,7 @@ class _OperationFormState extends State<OperationForm> {
       input('posting_date', (accounting['date'] as String?) ?? defaultDate);
       input('document', accounting['document'] as String? ?? '');
       input('tax_basis', accounting['tax_basis'] as String? ?? '');
+      input('vat_amount', accounting['vat_amount'] as String? ?? '');
       selected['tax_mode'] =
           accounting['tax_mode'] as String? ??
           (c.nasPolicies.lastOrNull?['vat_registered'] == true
@@ -283,6 +285,9 @@ class _OperationFormState extends State<OperationForm> {
         'tax_mode': selected['tax_mode'],
         'tax_basis': input('tax_basis').text.trim(),
         'vat_deductible': selected['vat_deductible'] == 'YES',
+        'vat_amount': input('vat_amount').text.trim().isEmpty
+            ? ''
+            : number(input('vat_amount').text),
         if (selected['counter_account'] != null)
           'counter_account': selected['counter_account'],
         if (selected['expense_account'] != null)
@@ -345,6 +350,27 @@ class _OperationFormState extends State<OperationForm> {
             },
         ],
         'due_date': date(),
+      };
+    }
+    if (kind == 'STOCK_VALUATION') {
+      final product = requiredId('product_id'),
+          warehouse = requiredId('warehouse_id');
+      final stock = c
+          .rows('stocks')
+          .where(
+            (s) => s['product_id'] == product && s['warehouse_id'] == warehouse,
+          )
+          .firstOrNull;
+      return {
+        'warehouse_id': warehouse,
+        'reason': requiredText('reason'),
+        'items': [
+          {
+            'product_id': product,
+            'target_value': number(input('target_value').text),
+            'expected_version': stock?['version'] ?? 0,
+          },
+        ],
       };
     }
     if (kind.startsWith('STOCK_')) {
@@ -601,12 +627,22 @@ class _OperationFormState extends State<OperationForm> {
         'warehouses',
       ),
     select('product_id', c.tr('Mahsulot', 'Товар'), 'products'),
-    amount(
-      kind == 'STOCK_ADJUSTMENT' ? 'counted_quantity' : 'quantity',
-      kind == 'STOCK_ADJUSTMENT' ? 'Sanalgan miqdor' : 'Miqdor',
-      kind == 'STOCK_ADJUSTMENT' ? 'Фактическое количество' : 'Количество',
-      initial: '1',
-    ),
+    if (kind == 'STOCK_VALUATION') ...[
+      const Text(
+        'Jami yangi balans qiymati: tannarx va sof realizatsiya qiymatining eng kami. Tiklash dastlabki tannarxdan oshmaydi; baholash hisob-kitobini hujjat izohida ko‘rsating.',
+      ),
+      amount(
+        'target_value',
+        'Yangi jami balans qiymati (UZS)',
+        'Новая балансовая стоимость',
+      ),
+    ] else
+      amount(
+        kind == 'STOCK_ADJUSTMENT' ? 'counted_quantity' : 'quantity',
+        kind == 'STOCK_ADJUSTMENT' ? 'Sanalgan miqdor' : 'Miqdor',
+        kind == 'STOCK_ADJUSTMENT' ? 'Фактическое количество' : 'Количество',
+        initial: '1',
+      ),
     if ({'STOCK_OPENING', 'STOCK_RECEIPT', 'STOCK_ADJUSTMENT'}.contains(kind))
       amount(
         'unit_cost',
@@ -743,6 +779,10 @@ class _OperationFormState extends State<OperationForm> {
         field(
           input('tax_basis'),
           'QQS imtiyozi yoki hisobga olishning asosi (zarur bo‘lsa)',
+        ),
+        field(
+          input('vat_amount'),
+          'Hujjatdagi aniq QQS summasi (ixtiyoriy; bo‘sh bo‘lsa hisoblanadi)',
         ),
       ],
       if (kind == 'STOCK_RECEIPT') ...[

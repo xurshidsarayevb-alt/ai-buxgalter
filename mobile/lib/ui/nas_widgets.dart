@@ -4,6 +4,8 @@ import '../core/nas.dart';
 
 String nasDisplay(Object? raw, {bool thousands = false}) => raw == null
     ? '—'
+    : raw == 'X'
+    ? 'x'
     : decimalText(BigInt.parse(raw as String), thousands ? 5 : 2);
 
 class NasAccountButton extends StatelessWidget {

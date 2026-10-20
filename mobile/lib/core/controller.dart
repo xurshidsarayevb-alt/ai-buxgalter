@@ -228,11 +228,12 @@ class AppController extends ChangeNotifier {
           !isCash(code)) {
         nasFail('NAS_ACCOUNT');
       }
-      data = {
-        ...data,
-        'gl_account': code,
-        'currency': data['currency'] ?? 'UZS',
-      };
+      final currency = (data['currency'] as String? ?? 'UZS').toUpperCase();
+      if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency) ||
+          (isForeignCash(code) ? currency == 'UZS' : currency != 'UZS')) {
+        nasFail('NAS_FX_ANALYTIC');
+      }
+      data = {...data, 'gl_account': code, 'currency': currency};
     }
     await store!.saveLocalRecord(resource, {
       ...data,

@@ -850,6 +850,10 @@ String kindName(AppController c, String kind) {
     'STOCK_WRITE_OFF': ['Hisobdan chiqarish', 'Списание'],
     'STOCK_TRANSFER': ['Omborlararo ko‘chirish', 'Перемещение'],
     'STOCK_ADJUSTMENT': ['Inventarizatsiya', 'Инвентаризация'],
+    'STOCK_VALUATION': [
+      'Sof realizatsiya qiymatiga baholash',
+      'Оценка по чистой стоимости реализации',
+    ],
     'CASH_OPENING': ['Pul boshlang‘ich qoldig‘i', 'Начальный остаток денег'],
     'CASH_TRANSFER': ['Hisoblararo o‘tkazma', 'Перевод'],
     'DEBT_PAYMENT': ['Qarz to‘lovi', 'Платеж по долгу'],
@@ -974,6 +978,7 @@ bool canCreate(AppController c, String kind) {
     'STOCK_WRITE_OFF': 'inventory.write_off',
     'STOCK_TRANSFER': 'inventory.transfer',
     'STOCK_ADJUSTMENT': 'inventory.adjustment',
+    'STOCK_VALUATION': 'inventory.adjustment',
     'CASH_OPENING': 'cash.opening',
     'CASH_TRANSFER': 'cash.transfer',
     'EXPENSE': 'expenses.write',

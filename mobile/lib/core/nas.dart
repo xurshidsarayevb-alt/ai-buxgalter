@@ -128,11 +128,30 @@ class NasCatalog {
       nasFail('NAS_DOCUMENT');
     }
     final kind = entry['kind'] ?? 'NORMAL';
-    if (!{'NORMAL', 'OPENING', 'CLOSING', 'REVERSAL'}.contains(kind) ||
-        (!generated && {'CLOSING', 'REVERSAL'}.contains(kind))) {
+    if (!{
+          'NORMAL',
+          'OPENING',
+          'CLOSING',
+          'REVERSAL',
+          'QUANTITY',
+        }.contains(kind) ||
+        (!generated && {'CLOSING', 'REVERSAL', 'QUANTITY'}.contains(kind))) {
       nasFail('NAS_RESERVED_KIND');
     }
     final lines = (entry['lines'] as List? ?? []).cast<NasJson>();
+    if (kind == 'QUANTITY') {
+      final moves = (entry['stock_movements'] as List? ?? []).cast<NasJson>();
+      if (!generated ||
+          lines.isNotEmpty ||
+          moves.isEmpty ||
+          moves.any(
+            (m) =>
+                BigInt.parse(m['value_delta_minor'] as String) != BigInt.zero,
+          )) {
+        nasFail('NAS_LINES');
+      }
+      return;
+    }
     if (lines.length < 2 || lines.length > 500) nasFail('NAS_LINES');
     var debit = BigInt.zero, credit = BigInt.zero, internal = 0;
     for (final line in lines) {
@@ -252,6 +271,7 @@ NasJson validatePolicy(NasJson source, NasCatalog catalog) {
   final date = policy['effective_from'] as String? ?? '';
   catalog.requireDate(date);
   final start = nasDate(policy['books_start'] as String? ?? '');
+  catalog.requireDate(start);
   if (start.compareTo(date) > 0 ||
       !{'TURNOVER', 'PROFIT'}.contains(policy['regime']) ||
       policy['vat_registered'] is! bool ||
@@ -657,6 +677,24 @@ class NasReports {
       (n, r) => n + BigInt.parse(r['credit_minor'] as String),
     );
     final checks = <String, String>{
+      'inventory_difference_minor':
+          ((closingAmounts['2910'] ?? BigInt.zero) -
+                  entries
+                      .where((e) => (e['date'] as String).compareTo(to) <= 0)
+                      .fold<BigInt>(
+                        BigInt.zero,
+                        (n, e) =>
+                            n +
+                            (e['stock_movements'] as List? ?? []).fold<BigInt>(
+                              BigInt.zero,
+                              (v, m) =>
+                                  v +
+                                  BigInt.parse(
+                                    m['value_delta_minor'] as String,
+                                  ),
+                            ),
+                      ))
+              .toString(),
       'trial_difference_minor': (drTotal - crTotal).toString(),
       'balance_difference_minor': (balanceEnd['400']! - balanceEnd['780']!)
           .toString(),
@@ -811,6 +849,7 @@ String nasErrorText(String code) =>
           'Nusxa faqat ma’lumotlari bo‘lmagan ish joyiga tiklanadi.',
       'NAS_CLOSE_FUTURE': 'Faqat yakunlangan yilni yopish mumkin.',
       'NAS_NO_CHANGE': 'Hisobga olinadigan noldan katta o‘zgarish yo‘q.',
+      'NAS_NRV_LIMIT': 'Yangi balans qiymati dastlabki tannarxdan oshmaydi; qoldiq miqdori noldan katta bo‘lsin.',
       'NAS_NUMBER':
           'Sonni to‘g‘ri kiriting; pul summasi ko‘pi bilan 2 kasr xonali.',
       'NAS_DATE': 'Sanani YYYY-MM-DD shaklida kiriting.',

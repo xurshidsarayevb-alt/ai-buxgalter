@@ -54,6 +54,10 @@ def build(source):
     official = tables("reports3567")
     forms = {k: report_rows(official[n]["rows"]) for k, n in
              [("balance", 1), ("profit", 5), ("equity", 8), ("cash_flow", 11), ("fx_cash", 12)]}
+    for row in forms['profit']:
+        code = row['code']
+        row['presentation'] = ('INCOME' if code in {'010','090','110','120','130','140','150','160'}
+                               else 'EXPENSE' if code in {'020','040','050','060','070','170','180','190','200','210','250','260'} else 'NET')
     # D-C signed balances. Group selectors expand to posting accounts, never to a group posting.
     balance = {
         "010": [("0100",1),("0300",1)], "011":[("0200",-1)],

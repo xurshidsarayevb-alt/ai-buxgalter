@@ -198,7 +198,7 @@ void main() {
       await t.tap(find.text('Kassa').last);
       await t.pumpAndSettle();
       await enter(t, 'Summa (UZS)', '100');
-    await enter(t, 'Sabab', 'Ochilish hujjati');
+      await enter(t, 'Sabab', 'Ochilish hujjati');
       await enter(t, 'Asos hujjati raqami', 'OCH-1');
       await show(t, find.byType(NasAccountButton));
       await t.tap(find.byType(NasAccountButton));
@@ -207,9 +207,9 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.textContaining('8330 ·').last);
       await t.pumpAndSettle();
-    await show(t, find.text('Ko‘rib chiqish va tasdiqlash'));
+      await show(t, find.text('Ko‘rib chiqish va tasdiqlash'));
       await t.runAsync(() async {
-      await t.tap(find.text('Ko‘rib chiqish va tasdiqlash'));
+        await t.tap(find.text('Ko‘rib chiqish va tasdiqlash'));
         await tracking.quoted;
       });
       await t.pumpAndSettle();

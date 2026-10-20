@@ -857,6 +857,7 @@ class _NasReportPageState extends State<NasReportPage> {
   String _checkName(String key) =>
       const {
         'trial_difference_minor': 'Debet = kredit',
+        'inventory_difference_minor': '2910 = ombordagi balans qiymati',
         'balance_difference_minor': 'Aktiv = kapital + majburiyat',
         'opening_balance_difference_minor': 'Ochilish balansi',
         'cash_difference_minor': 'Pul oqimi = pul qoldig‘i o‘zgarishi',
@@ -891,7 +892,12 @@ class _NasReportPageState extends State<NasReportPage> {
       : type == 'balance'
       ? ['Davr boshiga', 'Davr oxiriga']
       : type == 'profit'
-      ? ['O‘tgan yil shu davr', 'Hisobot davri']
+      ? [
+          'O‘tgan: daromad',
+          'O‘tgan: xarajat',
+          'Joriy: daromad',
+          'Joriy: xarajat',
+        ]
       : type == 'cash_flow'
       ? ['Kirim', 'Chiqim']
       : ['Miqdori'];
@@ -910,7 +916,23 @@ class _NasReportPageState extends State<NasReportPage> {
       ];
     }
     if (type == 'balance') return [row['opening_minor'], row['current_minor']];
-    if (type == 'profit') return [row['previous_minor'], row['current_minor']];
+    if (type == 'profit') {
+      List<Object?> period(Object? raw) {
+        if (raw == null) return [null, null];
+        final amount = BigInt.parse(raw as String), side = row['presentation'];
+        if (side == 'INCOME') return [raw, 'X'];
+        if (side == 'EXPENSE') return ['X', raw];
+        return [
+          amount.isNegative ? '0' : raw,
+          amount.isNegative ? (-amount).toString() : '0',
+        ];
+      }
+
+      return [
+        ...period(row['previous_minor']),
+        ...period(row['current_minor']),
+      ];
+    }
     if (type == 'cash_flow') {
       final amount = BigInt.parse(row['current_minor'] as String);
       return [

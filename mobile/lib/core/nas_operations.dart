@@ -111,12 +111,27 @@ class NasOperationPlanner {
       return q == oldQ ? oldV : roundRatio(oldV * q, oldQ);
     }
 
-    void move(NasJson s, BigInt q, BigInt value) => moves.add({
+    BigInt originalCost(NasJson s, BigInt q) {
+      final oldQ = scaled(s['quantity'] as String, 6),
+          cost = minor(s['cost_value'] ?? s['value'] ?? '0');
+      if (q > oldQ || oldQ == zero) nasFail('NAS_INSUFFICIENT_STOCK');
+      return q == oldQ ? cost : roundRatio(cost * q, oldQ);
+    }
+
+    void move(NasJson s, BigInt q, BigInt value, {BigInt? cost}) => moves.add({
       'stock_id': s['id'],
       'warehouse_id': s['warehouse_id'],
       'product_id': s['product_id'],
       'quantity_delta': decimalText(q, 6),
       'value_delta_minor': value.toString(),
+      'cost_delta_minor':
+          (cost ??
+                  (q.isNegative
+                      ? -originalCost(s, -q)
+                      : q == zero
+                      ? zero
+                      : value))
+              .toString(),
       'expected_version': s['version'] ?? 0,
     });
     NasJson inventoryAnalytic(NasJson s) => {
@@ -140,6 +155,24 @@ class NasOperationPlanner {
         purchase: purchase,
         deductible: purchase && deductible,
       );
+      if ((a['vat_amount'] as String? ?? '').isNotEmpty) {
+        if (mode != 'STANDARD' ||
+            (a['tax_basis'] as String? ?? '').trim().isEmpty) {
+          nasFail('NAS_VAT_DEDUCTION');
+        }
+        final actual = minor(a['vat_amount']);
+        final tolerance = BigInt.from((payload['items'] as List?)?.length ?? 1);
+        if (actual > gross ||
+            (actual - BigInt.parse(result['vat_minor'] as String)).abs() >
+                tolerance) {
+          nasFail('NAS_VAT_MODE');
+        }
+        result['vat_minor'] = actual.toString();
+        result['base_minor'] = (gross - actual).toString();
+        result['deductible_minor'] = (purchase && deductible ? actual : zero)
+            .toString();
+        result['document_amount'] = true;
+      }
       tax = {
         ...result,
         'type': 'VAT',
@@ -215,6 +248,32 @@ class NasOperationPlanner {
         cash(payment['account_id'], amount, '010', incoming: true);
         if (analytic != null) add('4010', zero, amount, analytic);
       }
+    } else if (kind == 'STOCK_VALUATION') {
+      final item = (payload['items'] as List).cast<NasJson>().single;
+      final s = stock(payload['warehouse_id'], item['product_id']);
+      if (item['expected_version'] != s['version']) nasFail('NAS_STOCK_ORDER');
+      final target = minor(item['target_value']),
+          old = minor(s['value']),
+          cost = minor(s['cost_value'] ?? s['value']);
+      if (scaled(s['quantity'] as String, 6) <= zero || target > cost) {
+        nasFail('NAS_NRV_LIMIT');
+      }
+      final delta = target - old;
+      if (delta == zero) nasFail('NAS_NO_CHANGE');
+      move(s, zero, delta, cost: zero);
+      add(
+        '2910',
+        delta.isNegative ? zero : delta,
+        delta.isNegative ? -delta : zero,
+        inventoryAnalytic(s),
+      );
+      add(
+        delta.isNegative ? '9430' : '9120',
+        delta.isNegative ? -delta : zero,
+        delta.isNegative ? zero : delta,
+      );
+      entry['valuation_basis'] =
+          'BHMS-4/3259: 56, 57, 60; lower of original cost and NRV';
     } else if (kind.startsWith('STOCK_')) {
       final items = (payload['items'] as List? ?? []).cast<NasJson>();
       if (items.length != 1) nasFail('NAS_LINES');
@@ -238,7 +297,8 @@ class NasOperationPlanner {
               BigInt.from(10).pow(12),
             )
           : outgoing(s, q.abs());
-      if (value <= zero) nasFail('NAS_NUMBER');
+      if (incoming && value <= zero) nasFail('NAS_NUMBER');
+      if (!incoming && value == zero) entry['kind'] = 'QUANTITY';
       if (kind == 'STOCK_TRANSFER') {
         if (payload['warehouse_id'] == payload['destination_warehouse_id']) {
           nasFail('NAS_CATALOG');
@@ -248,7 +308,7 @@ class NasOperationPlanner {
           item['product_id'],
         );
         move(s, -q, -value);
-        move(destination, q, value);
+        move(destination, q, value, cost: originalCost(s, q));
         add('2910', value, zero, inventoryAnalytic(destination));
         add('2910', zero, value, inventoryAnalytic(s));
       } else if (kind == 'STOCK_RECEIPT') {

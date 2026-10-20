@@ -172,6 +172,134 @@ String reportRow(Json report, String form, String code) =>
 
 void main() {
   test(
+    'NRV write-down, cost-limited reversal and zero-value stock movements',
+    () async {
+      final f = await fixture();
+      addTearDown(f.db.close);
+      await opening(f);
+      await purchase(f);
+      Future<void> value(String target, String doc) async {
+        final s = (await f.db.records('stocks'))
+            .firstWhere((s) => s['warehouse_id'] == 'w');
+        await f.command('STOCK_VALUATION', {
+          'warehouse_id': 'w',
+          'reason': 'Sof realizatsiya qiymati dalolatnomasi',
+          'accounting': metadata(doc),
+          'items': [
+            {
+              'product_id': 'p',
+              'target_value': target,
+              'expected_version': s['version'],
+            },
+          ],
+        });
+      }
+
+      await value('60', 'NRV-1');
+      await sale(f);
+      await value('50', 'NRV-2');
+      var stock = (await f.db.records('stocks')).single;
+      expect(stock['value'], '50.00');
+      expect(stock['cost_value'], '50.00');
+      expect(
+        reportRow(
+          await f.nas.reports('2025-01-01', '2025-12-31'),
+          'profit',
+          '270',
+        ),
+        '45000',
+      );
+      await expectLater(
+        value('51', 'BAD-NRV'),
+        throwsA(nasError('NAS_NRV_LIMIT')),
+      );
+      await value('0', 'NRV-ZERO');
+      await f.command('STOCK_TRANSFER', {
+        'warehouse_id': 'w',
+        'destination_warehouse_id': 'w2',
+        'reason': 'Qiymati nol tovarni ko‘chirish',
+        'items': [
+          {'product_id': 'p', 'quantity': '5'},
+        ],
+        'accounting': metadata('ZERO-TR'),
+      });
+      await f.command('STOCK_WRITE_OFF', {
+        'warehouse_id': 'w2',
+        'reason': 'Yaroqsiz tovar dalolatnomasi',
+        'items': [
+          {'product_id': 'p', 'quantity': '5'},
+        ],
+        'accounting': metadata('ZERO-OUT', counter: '9430'),
+      });
+      expect(
+        (await f.nas.entries()).where((e) => e['kind'] == 'QUANTITY'),
+        hasLength(2),
+      );
+      for (stock in await f.db.records('stocks')) {
+        expect(stock['quantity'], '0.000000');
+        expect(stock['value'], '0.00');
+        expect(stock['cost_value'], '0.00');
+      }
+      final report = await f.nas.reports('2025-01-01', '2025-12-31');
+      expect(report['checks'].values, everyElement('0'));
+    },
+  );
+  test('foreign currency valuation is separate from real cash flow', () async {
+    final f = await fixture();
+    addTearDown(f.db.close);
+    await f.db.saveLocalRecord('accounts', {
+      'id': 'usd',
+      'name': 'USD bank',
+      'gl_account': '5210',
+      'currency': 'USD',
+      'type': 'BANK',
+    });
+    await f.nas.postManual({
+      'id': 'FX-OPEN',
+      'date': '2025-01-01',
+      'document': 'FX-OPEN',
+      'memo': 'CBR kursi bilan boshlang‘ich qoldiq',
+      'kind': 'OPENING',
+      'lines': [
+        {
+          'account': '5210',
+          'debit': '1000000',
+          'credit': '0',
+          'cash_account_id': 'usd',
+          'currency': 'USD',
+          'foreign_amount': '100',
+          'exchange_rate': '10000',
+        },
+        {'account': '8330', 'debit': '0', 'credit': '1000000'},
+      ],
+    });
+    await f.nas.postManual({
+      'id': 'FX-REVALUE',
+      'date': '2025-02-10',
+      'document': 'FX-CBR',
+      'memo': 'CBR 10100 kurs bo‘yicha qayta baholash',
+      'kind': 'NORMAL',
+      'lines': [
+        {
+          'account': '5210',
+          'debit': '10000',
+          'credit': '0',
+          'cash_account_id': 'usd',
+          'cash_flow': 'FX',
+          'currency': 'USD',
+          'foreign_amount': '0',
+          'exchange_rate': '10100',
+        },
+        {'account': '9540', 'debit': '0', 'credit': '10000'},
+      ],
+    });
+    final report = await f.nas.reports('2025-01-01', '2025-12-31');
+    expect(reportRow(report, 'cash_flow', '220'), '0');
+    expect(reportRow(report, 'cash_flow', '221'), '1000000');
+    expect(reportRow(report, 'fx_cash', '280'), '1000000');
+    expect(report['checks'].values, everyElement('0'));
+  });
+  test(
     'independent journal/report/year-close golden scenario',
     independent.main,
   );
@@ -375,8 +503,19 @@ void main() {
         'REV-SALE',
         'Xato savdo',
       );
-      // The reverse movement is later too; the receipt cannot be repriced through later history.
       expect((await f.db.records('stocks')).single['quantity'], '10.000000');
+      await f.nas.reverse(
+        buy['id'] as String,
+        '2025-02-12',
+        'REV-BUY-2',
+        'Savdo ham qaytarildi',
+      );
+      expect((await f.db.records('stocks')).single['quantity'], '0.000000');
+      expect(
+        (await f.db.records('accounts'))
+            .firstWhere((a) => a['id'] == 'bank')['current_balance'],
+        '1000.00',
+      );
       expect(
         (await f.nas.reports('2025-01-01', '2025-12-31'))['checks'].values,
         everyElement('0'),
