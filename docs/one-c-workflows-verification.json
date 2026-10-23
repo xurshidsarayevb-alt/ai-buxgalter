@@ -53,9 +53,43 @@
     "spreadsheet_review": "Cell types and all three sheet balances verified with openpyxl; Calc print view inspected. Long merged titles wrap with computed row heights."
   },
   "ci": {
-    "status": "pending",
+    "status": "success",
     "workflow": ".github/workflows/mobile.yml",
-    "user_authorization": "User approved repository writes, verified main integration, APK build and retention with Go after explicit permission request."
+    "run_id": 40024785767,
+    "job_id": 120658122169,
+    "url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/40024785767",
+    "source_commit": "fe7995c263a9814b4ba9a2c61d8b5d5bc91e3866",
+    "format": "passed",
+    "analyze": "passed",
+    "tests": 61,
+    "independent_golden": "passed",
+    "apk_build": "passed",
+    "log_evidence": [
+      "2026-10-23T21:11:43.4241136Z No issues found! (ran in 9.5s)",
+      "2026-10-23T21:12:32.6128704Z Shell: NAS independent golden scenario passed: entries, VAT, balance, profit, equity, cash, year close, historical chart, exact arithmetic.",
+      "2026-10-23T21:12:36.4311483Z 00:41 +61: All tests passed!",
+      "2026-10-23T21:12:36.9306891Z NAS independent golden scenario passed: entries, VAT, balance, profit, equity, cash, year close, historical chart, exact arithmetic.",
+      "2026-10-23T21:17:26.4264397Z ✓ Built build/app/outputs/flutter-apk/app-debug.apk"
+    ],
+    "artifact": {
+      "id": 12531589877,
+      "name": "mobile-android-verification",
+      "size_in_bytes": 91310010,
+      "url": "https://api.github.com/repos/xurshidsarayevb-alt/ai-buxgalter/actions/artifacts/12531589877",
+      "archive_download_url": "https://api.github.com/repos/xurshidsarayevb-alt/ai-buxgalter/actions/artifacts/12531589877/zip",
+      "expired": false,
+      "created_at": "2026-10-23T21:17:32Z",
+      "expires_at": "2026-11-06T21:17:26Z",
+      "updated_at": "2026-10-23T21:17:32Z",
+      "digest": "sha256:defdcdaa9717b81cd05f20c8985c0d07095a69262eb7b1b8c24f72408eeb90ea",
+      "workflow_run": {
+        "id": 40024785767,
+        "repository_id": 1405430011,
+        "head_repository_id": 1405430011,
+        "head_branch": "feat/one-c-workflow-014",
+        "head_sha": "fe7995c263a9814b4ba9a2c61d8b5d5bc91e3866"
+      }
+    }
   },
   "limitations": [
     "Automated analyses of 40 public videos; no complete verified transcripts. Lesson 25 unrelated analysis rejected; partial timing coverage flagged in source index.",
@@ -64,7 +98,51 @@
     "Existing manual material balances require reviewed reconciliation when enabling quantity stock tracking."
   ],
   "apk": {
-    "built": false,
-    "status": "pending_ci"
+    "built": true,
+    "filename": "AI-Buxgalter-BHMS-0.14.0-test.apk",
+    "size_bytes": 174888301,
+    "sha256": "4a600bb2aa2a217899018eb94f74c045964883c6b5b531acde033740d540726a",
+    "manifest": {
+      "package": "uz.aibuxgalter.ai_buxgalter.nas14",
+      "versionName": "0.14.0",
+      "versionCode": 14,
+      "label": "AI Buxgalter BHMS 0.14",
+      "minSdkVersion": 24,
+      "targetSdkVersion": 36,
+      "allowBackup": false,
+      "usesCleartextTraffic": false,
+      "debuggable": true
+    },
+    "zip_crc": "passed",
+    "embedded_assets_match_source": {
+      "assets/nas/uz-2025.json": "8753216fb71004951a04150d3a2c7ce54796c8ed799bfbccb66bbd68526dc262",
+      "assets/fonts/DejaVuSans.ttf": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280",
+      "assets/fonts/DejaVuSans-Bold.ttf": "5c1247acef7f2b8522a31742c76d6adcb5569bacc0be7ceaa4dc39dd252ce895"
+    },
+    "native_libraries": [
+      "lib/arm64-v8a/libVkLayer_khronos_validation.so",
+      "lib/arm64-v8a/libdartjni.so",
+      "lib/arm64-v8a/libflutter.so",
+      "lib/arm64-v8a/libsqlite3mc.so",
+      "lib/armeabi-v7a/libdartjni.so",
+      "lib/armeabi-v7a/libflutter.so",
+      "lib/armeabi-v7a/libsqlite3mc.so",
+      "lib/x86_64/libdartjni.so",
+      "lib/x86_64/libflutter.so",
+      "lib/x86_64/libsqlite3mc.so"
+    ],
+    "physical_device_installation": "not performed in this environment"
+  },
+  "source_commit": "fe7995c263a9814b4ba9a2c61d8b5d5bc91e3866",
+  "source_verification": {
+    "source_commit": "fe7995c263a9814b4ba9a2c61d8b5d5bc91e3866",
+    "source_mobile_tree": "83da1ba69157672f5d9656a223834e102939ac7c",
+    "changed_files_match": 23,
+    "unrelated_files_preserved": 377
+  },
+  "retention": {
+    "status": "pending",
+    "workflow": ".github/workflows/nas-package.yml",
+    "public_release": false
   }
 }
