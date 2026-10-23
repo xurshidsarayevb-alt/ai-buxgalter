@@ -1,33 +1,38 @@
 # AI Buxgalter mobile
 
-## Account-free BHMS Android build — 0.13.0+13
+## Account-free BHMS Android build — 0.14.0+14
 
 The app opens its local workspace without an account, password or server
 address. Start at **Milliy hisob va hisobotlar → Hisob siyosati**. Android 7+;
-package `uz.aibuxgalter.ai_buxgalter.nas13`, debug label **AI Buxgalter BHMS** (App info: version **0.13.0**).
-It installs alongside 0.12. Do not uninstall the old app: export its JSON and
-restore it in 0.13. Existing data is not migrated automatically.
+package `uz.aibuxgalter.ai_buxgalter.nas14`, debug label **AI Buxgalter BHMS 0.14** (App info: version **0.14.0**).
+It installs alongside earlier versions. Do not uninstall the old app: export a portable .aib or JSON backup and
+restore it in 0.14. Existing data is not migrated automatically.
 
-This version adds compound-entry explanations and templates, gross cashflow
-columns, actual PDF/DOCX/XLSX exports for reports, journal and operational data,
-14 rotating encrypted backups, optional daily external-folder copies while
-the app runs, and verified restore into a separate encrypted workspace.
+This version adds multi-line stock receipts (up to 100 distinct products),
+material 1010 / finished-goods 2810 / merchandise 2910 classification,
+exact invoice VAT allocation, account cards and expanded analytic turnover,
+and reviewed monthly closing to 9910 with period locks. Annual reformation
+to 8710 remains in year close. All account-card results export as real
+PDF/DOCX/XLSX. Existing compound-entry explanations, 14 rotating encrypted
+backups, optional daily external-folder copies while the app runs, and
+verified restore into a separate encrypted workspace remain available.
 The previous workspace remains available. Recovery is accessible even if the
 current database cannot open. Portable `.aib` backups use AES-256-GCM with
 PBKDF2-HMAC-SHA256 (600,000 iterations); JSON is explicitly unencrypted.
 Internal backups do not survive app-data deletion. Save an external file and
 its password before erasing storage. File limit is 64 MiB (snapshot 48 MiB).
 
-Read the [new literature analysis](../docs/literature-exports-backup-analysis.md),
+Read the [playlist analysis](../docs/one-c-playlist-analysis.md),
+[0.14 workflow guide](../docs/one-c-workflows-handoff.md),
 [export/backup usage](../docs/exports-backup-handoff.md), and
-[verification evidence](../docs/exports-backup-verification.json).
+[verification evidence](../docs/one-c-workflows-verification.json).
 The versioned BHMS chart, AVECO/NRV, taxes, journal and four draft financial
 statements remain local. This journal does not synchronize with the backend.
 Reporting is a review draft, not a tax filing. Payroll and production templates
 are not complete automatic subsystems. AI and OCR remain in the web client.
 
 Flutter 3.47.5 / Dart 3.13.4. Local verification: formatting, static analysis,
-47 tests and an independent fixed-number accounting scenario. CI builds the
+61 tests and an independent fixed-number accounting scenario. CI builds the
 Android debug APK; see the evidence file for its immutable source and digest.
 
 ```bash

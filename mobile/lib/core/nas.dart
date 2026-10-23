@@ -53,6 +53,43 @@ String dayBefore(String date) =>
 bool isCash(String code) =>
     {'50', '51', '52', '55', '56', '57'}.contains(code.substring(0, 2));
 bool isForeignCash(String code) => {'5020', '5210', '5220'}.contains(code);
+const inventoryAccounts = {
+  '1010': 'Xomashyo va materiallar',
+  '2810': 'Ombordagi tayyor mahsulot',
+  '2910': 'Ombordagi tovarlar',
+};
+
+String inventoryAccount(NasJson product) {
+  final code = product['inventory_account'] as String? ?? '2910';
+  if (!inventoryAccounts.containsKey(code)) nasFail('NAS_INVENTORY_ACCOUNT');
+  return code;
+}
+
+// Largest remainders preserve the invoice total exactly, including one tiyin.
+List<BigInt> allocateMinor(BigInt total, List<BigInt> weights) {
+  final sum = weights.fold(BigInt.zero, (a, b) => a + b);
+  if (weights.isEmpty ||
+      weights.any((v) => v.isNegative) ||
+      sum <= BigInt.zero ||
+      total.isNegative ||
+      total > sum) {
+    nasFail('NAS_NUMBER');
+  }
+  final result = [for (final w in weights) total * w ~/ sum];
+  final order = List.generate(weights.length, (i) => i)
+    ..sort((a, b) {
+      final cmp = (total * weights[b] % sum).compareTo(
+        total * weights[a] % sum,
+      );
+      return cmp != 0 ? cmp : a.compareTo(b);
+    });
+  final left = (total - result.fold(BigInt.zero, (a, b) => a + b)).toInt();
+  for (var i = 0; i < left; i++) {
+    result[order[i]] += BigInt.one;
+  }
+  return result;
+}
+
 bool selects(String selector, String code) => selector.endsWith('00')
     ? code.length == 4 && code.startsWith(selector.substring(0, 2))
     : selector == code;
@@ -686,25 +723,33 @@ class NasReports {
       BigInt.zero,
       (n, r) => n + BigInt.parse(r['credit_minor'] as String),
     );
+    final inventoryByAccount = <String, BigInt>{'2910': BigInt.zero};
+    for (final e in entries.where(
+      (e) => (e['date'] as String).compareTo(to) <= 0,
+    )) {
+      for (final m in e['stock_movements'] as List? ?? []) {
+        final code = m['inventory_account'] as String? ?? '2910';
+        inventoryByAccount[code] =
+            (inventoryByAccount[code] ?? BigInt.zero) +
+            BigInt.parse(m['value_delta_minor'] as String);
+      }
+    }
+    for (final code in ['1010', '2810']) {
+      if (!inventoryByAccount.containsKey(code) &&
+          (closingAmounts[code] ?? BigInt.zero) != BigInt.zero) {
+        warnings.add(
+          '$code qoldig‘i faqat bosh kitobda yuritilgan; miqdoriy ombor nusxasiga kirmaydi.',
+        );
+      }
+    }
     final checks = <String, String>{
-      'inventory_difference_minor':
-          ((closingAmounts['2910'] ?? BigInt.zero) -
-                  entries
-                      .where((e) => (e['date'] as String).compareTo(to) <= 0)
-                      .fold<BigInt>(
-                        BigInt.zero,
-                        (n, e) =>
-                            n +
-                            (e['stock_movements'] as List? ?? []).fold<BigInt>(
-                              BigInt.zero,
-                              (v, m) =>
-                                  v +
-                                  BigInt.parse(
-                                    m['value_delta_minor'] as String,
-                                  ),
-                            ),
-                      ))
-              .toString(),
+      'inventory_difference_minor': inventoryByAccount.entries
+          .fold<BigInt>(
+            BigInt.zero,
+            (n, e) =>
+                n + ((closingAmounts[e.key] ?? BigInt.zero) - e.value).abs(),
+          )
+          .toString(),
       'trial_difference_minor': (drTotal - crTotal).toString(),
       'balance_difference_minor': (balanceEnd['400']! - balanceEnd['780']!)
           .toString(),
@@ -811,8 +856,15 @@ class NasReports {
     };
   }
 
-  NasJson closingEntry(int year, String id, String document, String memo) {
-    final date = '$year-12-31';
+  NasJson closingEntry(
+    int year,
+    String id,
+    String document,
+    String memo, {
+    String? through,
+    bool reformEquity = true,
+  }) {
+    final date = through ?? '$year-12-31';
     catalog.requireDate(date);
     final chart = catalog.accounts(date),
         amounts = balances(
@@ -841,7 +893,7 @@ class NasReports {
       });
     }
     result -= (amounts['9910'] ?? BigInt.zero);
-    if (result != BigInt.zero) {
+    if (reformEquity && result != BigInt.zero) {
       lines.add({
         'account': '9910',
         'debit': decimalText(result.isNegative ? BigInt.zero : result),
@@ -861,12 +913,24 @@ class NasReports {
       'kind': 'CLOSING',
       'lines': lines,
       'year': year,
+      if (!reformEquity) 'origin_kind': 'MONTH_CLOSE',
     };
   }
 }
 
 String nasErrorText(String code) =>
     const {
+      'NAS_INVENTORY_ACCOUNT':
+          'Mahsulot uchun 1010, 2810 yoki 2910 hisobini tanlang.',
+      'NAS_INVENTORY_CHANGED': 'Mahsulotning ombor hisobi avvalgi harakatga mos emas. Kartochka va hujjatni tekshiring.',
+      'NAS_INVENTORY_SALE': 'Material uchun boshqa aktivni realizatsiya qilish hujjati kerak. Ushbu sotuv shakli tovar va tayyor mahsulot uchun.',
+      'NAS_PERIOD_FUTURE': 'Faqat tugagan oyni tanlang: YYYY-MM.',
+      'NAS_PERIOD_YEAR': 'Dekabrni yopish uchun Yakunlangan yilni yopish amalidan foydalaning.',
+      'NAS_PERIOD_REVIEW': 'Amortizatsiya, ish haqi, soliq va xarajat taqsimoti tekshirilganini tasdiqlang.',
+      'NAS_PERIOD_PENDING':
+          'Ko‘rib chiqilmagan qoralamalar bor. Avval ularni tekshiring.',
+      'NAS_PERIOD_CHANGED':
+          'Nazoratdan keyin ma’lumotlar o‘zgardi. Davrni qayta tekshiring.',
       'NAS_EXPORT_SIZE': 'Fayl hajmi chegaradan oshdi. Tayyor fayl 64 MiB, zaxira mazmuni 48 MiBdan kichik bo‘lsin.',
       'NAS_FILE_PLATFORM': 'Tizim fayl oynasi ushbu qurilmada mavjud emas. Android ilovasida faylni saqlang yoki oching.',
       'NAS_BACKUP_INVALID': 'Zaxira fayli buzilgan yoki tekshiruvdan o‘tmadi. Boshqa nusxani tanlang; joriy hisob o‘zgartirilmadi.',

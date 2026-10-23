@@ -12,6 +12,8 @@ import '../core/nas_files.dart';
 import '../core/nas_journal.dart';
 import 'nas_backup_panel.dart';
 import 'nas_exports.dart';
+import 'nas_analysis_page.dart';
+import 'nas_period_page.dart';
 import 'app.dart';
 import 'forms.dart';
 import 'nas_widgets.dart';
@@ -86,6 +88,16 @@ class NasAccountingPage extends StatelessWidget {
             Icons.assessment_outlined,
             'Hisobotlar va aylanma-saldo',
             () => _open(context, NasReportPage(c)),
+          ),
+          _button(
+            Icons.manage_search,
+            'Hisobvaraq kartasi va analitika',
+            () => _open(context, NasAnalysisPage(c)),
+          ),
+          _button(
+            Icons.event_available,
+            'Oyni tekshirish va yopish',
+            () => _open(context, NasPeriodPage(c)),
           ),
           _button(
             Icons.calculate_outlined,
@@ -639,6 +651,16 @@ class NasJournalPage extends StatelessWidget {
                   'Mahalliy hisob',
             ),
           ),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => NasAnalysisPage(c, account: account),
+              ),
+            ),
+            icon: const Icon(Icons.manage_search),
+            label: const Text('Davr va analitika bo‘yicha karta'),
+          ),
           if (account == null)
             OutlinedButton.icon(
               onPressed: () async {
@@ -923,7 +945,8 @@ class _NasReportPageState extends State<NasReportPage> {
   String _checkName(String key) =>
       const {
         'trial_difference_minor': 'Debet = kredit',
-        'inventory_difference_minor': '2910 = ombordagi balans qiymati',
+        'inventory_difference_minor':
+            'Ombor analitikasi = ombordagi balans qiymati',
         'balance_difference_minor': 'Aktiv = kapital + majburiyat',
         'opening_balance_difference_minor': 'Ochilish balansi',
         'cash_difference_minor': 'Pul oqimi = pul qoldig‘i o‘zgarishi',

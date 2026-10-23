@@ -446,6 +446,12 @@ class AppController extends ChangeNotifier {
       }
       data = {...data, 'gl_account': code, 'currency': currency};
     }
+    if (type == 'products') {
+      final code = inventoryAccount(data),
+          unit = (data['unit'] as String? ?? 'dona').trim();
+      if (unit.isEmpty || unit.length > 20) nasFail('NAS_CATALOG');
+      data = {...data, 'inventory_account': code, 'unit': unit};
+    }
     await store!.saveLocalRecord(resource, {
       ...data,
       'id': const Uuid().v4(),
@@ -726,6 +732,23 @@ class AppController extends ChangeNotifier {
 
   Future<void> closeNasYear(int year, String document, String reason) async {
     await nas!.closeYear(year, document, reason);
+    await reload();
+  }
+
+  Future<void> closeNasMonth(
+    String month,
+    String document,
+    String reason,
+    String expectedSeal,
+    bool reviewed,
+  ) async {
+    await nas!.closeMonth(
+      month,
+      document,
+      reason,
+      expectedSeal: expectedSeal,
+      reviewed: reviewed,
+    );
     await reload();
   }
 

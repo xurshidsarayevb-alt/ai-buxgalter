@@ -1,0 +1,70 @@
+{
+  "version": "0.14.0+14",
+  "package": "uz.aibuxgalter.ai_buxgalter.nas14",
+  "label": "AI Buxgalter BHMS 0.14",
+  "base_commit": "5fc5fbce8d9981bee34115a867e76c8193f6f991",
+  "verification_date_utc": "2026-10-23",
+  "baseline_tests": 47,
+  "new_tests": 14,
+  "total_tests": 61,
+  "local": {
+    "format": "passed",
+    "analyze": "No issues found",
+    "tests": "61 passed",
+    "independent_golden": "passed",
+    "logs": {
+      "analyze-final": {
+        "sha256": "402e509b5398945674d8023d7b54da306e2c15602e4b58207f180df3b5867378",
+        "tail": "No issues found! (ran in 4.5s)"
+      },
+      "tests-final": {
+        "sha256": "92ddf5d62039f26dd035ab6391c87d1a1f7026265e58d2c34d219c40d23fecf3",
+        "tail": "00:27 +61: All tests passed!"
+      },
+      "golden-final": {
+        "sha256": "88fcfc22d90330351ed4ec2daa2477972d6beafdcf99d8b6f1946cd94a85fd7c",
+        "tail": "NAS independent golden scenario passed: entries, VAT, balance, profit, equity, cash, year close, historical chart, exact arithmetic."
+      }
+    }
+  },
+  "new_test_files": [
+    "mobile/test/one_c_workflows_test.dart",
+    "mobile/test/one_c_widget_test.dart"
+  ],
+  "exports": {
+    "formats": [
+      "PDF",
+      "DOCX",
+      "XLSX"
+    ],
+    "fixtures": [
+      "account-card",
+      "analytic-turnover"
+    ],
+    "expected_account_4010": {
+      "opening_debit": "0.00",
+      "opening_credit": "0.00",
+      "debit": "560.00",
+      "credit": "200.00",
+      "closing_debit": "360.00",
+      "closing_credit": "0.00"
+    },
+    "pdf_word_visual_review": "passed; all four pages rendered and inspected",
+    "spreadsheet_review": "Cell types and all three sheet balances verified with openpyxl; Calc print view inspected. Long merged titles wrap with computed row heights."
+  },
+  "ci": {
+    "status": "pending",
+    "workflow": ".github/workflows/mobile.yml",
+    "user_authorization": "User approved repository writes, verified main integration, APK build and retention with Go after explicit permission request."
+  },
+  "limitations": [
+    "Automated analyses of 40 public videos; no complete verified transcripts. Lesson 25 unrelated analysis rejected; partial timing coverage flagged in source index.",
+    "Debug/test APK; physical Android device and provider behavior not verified in this environment.",
+    "Full payroll, fixed assets, production costing, customs and commission modules remain future work.",
+    "Existing manual material balances require reviewed reconciliation when enabling quantity stock tracking."
+  ],
+  "apk": {
+    "built": false,
+    "status": "pending_ci"
+  }
+}

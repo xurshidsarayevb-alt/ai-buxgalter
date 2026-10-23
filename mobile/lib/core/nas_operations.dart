@@ -122,6 +122,9 @@ class NasOperationPlanner {
       'stock_id': s['id'],
       'warehouse_id': s['warehouse_id'],
       'product_id': s['product_id'],
+      'inventory_account': inventoryAccount(
+        record('products', s['product_id']),
+      ),
       'quantity_delta': decimalText(q, 6),
       'value_delta_minor': value.toString(),
       'cost_delta_minor':
@@ -197,12 +200,17 @@ class NasOperationPlanner {
       record('warehouses', payload['warehouse_id']);
       final items = (payload['items'] as List? ?? []).cast<NasJson>();
       if (items.isEmpty ||
+          items.length > 100 ||
           items.map((i) => i['product_id']).toSet().length != items.length) {
         nasFail('NAS_LINES');
       }
       var gross = zero;
+      final weights = <BigInt>[], revenueAccounts = <String>[];
       for (final item in items) {
         final p = record('products', item['product_id']);
+        final stockCode = inventoryAccount(p);
+        if (stockCode == '1010') nasFail('NAS_INVENTORY_SALE');
+        revenueAccounts.add(stockCode == '2810' ? '9010' : '9020');
         if (item['expected_product_version'] != null &&
             item['expected_product_version'] != p['version']) {
           nasFail('NAS_PRICE_CHANGED');
@@ -215,11 +223,14 @@ class NasOperationPlanner {
         );
         if (discount > amount) nasFail('NAS_OVERPAYMENT');
         gross += amount - discount;
+        weights.add(amount - discount);
         final s = stock(payload['warehouse_id'], item['product_id']),
             cost = outgoing(s, q);
         move(s, -q, -cost);
-        add('9120', cost, zero);
-        add('2910', zero, cost, inventoryAnalytic(s));
+        add(stockCode == '2810' ? '9110' : '9120', cost, zero, {
+          'product_id': item['product_id'],
+        });
+        add(stockCode, zero, cost, inventoryAnalytic(s));
       }
       gross -= minor(payload['discount_amount'] ?? '0');
       if (gross <= zero) nasFail('NAS_NUMBER');
@@ -240,7 +251,12 @@ class NasOperationPlanner {
         analytic = settlement('4010', payload['customer_id'], '010');
         add('4010', gross, zero, analytic);
       }
-      add('9020', zero, net);
+      final netByLine = allocateMinor(net, weights);
+      for (var i = 0; i < items.length; i++) {
+        add(revenueAccounts[i], zero, netByLine[i], {
+          'product_id': items[i]['product_id'],
+        });
+      }
       add('6410', zero, taxAmount, {'tax_type': 'VAT'});
       for (final payment in payments) {
         final amount = minor(payment['amount']);
@@ -262,23 +278,78 @@ class NasOperationPlanner {
       if (delta == zero) nasFail('NAS_NO_CHANGE');
       move(s, zero, delta, cost: zero);
       add(
-        '2910',
+        inventoryAccount(record('products', item['product_id'])),
         delta.isNegative ? zero : delta,
         delta.isNegative ? -delta : zero,
         inventoryAnalytic(s),
       );
       add(
-        delta.isNegative ? '9430' : '9120',
+        delta.isNegative
+            ? '9430'
+            : switch (inventoryAccount(
+                record('products', item['product_id']),
+              )) {
+                '1010' => '9430',
+                '2810' => '9110',
+                _ => '9120',
+              },
         delta.isNegative ? -delta : zero,
         delta.isNegative ? zero : delta,
       );
       entry['valuation_basis'] =
           'BHMS-4/3259: 56, 57, 60; lower of original cost and NRV';
+    } else if (kind == 'STOCK_RECEIPT') {
+      final items = (payload['items'] as List? ?? []).cast<NasJson>();
+      if (items.isEmpty ||
+          items.length > 100 ||
+          items.map((i) => i['product_id']).toSet().length != items.length) {
+        nasFail('NAS_LINES');
+      }
+      final stocks = <NasJson>[], quantities = <BigInt>[], amounts = <BigInt>[];
+      for (final item in items) {
+        final s = stock(payload['warehouse_id'], item['product_id']);
+        final q = quantity(item['quantity']);
+        final value = roundRatio(
+          q * scaled(item['unit_cost'] as String, 8),
+          BigInt.from(10).pow(12),
+        );
+        if (value <= zero) nasFail('NAS_NUMBER');
+        stocks.add(s);
+        quantities.add(q);
+        amounts.add(value);
+      }
+      final gross = amounts.fold(zero, (a, b) => a + b);
+      final split = vat(gross, purchase: true);
+      final deductible = BigInt.parse(split['deductible_minor'] as String);
+      final vatByLine = allocateMinor(deductible, amounts);
+      for (var i = 0; i < items.length; i++) {
+        final cost = amounts[i] - vatByLine[i], s = stocks[i];
+        move(s, quantities[i], cost);
+        add(
+          inventoryAccount(record('products', s['product_id'])),
+          cost,
+          zero,
+          inventoryAnalytic(s),
+        );
+      }
+      add('4410', deductible, zero, {'tax_type': 'VAT'});
+      supplierInvoice(gross, minor(payload['paid_amount'] ?? '0'), '020');
     } else if (kind.startsWith('STOCK_')) {
+      if (!{
+        'STOCK_OPENING',
+        'STOCK_WRITE_OFF',
+        'STOCK_TRANSFER',
+        'STOCK_ADJUSTMENT',
+      }.contains(kind)) {
+        nasFail('NAS_OPERATION');
+      }
       final items = (payload['items'] as List? ?? []).cast<NasJson>();
       if (items.length != 1) nasFail('NAS_LINES');
       final item = items.single,
           s = stock(payload['warehouse_id'], item['product_id']);
+      final codeOfStock = inventoryAccount(
+        record('products', item['product_id']),
+      );
       final oldQ = scaled(s['quantity'] as String, 6);
       final adjustment = kind == 'STOCK_ADJUSTMENT';
       if (adjustment && item['expected_version'] != s['version']) {
@@ -309,19 +380,13 @@ class NasOperationPlanner {
         );
         move(s, -q, -value);
         move(destination, q, value, cost: originalCost(s, q));
-        add('2910', value, zero, inventoryAnalytic(destination));
-        add('2910', zero, value, inventoryAnalytic(s));
-      } else if (kind == 'STOCK_RECEIPT') {
-        final split = vat(value, purchase: true),
-            deductible = BigInt.parse(split['deductible_minor'] as String);
-        final cost = value - deductible;
-        move(s, q, cost);
-        add('2910', cost, zero, inventoryAnalytic(s));
-        add('4410', deductible, zero, {'tax_type': 'VAT'});
-        supplierInvoice(value, minor(payload['paid_amount'] ?? '0'), '020');
+        add(codeOfStock, value, zero, inventoryAnalytic(destination));
+        add(codeOfStock, zero, value, inventoryAnalytic(s));
       } else {
         final code = a['counter_account'] as String? ?? '';
-        if (code == '2910' || isCashSafe(code)) nasFail('NAS_ACCOUNT');
+        if (inventoryAccounts.containsKey(code) || isCashSafe(code)) {
+          nasFail('NAS_ACCOUNT');
+        }
         move(
           s,
           incoming
@@ -332,7 +397,7 @@ class NasOperationPlanner {
           incoming ? value : -value,
         );
         add(
-          '2910',
+          codeOfStock,
           incoming ? value : zero,
           incoming ? zero : value,
           inventoryAnalytic(s),

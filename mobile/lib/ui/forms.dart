@@ -72,6 +72,18 @@ class PaymentInput {
   void dispose() => amount.dispose();
 }
 
+class ReceiptLineInput {
+  ReceiptLineInput({this.product, String quantity = '1', String cost = '0'})
+    : quantity = TextEditingController(text: quantity),
+      cost = TextEditingController(text: cost);
+  String? product;
+  final TextEditingController quantity, cost;
+  void dispose() {
+    quantity.dispose();
+    cost.dispose();
+  }
+}
+
 class OperationForm extends StatefulWidget {
   const OperationForm(
     this.c,
@@ -94,6 +106,7 @@ class _OperationFormState extends State<OperationForm> {
   final inputs = <String, TextEditingController>{};
   final selected = <String, String?>{};
   final lines = <SaleLineInput>[], payments = <PaymentInput>[];
+  final purchases = <ReceiptLineInput>[];
   bool saving = false;
   String? error;
   TextEditingController input(String key, [String initial = '']) =>
@@ -145,6 +158,14 @@ class _OperationFormState extends State<OperationForm> {
               discount: raw['discount_amount'] as String? ?? '0',
             ),
           );
+        } else if (c.localOnly && kind == 'STOCK_RECEIPT') {
+          purchases.add(
+            ReceiptLineInput(
+              product: raw['product_id'] as String,
+              quantity: raw['quantity'] as String,
+              cost: raw['unit_cost'] as String,
+            ),
+          );
         } else {
           selected['product_id'] = raw['product_id'] as String;
           for (final key in ['quantity', 'counted_quantity', 'unit_cost']) {
@@ -162,6 +183,7 @@ class _OperationFormState extends State<OperationForm> {
       }
     }
     if (lines.isEmpty) lines.add(SaleLineInput());
+    if (purchases.isEmpty) purchases.add(ReceiptLineInput());
     if (c.localOnly) {
       final accounting = old?['accounting'] as Json? ?? {};
       final openingDate = c.nasPolicies.firstOrNull?['books_start'] as String?;
@@ -194,6 +216,9 @@ class _OperationFormState extends State<OperationForm> {
       x.dispose();
     }
     for (final x in payments) {
+      x.dispose();
+    }
+    for (final x in purchases) {
       x.dispose();
     }
     super.dispose();
@@ -352,6 +377,25 @@ class _OperationFormState extends State<OperationForm> {
         'due_date': date(),
       };
     }
+    if (c.localOnly && kind == 'STOCK_RECEIPT') {
+      if (purchases.isEmpty ||
+          purchases.any((p) => p.product == null) ||
+          purchases.map((p) => p.product).toSet().length != purchases.length) {
+        throw const FormatException('DUPLICATE_LINE');
+      }
+      return {
+        'warehouse_id': requiredId('warehouse_id'),
+        'reason': requiredText('reason'),
+        'items': [
+          for (final p in purchases)
+            {
+              'product_id': p.product,
+              'quantity': number(p.quantity.text, scale: 6, positive: true),
+              'unit_cost': number(p.cost.text, scale: 8, positive: true),
+            },
+        ],
+      };
+    }
     if (kind == 'STOCK_VALUATION') {
       final product = requiredId('product_id'),
           warehouse = requiredId('warehouse_id');
@@ -477,6 +521,8 @@ class _OperationFormState extends State<OperationForm> {
           ),
         if (kind == 'SALE')
           ...saleFields()
+        else if (c.localOnly && kind == 'STOCK_RECEIPT')
+          ...receiptFields()
         else if (kind.startsWith('STOCK_'))
           ...stockFields()
         else
@@ -520,7 +566,9 @@ class _OperationFormState extends State<OperationForm> {
               choice(
                 c.tr('Mahsulot', 'Товар'),
                 line.product,
-                active('products'),
+                active('products')
+                    .where((p) => !c.localOnly || inventoryAccount(p) != '1010')
+                    .toList(),
                 (v) => setState(() => line.product = v),
               ),
               field(
@@ -618,6 +666,67 @@ class _OperationFormState extends State<OperationForm> {
       ),
     ),
   ];
+  List<Widget> receiptFields() => [
+    select('warehouse_id', c.tr('Ombor', 'Склад'), 'warehouses'),
+    const Text(
+      'Bir hujjatda turli mahsulotlarni kiriting. Birlik narxi QQS bilan berilgan bo‘lsa, QQS holatini pastda belgilang.',
+    ),
+    for (var i = 0; i < purchases.length; i++)
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              choice(
+                'Xarid qatori ${i + 1}',
+                purchases[i].product,
+                active('products'),
+                (v) => setState(() => purchases[i].product = v),
+              ),
+              if (purchases[i].product != null)
+                Text(() {
+                  final p = c
+                      .rows('products')
+                      .firstWhere((p) => p['id'] == purchases[i].product);
+                  return '${inventoryAccount(p)} · ${p['unit'] ?? 'dona'}';
+                }()),
+              field(
+                purchases[i].quantity,
+                'Miqdor · ${i + 1}',
+                keyboard: const TextInputType.numberWithOptions(decimal: true),
+              ),
+              field(
+                purchases[i].cost,
+                'Birlik narxi (UZS) · ${i + 1}',
+                keyboard: const TextInputType.numberWithOptions(decimal: true),
+              ),
+              if (purchases.length > 1)
+                TextButton.icon(
+                  onPressed: () {
+                    final removed = purchases[i];
+                    setState(() => purchases.removeAt(i));
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => removed.dispose(),
+                    );
+                  },
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Qatorni olib tashlash'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    OutlinedButton.icon(
+      onPressed: purchases.length >= 100
+          ? null
+          : () => setState(() => purchases.add(ReceiptLineInput())),
+      icon: const Icon(Icons.add),
+      label: const Text('Xarid qatori qo‘shish'),
+    ),
+    reason(),
+  ];
+
   List<Widget> stockFields() => [
     select('warehouse_id', c.tr('Ombor', 'Склад'), 'warehouses'),
     if (kind == 'STOCK_TRANSFER')
@@ -744,7 +853,11 @@ class _OperationFormState extends State<OperationForm> {
       }.contains(kind))
         NasAccountButton(
           accounts: chart
-              .where((a) => a['code'] != '2910' && !isCash(a['code'] as String))
+              .where(
+                (a) =>
+                    !inventoryAccounts.containsKey(a['code']) &&
+                    !isCash(a['code'] as String),
+              )
               .toList(),
           value: selected['counter_account'],
           label: 'Qarshi hisobvaraq (asos hujjatiga ko‘ra)',
@@ -827,7 +940,7 @@ class _OperationFormState extends State<OperationForm> {
         widgets.add(
           Text(
             c.tr(
-              'Birlik tannarxi: ${item['unit_cost']}',
+              'Birlik narxi / tannarxi: ${item['unit_cost']}',
               'Себестоимость единицы: ${item['unit_cost']}',
             ),
           ),
@@ -843,6 +956,19 @@ class _OperationFormState extends State<OperationForm> {
           ),
         );
       }
+    }
+    if (c.localOnly && kind == 'STOCK_RECEIPT') {
+      final total = (data['items'] as List).fold<BigInt>(
+        BigInt.zero,
+        (n, item) =>
+            n +
+            roundRatio(
+              scaled(item['quantity'] as String, 6) *
+                  scaled(item['unit_cost'] as String, 8),
+              BigInt.from(10).pow(12),
+            ),
+      );
+      widgets.add(Text('Hujjat jami: ${decimalText(total)} UZS'));
     }
     if (kind == 'SALE') {
       widgets.add(
@@ -1006,6 +1132,8 @@ class _CatalogPageState extends State<CatalogPage> {
   AppController get c => widget.c;
   String? type, branch;
   String glAccount = '5010';
+  String stockAccount = '2910';
+  final unit = TextEditingController(text: 'dona');
   final currency = TextEditingController(text: 'UZS');
   bool saving = false;
   final name = TextEditingController(),
@@ -1014,7 +1142,7 @@ class _CatalogPageState extends State<CatalogPage> {
       cost = TextEditingController(text: '0');
   @override
   void dispose() {
-    for (final x in [name, sku, price, cost, currency]) {
+    for (final x in [name, sku, price, cost, currency, unit]) {
       x.dispose();
     }
     super.dispose();
@@ -1101,6 +1229,13 @@ class _CatalogPageState extends State<CatalogPage> {
             ],
             if (type == 'products') ...[
               field(sku, 'SKU'),
+              if (c.localOnly) ...[
+                choice('Ombor hisobvarag‘i', stockAccount, [
+                  for (final e in inventoryAccounts.entries)
+                    {'id': e.key, 'name': '${e.key} · ${e.value}'},
+                ], (v) => setState(() => stockAccount = v!)),
+                field(unit, 'O‘lchov birligi (dona, kg, litr...)'),
+              ],
               field(
                 price,
                 c.tr('Sotuv narxi (UZS)', 'Цена продажи (UZS)'),
@@ -1149,7 +1284,8 @@ class _CatalogPageState extends State<CatalogPage> {
         },
         if (type == 'products') ...{
           'sku': sku.text.trim(),
-          'unit': 'dona',
+          'unit': c.localOnly ? unit.text.trim() : 'dona',
+          if (c.localOnly) 'inventory_account': stockAccount,
           'sale_price': number(price.text),
           if (c.permissions.contains('inventory.cost.read'))
             'purchase_price': number(cost.text),

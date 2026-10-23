@@ -19,7 +19,7 @@ const nasReportNames = {
 
 const nasCheckNames = {
   'trial_difference_minor': 'Debet = kredit',
-  'inventory_difference_minor': 'Ombor qiymati = 2910 hisobi',
+  'inventory_difference_minor': 'Ombor qiymati = jurnalning ombor analitikasi',
   'balance_difference_minor': 'Aktiv = kapital + majburiyat',
   'opening_balance_difference_minor': 'Ochilish balansi',
   'cash_difference_minor': 'Pul oqimi va pul qoldig‘i o‘zgarishi',
@@ -306,12 +306,14 @@ class NasExportDocument {
         'name': 'Mahsulot',
         'sku': 'Artikul',
         'unit': 'Birlik',
+        'inventory_account': 'Ombor hisobvarag‘i',
         'sale_price': 'Sotuv narxi',
       },
       'stocks': {
         'warehouse_id': 'Ombor ID',
         'product_id': 'Mahsulot ID',
         'quantity': 'Miqdor',
+        'inventory_account': 'Ombor hisobvarag‘i',
         'value': 'Balans qiymati',
         'cost_value': 'Tannarx',
       },
@@ -401,10 +403,26 @@ class NasDocumentExporter {
         nasFail('NAS_EXPORT_SIZE');
       }
       final rows = <String>[], merges = <String>[];
+      final mergedWidth =
+          18 + (columns > 1 ? 52 : 0) + (columns > 2 ? (columns - 2) * 24 : 0);
       var number = 1;
       void note(String text, {bool title = false}) {
+        final capacity = (mergedWidth * (title ? 0.64 : 0.9)).floor().clamp(
+          1,
+          10000,
+        );
+        final lines = text
+            .split('\n')
+            .fold<int>(
+              0,
+              (n, line) => n + (line.length / capacity).ceil().clamp(1, 10000),
+            );
+        final height = (lines * (title ? 21 : 14) + 12).clamp(
+          title ? 34 : 32,
+          409,
+        );
         rows.add(
-          '<row r="$number" ht="${title ? 30 : 32}" customHeight="1"><c r="A$number" t="inlineStr" s="${title ? 2 : 6}"><is><t xml:space="preserve">${_xml(text)}</t></is></c></row>',
+          '<row r="$number" ht="$height" customHeight="1"><c r="A$number" t="inlineStr" s="${title ? 2 : 6}"><is><t xml:space="preserve">${_xml(text)}</t></is></c></row>',
         );
         if (columns > 1) {
           merges.add(
@@ -695,4 +713,4 @@ String _paragraph(
     '<w:p><w:pPr>${style == null ? '' : '<w:pStyle w:val="$style"/>'}${right ? '<w:jc w:val="right"/>' : ''}<w:spacing w:after="70"/></w:pPr><w:r><w:rPr>${bold ? '<w:b/>' : ''}${white ? '<w:color w:val="FFFFFF"/>' : ''}${small ? '<w:sz w:val="17"/>' : ''}</w:rPr>${text.split('\n').map((t) => '<w:t xml:space="preserve">${_xml(t)}</w:t>').join('<w:br/>')}</w:r></w:p>';
 
 const _xlsxStyles = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00;[Red](#,##0.00);0.00"/><numFmt numFmtId="165" formatCode="#,##0.00000;[Red](#,##0.00000);0.00000"/><numFmt numFmtId="166" formatCode="#,##0.######"/></numFmts><fonts count="3"><font><sz val="10"/><color rgb="FF000000"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FF000000"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF243645"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFD9D9D9"/></left><right style="thin"><color rgb="FFD9D9D9"/></right><top style="thin"><color rgb="FFD9D9D9"/></top><bottom style="thin"><color rgb="FFD9D9D9"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf><xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf><xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>''';
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00;[Red](#,##0.00);0.00"/><numFmt numFmtId="165" formatCode="#,##0.00000;[Red](#,##0.00000);0.00000"/><numFmt numFmtId="166" formatCode="#,##0.######"/></numFmts><fonts count="3"><font><sz val="10"/><color rgb="FF000000"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FF000000"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF243645"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFD9D9D9"/></left><right style="thin"><color rgb="FFD9D9D9"/></right><top style="thin"><color rgb="FFD9D9D9"/></top><bottom style="thin"><color rgb="FFD9D9D9"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf><xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf><xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>''';

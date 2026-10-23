@@ -1,0 +1,655 @@
+{
+  "review_date_tashkent": "2026-10-24",
+  "base_commit": "5fc5fbce8d9981bee34115a867e76c8193f6f991",
+  "playlist_url": "https://www.youtube.com/playlist?list=PLWFB0BHSSl9tya8Wtf44fgO85xZooOLec",
+  "title": "Buxgalteriya 1C 8.3 darsliklari",
+  "visible_videos": 40,
+  "hidden_videos": 1,
+  "total_source_seconds": 17794,
+  "method": "Public YouTube playlist and player metadata; automated visual/audio scene analyses; primary 1C and LexUZ cross-check. This is not a verified verbatim transcript or a claim that every minute was directly watched.",
+  "primary_sources": [
+    "https://v8.1c.ru/static/1s-bukhgalteriya-8-dlya-uzbekistana/",
+    "https://v8.1c.ru/platforma/registr-buhgalterii/",
+    "https://v8.1c.ru/platforma/dokumenty/",
+    "https://lex.uz/docs/-7282737"
+  ],
+  "videos": [
+    {
+      "index": 1,
+      "id": "PEnJBfu6EZk",
+      "title": "1-dars учетная политика",
+      "duration": [
+        "13:12"
+      ],
+      "url": "https://www.youtube.com/watch?v=PEnJBfu6EZk",
+      "source_duration_seconds": 792,
+      "analysis_status": "completed",
+      "analysis_scenes": 39,
+      "estimated_last_scene": "11:11",
+      "analysis_sha256": "05419d48ede0f09e234ca3c038f12700401307b4193fb4ff22e52772046efaa1",
+      "quality_flags": []
+    },
+    {
+      "index": 2,
+      "id": "-K7VLUsjuvs",
+      "title": "2-dars Korxona bo'limlarini kiritish",
+      "duration": [
+        "5:38"
+      ],
+      "url": "https://www.youtube.com/watch?v=-K7VLUsjuvs",
+      "source_duration_seconds": 338,
+      "analysis_status": "completed",
+      "analysis_scenes": 20,
+      "estimated_last_scene": "5:00",
+      "analysis_sha256": "d38d3150a11276100f7cec3c9b61db3a135ddc0f40d9a0f283aa98a617e77e06",
+      "quality_flags": []
+    },
+    {
+      "index": 3,
+      "id": "jXoLgkTlYOA",
+      "title": "3 - dars Ustav Tasdiqlash",
+      "duration": [
+        "9:16"
+      ],
+      "url": "https://www.youtube.com/watch?v=jXoLgkTlYOA",
+      "source_duration_seconds": 556,
+      "analysis_status": "completed",
+      "analysis_scenes": 12,
+      "estimated_last_scene": "4:00",
+      "analysis_sha256": "e50213bf216e22d3dc878369ef10287adb35602e921de6cd3ad807e81b4692ae",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 4,
+      "id": "2z5MCnQLeIQ",
+      "title": "Asosiy vosita kirimi 1-video",
+      "duration": [
+        "10:00"
+      ],
+      "url": "https://www.youtube.com/watch?v=2z5MCnQLeIQ",
+      "source_duration_seconds": 600,
+      "analysis_status": "completed",
+      "analysis_scenes": 9,
+      "estimated_last_scene": "2:10",
+      "analysis_sha256": "478769ba1c6e2eddcbd2a192cb346c9c6728a140fd53c247727a2b0549abc6d8",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 5,
+      "id": "e-jvUwFY9EM",
+      "title": "Asosiy vosita kirimi 2-video",
+      "duration": [
+        "1:45"
+      ],
+      "url": "https://www.youtube.com/watch?v=e-jvUwFY9EM",
+      "source_duration_seconds": 105,
+      "analysis_status": "completed",
+      "analysis_scenes": 7,
+      "estimated_last_scene": "0:32",
+      "analysis_sha256": "76068923662ac662c05165ac7a4307b8e8bcdb21b17bc4dc2bce8a6478f264d6",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 6,
+      "id": "uglI5-6xMVg",
+      "title": "Uskunani ustav fondi orqali kiritish",
+      "duration": [
+        "8:11"
+      ],
+      "url": "https://www.youtube.com/watch?v=uglI5-6xMVg",
+      "source_duration_seconds": 491,
+      "analysis_status": "completed",
+      "analysis_scenes": 6,
+      "estimated_last_scene": "0:25",
+      "analysis_sha256": "4110f054c9c7a709e7d21a3c2454533ebcb47c6d21f804e34860199b125a4809",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 7,
+      "id": "--A6aAVWjDk",
+      "title": "O'rnatiladigan uskuna kirim qilish",
+      "duration": [
+        "8:43"
+      ],
+      "url": "https://www.youtube.com/watch?v=--A6aAVWjDk",
+      "source_duration_seconds": 523,
+      "analysis_status": "completed",
+      "analysis_scenes": 26,
+      "estimated_last_scene": "6:33",
+      "analysis_sha256": "b2fa91b43d2caae847238d2c1a476e2dae57428b7ae6fd511a89d16ad072e791",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 8,
+      "id": "sWfTtwuBTFg",
+      "title": "O'rnatiladigan uskunani foydalanishga topshirish",
+      "duration": [
+        "5:35"
+      ],
+      "url": "https://www.youtube.com/watch?v=sWfTtwuBTFg",
+      "source_duration_seconds": 335,
+      "analysis_status": "completed",
+      "analysis_scenes": 25,
+      "estimated_last_scene": "5:36",
+      "analysis_sha256": "c832af7e5a9a25c7fe74640595bc156e8297a26b3817e361cb10142a50ad897f",
+      "quality_flags": []
+    },
+    {
+      "index": 9,
+      "id": "AsR67IV2rgY",
+      "title": "Import (IM-40) 1-video",
+      "duration": [
+        "9:54"
+      ],
+      "url": "https://www.youtube.com/watch?v=AsR67IV2rgY",
+      "source_duration_seconds": 594,
+      "analysis_status": "completed",
+      "analysis_scenes": 43,
+      "estimated_last_scene": "9:55",
+      "analysis_sha256": "1b76b1af0004732380567577d9d1b7caa27f6382b64c9d8d935cdbafd280ec5a",
+      "quality_flags": []
+    },
+    {
+      "index": 10,
+      "id": "lnT94XyeXlM",
+      "title": "Nomoddiy aktiv kirim qilish va foydalanishga topshirish",
+      "duration": [
+        "9:55"
+      ],
+      "url": "https://www.youtube.com/watch?v=lnT94XyeXlM",
+      "source_duration_seconds": 595,
+      "analysis_status": "completed",
+      "analysis_scenes": 37,
+      "estimated_last_scene": "9:55",
+      "analysis_sha256": "9fc8b3c8333d3cc49039e55f6039c56cf7d0c1e362355ff3bab88d8706e92e54",
+      "quality_flags": []
+    },
+    {
+      "index": 11,
+      "id": "B6-kh-D12Gs",
+      "title": "Import (IM-40) 2-video",
+      "duration": [
+        "8:18"
+      ],
+      "url": "https://www.youtube.com/watch?v=B6-kh-D12Gs",
+      "source_duration_seconds": 498,
+      "analysis_status": "completed",
+      "analysis_scenes": 33,
+      "estimated_last_scene": "8:17",
+      "analysis_sha256": "276906f553b7b138279edaac737138fdc5284d0ad809eb906c017391284f7cfc",
+      "quality_flags": []
+    },
+    {
+      "index": 12,
+      "id": "oc2b9YHX_Hc",
+      "title": "Import(IM-40) 3-video",
+      "duration": [
+        "5:15"
+      ],
+      "url": "https://www.youtube.com/watch?v=oc2b9YHX_Hc",
+      "source_duration_seconds": 315,
+      "analysis_status": "completed",
+      "analysis_scenes": 7,
+      "estimated_last_scene": "1:21",
+      "analysis_sha256": "588976d77d2145fc05ab0a234350fe7669a6e816924f3632a5486a9d5b68df9b",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 13,
+      "id": "pgeBqzIPL1U",
+      "title": "Ishchi qabul qilish va oylik hisoblash",
+      "duration": [
+        "8:19"
+      ],
+      "url": "https://www.youtube.com/watch?v=pgeBqzIPL1U",
+      "source_duration_seconds": 499,
+      "analysis_status": "completed",
+      "analysis_scenes": 10,
+      "estimated_last_scene": "1:33",
+      "analysis_sha256": "ed93c7192469dd2f9bd7fc4e1ebf375e38aa9ed9c0c80076074938e3ee41bffb",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 14,
+      "id": "7EhDMfxT_9U",
+      "title": "Ishlab chiqarish 1-video",
+      "duration": [
+        "8:51"
+      ],
+      "url": "https://www.youtube.com/watch?v=7EhDMfxT_9U",
+      "source_duration_seconds": 531,
+      "analysis_status": "completed",
+      "analysis_scenes": 12,
+      "estimated_last_scene": "2:50",
+      "analysis_sha256": "b66c76d4d9cd2364b06dbe50fb56f17f90b76bc390b06a70eab944a24796d08e",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 15,
+      "id": "qbhU5yrgSww",
+      "title": "Ishchi qabul qilish va oylik hisoblash 2-video",
+      "duration": [
+        "6:43"
+      ],
+      "url": "https://www.youtube.com/watch?v=qbhU5yrgSww",
+      "source_duration_seconds": 403,
+      "analysis_status": "completed",
+      "analysis_scenes": 7,
+      "estimated_last_scene": "1:30",
+      "analysis_sha256": "7522f04f1e0e301d9a247a53fff16bd21d5701ed584799505091fabb6a8c5a83",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 16,
+      "id": "pL4OTy14Epo",
+      "title": "Material va Tovar kirim qilish",
+      "duration": [
+        "10:00"
+      ],
+      "url": "https://www.youtube.com/watch?v=pL4OTy14Epo",
+      "source_duration_seconds": 600,
+      "analysis_status": "completed",
+      "analysis_scenes": 8,
+      "estimated_last_scene": "1:45",
+      "analysis_sha256": "e7dec853b57c3808233adc9d1ec821603a0f7cf57f52851ebba22203bea00b27",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 17,
+      "id": "HxnpYlnunZg",
+      "title": "Ishlab chiqarish 2-video",
+      "duration": [
+        "9:31"
+      ],
+      "url": "https://www.youtube.com/watch?v=HxnpYlnunZg",
+      "source_duration_seconds": 571,
+      "analysis_status": "completed",
+      "analysis_scenes": 7,
+      "estimated_last_scene": "1:30",
+      "analysis_sha256": "972dab57d2e8086cabe01881a88f21ea0f6ae5ce03de683c604ddcef9989ef84",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 18,
+      "id": "rLVUt6nkZq4",
+      "title": "Oylik hisoblash AUP ofis hodimlari uchun",
+      "duration": [
+        "7:23"
+      ],
+      "url": "https://www.youtube.com/watch?v=rLVUt6nkZq4",
+      "source_duration_seconds": 443,
+      "analysis_status": "completed",
+      "analysis_scenes": 24,
+      "estimated_last_scene": "7:22",
+      "analysis_sha256": "d020756dcda3cc89c976dc9cde4854afe45603b91314c51e2260c27db8c2e1b3",
+      "quality_flags": []
+    },
+    {
+      "index": 19,
+      "id": "vwywXG86dp8",
+      "title": "Oyliklarni to'lash 1-video",
+      "duration": [
+        "9:11"
+      ],
+      "url": "https://www.youtube.com/watch?v=vwywXG86dp8",
+      "source_duration_seconds": 551,
+      "analysis_status": "completed",
+      "analysis_scenes": 7,
+      "estimated_last_scene": "1:15",
+      "analysis_sha256": "65f7152b8d095e82b72fae6d0d012d9ad0bf3c7cb63be7daf36d780fe6835e17",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 20,
+      "id": "Bfso639MpbU",
+      "title": "Oyliklarni to'lash 2-video",
+      "duration": [
+        "4:46"
+      ],
+      "url": "https://www.youtube.com/watch?v=Bfso639MpbU",
+      "source_duration_seconds": 286,
+      "analysis_status": "completed",
+      "analysis_scenes": 17,
+      "estimated_last_scene": "4:47",
+      "analysis_sha256": "ee03f1188e8d7ef27e507df8e4e1cea42f0b5d9df58f3d09cf151ec31a1cf119",
+      "quality_flags": []
+    },
+    {
+      "index": 21,
+      "id": "x0zt1BkvaIg",
+      "title": "Tayyor mahsulotga schot faktura berish sotish",
+      "duration": [
+        "9:40"
+      ],
+      "url": "https://www.youtube.com/watch?v=x0zt1BkvaIg",
+      "source_duration_seconds": 580,
+      "analysis_status": "completed",
+      "analysis_scenes": 7,
+      "estimated_last_scene": "1:27",
+      "analysis_sha256": "f38e6ee063740429b62a7006b80e9b5b0e4629b64144f76ff6109902d1dfbc95",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 22,
+      "id": "AN1zrupnUcw",
+      "title": "Arenda schot fakturasini kirim qilish va to'lab berish",
+      "duration": [
+        "8:58"
+      ],
+      "url": "https://www.youtube.com/watch?v=AN1zrupnUcw",
+      "source_duration_seconds": 538,
+      "analysis_status": "completed",
+      "analysis_scenes": 21,
+      "estimated_last_scene": "8:57",
+      "analysis_sha256": "0df34af0a37c9523d0cf67bf4e9a1f4d228735de06bd8be81d565c179a4ffb66",
+      "quality_flags": []
+    },
+    {
+      "index": 23,
+      "id": "urR4JEaBeuY",
+      "title": "Mahsulot yoki Tovarni naqd pulga sotish",
+      "duration": [
+        "8:31"
+      ],
+      "url": "https://www.youtube.com/watch?v=urR4JEaBeuY",
+      "source_duration_seconds": 511,
+      "analysis_status": "completed",
+      "analysis_scenes": 12,
+      "estimated_last_scene": "2:41",
+      "analysis_sha256": "ee8d0472ff228c7f98f8068cf8b6d14a56edbf80261cf03ee8eb82c002aeec0b",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 24,
+      "id": "F2ehCxKcrQs",
+      "title": "Savdo ustamasi",
+      "duration": [
+        "4:10"
+      ],
+      "url": "https://www.youtube.com/watch?v=F2ehCxKcrQs",
+      "source_duration_seconds": 250,
+      "analysis_status": "completed",
+      "analysis_scenes": 7,
+      "estimated_last_scene": "4:11",
+      "analysis_sha256": "059dfa8b629dd4a597b50af051d24528bdb1b115a36550d62c2cd43bc8e5a06f",
+      "quality_flags": []
+    },
+    {
+      "index": 25,
+      "id": "93883qYg8FQ",
+      "title": "Kassa (pulni inkassatsiyaga topshirish)",
+      "duration": [
+        "9:37"
+      ],
+      "url": "https://www.youtube.com/watch?v=93883qYg8FQ",
+      "source_duration_seconds": 577,
+      "analysis_status": "completed",
+      "analysis_scenes": 3,
+      "estimated_last_scene": "0:15",
+      "analysis_sha256": "a8fb58b788340b4263545cde92a2fb38d479a42ab564b11172ea99a6e9eb002c",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established",
+        "Rejected: output describes an unrelated headphones advertisement"
+      ]
+    },
+    {
+      "index": 26,
+      "id": "-_fzVbJeUpU",
+      "title": "Terminal tushumini kiritish",
+      "duration": [
+        "7:41"
+      ],
+      "url": "https://www.youtube.com/watch?v=-_fzVbJeUpU",
+      "source_duration_seconds": 461,
+      "analysis_status": "completed",
+      "analysis_scenes": 35,
+      "estimated_last_scene": "7:41",
+      "analysis_sha256": "34abb7a4517bf4b550d5991b23159814f1b13e918a13507075d5eb722c63be65",
+      "quality_flags": []
+    },
+    {
+      "index": 27,
+      "id": "qhrfd9n2uz8",
+      "title": "Korporativ karta",
+      "duration": [
+        "9:47"
+      ],
+      "url": "https://www.youtube.com/watch?v=qhrfd9n2uz8",
+      "source_duration_seconds": 587,
+      "analysis_status": "completed",
+      "analysis_scenes": 42,
+      "estimated_last_scene": "9:46",
+      "analysis_sha256": "3dac3fe0373ba7f57ec4742f41d74907a20ebaf17fd17d17c8681845ad652878",
+      "quality_flags": []
+    },
+    {
+      "index": 28,
+      "id": "MXhiEQn3idA",
+      "title": "Komissiyadagi tovarlarni qaytishi",
+      "duration": [
+        "2:00"
+      ],
+      "url": "https://www.youtube.com/watch?v=MXhiEQn3idA",
+      "source_duration_seconds": 120,
+      "analysis_status": "completed",
+      "analysis_scenes": 9,
+      "estimated_last_scene": "2:00",
+      "analysis_sha256": "450eaf2e009ec89ebe76c68d48110e7ee6d5832ae395c84ef43f1d422289c07d",
+      "quality_flags": []
+    },
+    {
+      "index": 29,
+      "id": "4uw_cANt8E8",
+      "title": "Komissiyaga tovar olish",
+      "duration": [
+        "8:12"
+      ],
+      "url": "https://www.youtube.com/watch?v=4uw_cANt8E8",
+      "source_duration_seconds": 492,
+      "analysis_status": "completed",
+      "analysis_scenes": 32,
+      "estimated_last_scene": "8:12",
+      "analysis_sha256": "e01afd7ee356ced262211fd730108f376a03c05b92b359e47981099668e67164",
+      "quality_flags": []
+    },
+    {
+      "index": 30,
+      "id": "eSF6Qe7uUfk",
+      "title": "Komissiyaga tovar berish",
+      "duration": [
+        "6:59"
+      ],
+      "url": "https://www.youtube.com/watch?v=eSF6Qe7uUfk",
+      "source_duration_seconds": 419,
+      "analysis_status": "completed",
+      "analysis_scenes": 7,
+      "estimated_last_scene": "7:00",
+      "analysis_sha256": "97fb9a1ce6fb2ceb0d3d96515e4f3109ff5549d2ead4a1f5e34ad52e60e16aa7",
+      "quality_flags": []
+    },
+    {
+      "index": 31,
+      "id": "OVhnp5HqSCo",
+      "title": "Naqd pulda avans yoki oylik berish",
+      "duration": [
+        "4:36"
+      ],
+      "url": "https://www.youtube.com/watch?v=OVhnp5HqSCo",
+      "source_duration_seconds": 276,
+      "analysis_status": "completed",
+      "analysis_scenes": 21,
+      "estimated_last_scene": "4:35",
+      "analysis_sha256": "3c6236123ae1e94472759f4b79718cac3f6ddc6a49016d98c9677b4cb2f67a24",
+      "quality_flags": []
+    },
+    {
+      "index": 32,
+      "id": "gBx2XTIqMCY",
+      "title": "Komissiyadan mukofot puli olish qolganini qaytarib berish",
+      "duration": [
+        "7:20"
+      ],
+      "url": "https://www.youtube.com/watch?v=gBx2XTIqMCY",
+      "source_duration_seconds": 440,
+      "analysis_status": "completed",
+      "analysis_scenes": 34,
+      "estimated_last_scene": "7:18",
+      "analysis_sha256": "56075fb25e20c5b451ca0497833098b779fa9f0c2717144cc9afcfbfcf19f194",
+      "quality_flags": []
+    },
+    {
+      "index": 33,
+      "id": "6ibHPM8crqU",
+      "title": "Ishchilarga bolnichniy hisoblash",
+      "duration": [
+        "7:23"
+      ],
+      "url": "https://www.youtube.com/watch?v=6ibHPM8crqU",
+      "source_duration_seconds": 443,
+      "analysis_status": "completed",
+      "analysis_scenes": 30,
+      "estimated_last_scene": "7:23",
+      "analysis_sha256": "c84d8e5b5c575648bfc40215680d3540b816e3c06540f127ef4e1d458175b142",
+      "quality_flags": []
+    },
+    {
+      "index": 34,
+      "id": "AeafYx3Ea-0",
+      "title": "Ishchilarga moddiy yordam",
+      "duration": [
+        "5:51"
+      ],
+      "url": "https://www.youtube.com/watch?v=AeafYx3Ea-0",
+      "source_duration_seconds": 351,
+      "analysis_status": "completed",
+      "analysis_scenes": 14,
+      "estimated_last_scene": "3:13",
+      "analysis_sha256": "e24081d51375ab3834dcc477e047aa549180f31fbe7ab402264943319833a0cb",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 35,
+      "id": "cIL3c0XziTQ",
+      "title": "Ishchilarga otpuska hisoblash",
+      "duration": [
+        "8:49"
+      ],
+      "url": "https://www.youtube.com/watch?v=cIL3c0XziTQ",
+      "source_duration_seconds": 529,
+      "analysis_status": "completed",
+      "analysis_scenes": 7,
+      "estimated_last_scene": "2:10",
+      "analysis_sha256": "d5575693c29e6e52817dea8c284a9e2c90aa832316afafb30b8af8a4d0b00256",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 36,
+      "id": "1Ib7bHi--cQ",
+      "title": "Kelgusi davr xarajatlari",
+      "duration": [
+        "9:46"
+      ],
+      "url": "https://www.youtube.com/watch?v=1Ib7bHi--cQ",
+      "source_duration_seconds": 586,
+      "analysis_status": "completed",
+      "analysis_scenes": 12,
+      "estimated_last_scene": "2:30",
+      "analysis_sha256": "f91908b7c9f03e5238a0774b8308781f64a3de6d3562779fc5f26253cf2b5600",
+      "quality_flags": [
+        "Estimated scene timing is shorter than source; full transcript coverage is not established"
+      ]
+    },
+    {
+      "index": 37,
+      "id": "EiPJIMy9o_M",
+      "title": "Boshqa korxonaga qarz berish",
+      "duration": [
+        "2:47"
+      ],
+      "url": "https://www.youtube.com/watch?v=EiPJIMy9o_M",
+      "source_duration_seconds": 167,
+      "analysis_status": "completed",
+      "analysis_scenes": 14,
+      "estimated_last_scene": "2:48",
+      "analysis_sha256": "8c165ed3a54d6861c175138485ef4e1d3c3a2308371e5262d82c920d6ee5d517",
+      "quality_flags": []
+    },
+    {
+      "index": 38,
+      "id": "caKQjQZayMA",
+      "title": "Oy yopish",
+      "duration": [
+        "2:49"
+      ],
+      "url": "https://www.youtube.com/watch?v=caKQjQZayMA",
+      "source_duration_seconds": 169,
+      "analysis_status": "completed",
+      "analysis_scenes": 12,
+      "estimated_last_scene": "2:45",
+      "analysis_sha256": "0998eaefe1b499e7ec1e574161a85e912c9038e99a36338d8635c9eb8f973a74",
+      "quality_flags": []
+    },
+    {
+      "index": 39,
+      "id": "Oh_F4WHDaQ0",
+      "title": "Foyda solig'ini hisoblash, yil yopish, divident va soliqlarni hisoblash 1-video",
+      "duration": [
+        "10:00"
+      ],
+      "url": "https://www.youtube.com/watch?v=Oh_F4WHDaQ0",
+      "source_duration_seconds": 600,
+      "analysis_status": "completed",
+      "analysis_scenes": 42,
+      "estimated_last_scene": "10:00",
+      "analysis_sha256": "147617b7b6b28036ffbc7306890bd6ada2f41581ed7b02199f8dbc4389740f2c",
+      "quality_flags": []
+    },
+    {
+      "index": 40,
+      "id": "zsk6aS3weIA",
+      "title": "Foyda solig'ini hisoblash, yil yopish, divident va soliqlarni hisoblash 2-video",
+      "duration": [
+        "1:12"
+      ],
+      "url": "https://www.youtube.com/watch?v=zsk6aS3weIA",
+      "source_duration_seconds": 72,
+      "analysis_status": "completed",
+      "analysis_scenes": 6,
+      "estimated_last_scene": "1:12",
+      "analysis_sha256": "7c75c14628847315ac98b5aff9392cff98e8842ad927c309635f0ff8d3310873",
+      "quality_flags": []
+    }
+  ]
+}

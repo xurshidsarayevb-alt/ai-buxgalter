@@ -168,6 +168,12 @@ class NasStore {
     }
   });
 
+  Future<Set<String>> _managedInventoryCodes() async => {
+    '2910',
+    for (final stock in await db.records('stocks'))
+      stock['inventory_account'] as String? ?? '2910',
+  };
+
   Future<void> postManual(Json source) => db.transaction(() async {
     final entry = jsonDecode(jsonEncode(source)) as Json;
     entry.remove('stock_movements');
@@ -177,8 +183,11 @@ class NasStore {
     final policiesList = await policies();
     final policy = policyAt(policiesList, entry['date'] as String);
     entry['policy_from'] = policy['effective_from'];
+    final managed = await _managedInventoryCodes();
     for (final l in entryLines(entry)) {
-      if (l['account'] == '2910') nasFail('NAS_STOCK_MANUAL');
+      if (managed.contains(l['account'])) {
+        nasFail('NAS_STOCK_MANUAL');
+      }
       if ({'4010', '6010'}.contains(l['account'])) {
         l['settlement_id'] ??= entry['id'];
         l['settlement_flow'] ??= l['account'] == '4010' ? '010' : '020';
@@ -233,7 +242,11 @@ class NasStore {
         nasFail('NAS_OPENING_DATE');
       }
     }
-    if (!generated && entryLines(entry).any((l) => l['account'] == '2910')) {
+    final managed = !generated
+        ? await _managedInventoryCodes()
+        : const <String>{};
+    if (!generated &&
+        entryLines(entry).any((l) => managed.contains(l['account']))) {
       nasFail('NAS_STOCK_MANUAL');
     }
     for (final l in entryLines(entry)) {
@@ -263,6 +276,37 @@ class NasStore {
       }
     }
     final moves = (entry['stock_movements'] as List? ?? []).cast<Json>();
+    if (moves.isNotEmpty) {
+      final products = await db.records('products');
+      final expected = <String, BigInt>{}, actual = <String, BigInt>{};
+      for (final move in moves) {
+        final product = products
+            .where((p) => p['id'] == move['product_id'])
+            .firstOrNull;
+        if (product == null) nasFail('NAS_CATALOG');
+        final code = inventoryAccount(product),
+            key = '$code:${move['stock_id']}';
+        if (move['inventory_account'] != null &&
+            move['inventory_account'] != code) {
+          nasFail('NAS_INVENTORY_CHANGED');
+        }
+        expected[key] =
+            (expected[key] ?? BigInt.zero) +
+            BigInt.parse(move['value_delta_minor'] as String);
+      }
+      for (final line in entryLines(
+        entry,
+      ).where((l) => inventoryAccounts.containsKey(l['account']))) {
+        if (line['stock_id'] == null) nasFail('NAS_INVENTORY_CHANGED');
+        final key = '${line['account']}:${line['stock_id']}';
+        actual[key] = (actual[key] ?? BigInt.zero) + signedLine(line);
+      }
+      if ({...expected.keys, ...actual.keys}.any(
+        (k) => (expected[k] ?? BigInt.zero) != (actual[k] ?? BigInt.zero),
+      )) {
+        nasFail('NAS_INVENTORY_CHANGED');
+      }
+    }
     for (final move in moves) {
       final subsequent = previous.where(
         (e) =>
@@ -330,10 +374,23 @@ class NasStore {
   }
 
   Future<void> _stockMove(Json move) async {
+    final product = (await db.records('products'))
+        .where((p) => p['id'] == move['product_id'])
+        .firstOrNull;
+    if (product == null) nasFail('NAS_CATALOG');
+    final code = inventoryAccount(product);
+    if (move['inventory_account'] != null &&
+        move['inventory_account'] != code) {
+      nasFail('NAS_INVENTORY_CHANGED');
+    }
     final previous = (await db.records('stocks'))
         .where((s) => s['id'] == move['stock_id'])
         .firstOrNull;
     final version = previous?['version'] ?? 0;
+    if (previous?['inventory_account'] != null &&
+        previous!['inventory_account'] != code) {
+      nasFail('NAS_INVENTORY_CHANGED');
+    }
     if (move['expected_version'] != null &&
         move['expected_version'] != version) {
       nasFail('NAS_STOCK_ORDER');
@@ -363,6 +420,7 @@ class NasStore {
       'id': move['stock_id'],
       'warehouse_id': move['warehouse_id'],
       'product_id': move['product_id'],
+      'inventory_account': code,
       'quantity': decimalText(q, 6),
       'value': decimalText(value),
       'cost_value': decimalText(cost),
@@ -540,6 +598,126 @@ class NasStore {
       }
     }
     await _post(reversed, generated: true);
+  });
+
+  String _monthEnd(String month) {
+    if (!RegExp(r'^\d{4}-\d{2}$').hasMatch(month)) nasFail('NAS_PERIOD_FUTURE');
+    final y = int.parse(month.substring(0, 4)),
+        m = int.parse(month.substring(5));
+    if (m < 1 || m > 12) nasFail('NAS_PERIOD_FUTURE');
+    if (m == 12) nasFail('NAS_PERIOD_YEAR');
+    final end = DateTime(y, m + 1, 0).toIso8601String().substring(0, 10);
+    if (end.compareTo(DateTime.now().toIso8601String().substring(0, 10)) >= 0) {
+      nasFail('NAS_PERIOD_FUTURE');
+    }
+    catalog.requireDate(end);
+    return end;
+  }
+
+  Future<Json> periodClosePreview(String month) => db.transaction(() async {
+    final to = _monthEnd(month), lock = await lockedThrough;
+    if (lock != null && to.compareTo(lock) <= 0) nasFail('NAS_LOCKED');
+    final journal = await entries(), policyList = await policies();
+    final booksStart =
+        policyList.firstOrNull?['books_start'] as String? ?? '$month-01';
+    final from = booksStart.compareTo('$month-01') > 0
+        ? booksStart
+        : '$month-01';
+    if (from.compareTo(to) > 0) nasFail('NAS_DATE');
+    policyAt(policyList, from);
+    policyAt(policyList, to);
+    final queue = await db.outbox();
+    final pending = queue.where((r) {
+      if (!{
+        'PENDING',
+        'SENDING',
+        'CONFLICT',
+        'REJECTED',
+      }.contains(r['status'])) {
+        return false;
+      }
+      final date = r['command']?['payload']?['accounting']?['date'] as String?;
+      return date == null || date.compareTo(to) <= 0;
+    }).length;
+    final reports = NasReports(catalog, journal, policyList);
+    final report = reports.make(from, to);
+    final entry = reports.closingEntry(
+      int.parse(month.substring(0, 4)),
+      'period-preview',
+      'Oldindan nazorat',
+      'Oy natijasini yopish',
+      through: to,
+      reformEquity: false,
+    );
+    final checks = report['checks'] as Json;
+    final blockers = <String>[
+      if (pending > 0) 'NAS_PERIOD_PENDING',
+      if (checks.values.any((v) => v != '0')) 'NAS_UNBALANCED',
+      if (balances(
+        journal,
+        (e) => (e['date'] as String).compareTo(to) <= 0,
+      ).entries.any(
+        (e) =>
+            {'2510', '2610', '9210', '9220'}.contains(e.key) &&
+            e.value != BigInt.zero,
+      ))
+        'NAS_UNALLOCATED',
+    ];
+    final seal = payloadHash({
+      'journal': journal,
+      'policies': policyList,
+      'offbalance': await offbalance(),
+      'queue': queue,
+      'lock': lock,
+      'month': month,
+    });
+    return {
+      'month': month,
+      'from': from,
+      'to': to,
+      'entry': entry,
+      'checks': checks,
+      'warnings': report['warnings'],
+      'pending': pending,
+      'blockers': blockers,
+      'seal': seal,
+    };
+  });
+
+  Future<void> closeMonth(
+    String month,
+    String document,
+    String reason, {
+    required String expectedSeal,
+    required bool reviewed,
+  }) => db.transaction(() async {
+    if (!reviewed) nasFail('NAS_PERIOD_REVIEW');
+    if (document.trim().isEmpty || reason.trim().isEmpty) {
+      nasFail('NAS_DOCUMENT');
+    }
+    final preview = await periodClosePreview(month);
+    if (preview['seal'] != expectedSeal) nasFail('NAS_PERIOD_CHANGED');
+    if ((preview['blockers'] as List).isNotEmpty) {
+      nasFail(preview['blockers'][0] as String);
+    }
+    final entry = {
+      ...preview['entry'] as Json,
+      'id': const Uuid().v4(),
+      'document': document,
+      'memo': reason,
+      'reviewed_manual_modules': true,
+    };
+    if (entryLines(entry).isNotEmpty) await _post(entry, generated: true);
+    await db.customStatement(
+      'INSERT INTO nas_periods(closed_through,document,reason,entry_id,created_at) VALUES(?,?,?,?,?)',
+      [
+        preview['to'],
+        document,
+        '$reason\nAmortizatsiya, ish haqi, soliq va xarajat taqsimoti hisobchi tomonidan tekshirildi.',
+        entryLines(entry).isEmpty ? null : entry['id'],
+        DateTime.now().toUtc().toIso8601String(),
+      ],
+    );
   });
 
   Future<void> closeYear(int year, String document, String reason) =>
