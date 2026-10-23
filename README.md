@@ -6,7 +6,7 @@ O‘zbek va rus tilidagi veb ilova, FastAPI backend va Flutter Android/iOS klien
 
 **Android BHMS 0.14.0+14:** login, parol va server manzilisiz mahalliy hisob. 1C darslari tahlilidan keyin ko‘p qatorli xarid, 1010/2810/2910 bo‘yicha ombor, mos sotuv daromadi/tannarxi, hisobvaraq kartasi va analitika, tekshirilgan oy yopish qo‘shildi. PDF/Word/Excel eksporti va shifrlangan zaxira/tiklash saqlangan. Boshlash: **Milliy hisob va hisobotlar → Hisob siyosati**. [Pleylist tahlili](docs/one-c-playlist-analysis.md), [0.14 qo‘llanma](docs/one-c-workflows-handoff.md), [sinov dalili](docs/one-c-workflows-verification.json).
 
-0.14 Android test APK yig‘ildi. Format, statik tahlil, 61 ta sinov va mustaqil BHMS ssenariysi CI orqali o‘tdi. APKning versiyasi, nomi va SHA-256 yaxlitligi tekshirildi. Yuklash dalili tekshirish faylida. Paket `.nas14` bilan eski ilova yoniga o‘rnatiladi. Eski ilovani o‘chirmang: 0.13dan portativ `.aib` yoki JSON zaxira saqlab, 0.14da tiklang. Mahalliy BHMS jurnali backend/veb bilan avtomatik sinxronlashmaydi.
+0.14 Android test APK yig‘ildi. Format, statik tahlil, 61 ta sinov va mustaqil BHMS ssenariysi CI orqali o‘tdi. APKning versiyasi, nomi va SHA-256 yaxlitligi tekshirildi. [0.14 APKni yuklab olish](https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-de5e22208775d6090507). **Assets**dan `AI-Buxgalter-BHMS-0.14.0-test.apk`ni tanlang; private loyihani egasi yoki hamkor hisobidan oching. Yig‘ish dalili va SHA-256 tekshirish faylida. Paket `.nas14` bilan eski ilova yoniga o‘rnatiladi. Eski ilovani o‘chirmang: 0.13dan portativ `.aib` yoki JSON zaxira saqlab, 0.14da tiklang. Mahalliy BHMS jurnali backend/veb bilan avtomatik sinxronlashmaydi.
 
 ## Lokal ishga tushirish
 

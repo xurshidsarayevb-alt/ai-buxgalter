@@ -2,7 +2,7 @@
 
 Versiya 0.14.0+14, Android 7+. Ilova nomi **AI Buxgalter BHMS 0.14**,
 paket `uz.aibuxgalter.ai_buxgalter.nas14`. Login, parol yoki server so‘ralmaydi.
-0.14 APKsi CI orqali yig‘ildi va tekshirildi. Yangi paket eski ilova yoniga o‘rnatiladi; eski ilovani o‘chirmang.
+[0.14 APKni yuklab olish](https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-de5e22208775d6090507). **Assets**dan `AI-Buxgalter-BHMS-0.14.0-test.apk`ni tanlang. APK CI orqali yig‘ildi va tekshirildi. Yangi paket eski ilova yoniga o‘rnatiladi; eski ilovani o‘chirmang.
 0.13dagi **Zaxira va tiklash**dan tashqi `.aib` nusxa yoki JSON saqlang va
 0.14da tekshirib tiklang. Portativ parolli nusxa parolini saqlab qo‘ying;
 faqat eski qurilma kalitiga bog‘langan avtomatik nusxa yangi paketda ochilmaydi.

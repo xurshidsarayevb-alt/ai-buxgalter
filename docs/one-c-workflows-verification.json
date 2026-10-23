@@ -141,8 +141,37 @@
     "unrelated_files_preserved": 377
   },
   "retention": {
-    "status": "pending",
+    "status": "success",
     "workflow": ".github/workflows/nas-package.yml",
-    "public_release": false
+    "workflow_run_id": 40026038259,
+    "workflow_commit": "5b9677cb211d1bc5abd98d9a2c1b8ddacfce86d8",
+    "public_release": false,
+    "source_commit": "fe7995c263a9814b4ba9a2c61d8b5d5bc91e3866",
+    "source_workflow_run_id": 40024785767,
+    "source_artifact_id": 12531589877,
+    "zip_sha256": "defdcdaa9717b81cd05f20c8985c0d07095a69262eb7b1b8c24f72408eeb90ea",
+    "apk_sha256": "4a600bb2aa2a217899018eb94f74c045964883c6b5b531acde033740d540726a",
+    "apk_size_bytes": 174888301,
+    "release_id": 422320298,
+    "release_html_url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-de5e22208775d6090507",
+    "release_draft": true,
+    "asset_id": 670440666,
+    "asset_name": "AI-Buxgalter-BHMS-0.14.0-test.apk",
+    "asset_browser_download_url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/download/untagged-de5e22208775d6090507/AI-Buxgalter-BHMS-0.14.0-test.apk",
+    "asset_digest": "sha256:4a600bb2aa2a217899018eb94f74c045964883c6b5b531acde033740d540726a"
+  },
+  "delivery": {
+    "file_saved": true,
+    "file_name": "AI-Buxgalter-BHMS-0.14.0-test.apk",
+    "package_keeps_older_app": true,
+    "restore_formats": [
+      "portable .aib",
+      "JSON v1/v2"
+    ]
+  },
+  "main_integration": {
+    "method": "fast-forward with expected head lease",
+    "tested_mobile_tree": "83da1ba69157672f5d9656a223834e102939ac7c",
+    "later_commits": "Only workflow and documentation; mobile tree unchanged from verified APK source."
   }
 }
