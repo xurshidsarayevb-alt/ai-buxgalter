@@ -287,7 +287,7 @@ class _NasAnalysisPageState extends State<NasAnalysisPage> {
             children: [
               Text('${entry['memo']}\n${entry['id']}'),
               nasJournalLines(entryLines(entry)),
-              nasReadingPanel(c.nas!.catalog, entry),
+              nasReadingPanel(c.nas!.catalog, entry, locale: c.locale),
             ],
           ),
         ),

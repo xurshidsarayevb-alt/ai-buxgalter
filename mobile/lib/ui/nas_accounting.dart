@@ -247,7 +247,7 @@ class _NasPolicyPageState extends State<NasPolicyPage> {
           {'id': 'GENERAL', 'name': 'Umumiy tarkib'},
         ], (v) => setState(() => reporting = v!)),
         const Text(
-          'Ombor siyosati: uzluksiz o‘rtacha tortilgan tannarx (AVECO). Boshqa baholash usulidagi eski qoldiqni kiritishdan oldin moslashtiring.',
+          'Ombor siyosati: har bir kirimdan keyin mahsulot va ombor bo‘yicha o‘rtacha tortilgan tannarx (AVECO). Boshqa baholash usulidagi eski qoldiqni kiritishdan oldin moslashtiring.',
         ),
         field(
           input('tax_basis'),
@@ -679,7 +679,12 @@ class _NasManualPageState extends State<NasManualPage> {
         }
       }
       c.nas!.catalog.validateEntry(entry);
-      if (!await confirmNasEntry(context, entry, catalog: c.nas!.catalog) ||
+      if (!await confirmNasEntry(
+            context,
+            entry,
+            catalog: c.nas!.catalog,
+            locale: c.locale,
+          ) ||
           !mounted) {
         return;
       }
@@ -704,6 +709,7 @@ Future<bool> confirmNasEntry(
   BuildContext context,
   Json entry, {
   NasCatalog? catalog,
+  String locale = 'uz',
 }) async =>
     await showDialog<bool>(
       context: context,
@@ -718,7 +724,8 @@ Future<bool> confirmNasEntry(
               if (entry['operation_type_name'] != null)
                 Text('Operatsiya turi: ${entry['operation_type_name']}'),
               nasJournalLines(entryLines(entry)),
-              if (catalog != null) nasReadingPanel(catalog, entry),
+              if (catalog != null)
+                nasReadingPanel(catalog, entry, locale: locale),
               const Text(
                 'Tasdiqlangach yozuv jurnalga kiritiladi va qoldiqlar o‘zgaradi. Tuzatish teskari yozuv bilan bajariladi.',
               ),
@@ -835,7 +842,7 @@ class NasJournalPage extends StatelessWidget {
                                 .where((l) => l['account'] == account)
                                 .toList(),
                     ),
-                    nasReadingPanel(c.nas!.catalog, e),
+                    nasReadingPanel(c.nas!.catalog, e, locale: c.locale),
                     TextButton.icon(
                       icon: const Icon(Icons.open_in_new),
                       label: const Text('Hujjat va tahrir tarixini ochish'),
@@ -1351,7 +1358,12 @@ class _NasTaxFormState extends State<NasTaxForm> {
       };
       final proposed = await c.nas!.proposal(widget.kind, payload);
       if (!mounted) return;
-      if (!await confirmNasEntry(context, proposed, catalog: c.nas!.catalog) ||
+      if (!await confirmNasEntry(
+            context,
+            proposed,
+            catalog: c.nas!.catalog,
+            locale: c.locale,
+          ) ||
           !mounted) {
         return;
       }

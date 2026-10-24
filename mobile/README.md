@@ -1,6 +1,28 @@
 # AI Buxgalter mobile
 
-## Account-free BHMS Android build — 0.15.0+15
+## Account-free BHMS Android build — 0.16.0+16
+
+This version audits the existing national accounting workflows and preserves
+the navigation, account-free mode, historical journal and v1/v2/v3 backups.
+It adds same-invoice purchase discounts and direct acquisition costs, exact
+cost/price explanations, historical debt and foreign-unit checks, consistent
+year-close controls, clearer salary templates and preservation of original
+receipt payments during editing.
+
+Android 7+. Debug package `uz.aibuxgalter.ai_buxgalter.nas16`, label
+**AI Buxgalter BHMS 0.16**. Keep 0.14/0.15 installed, export a portable .aib
+or JSON backup, and restore it through **Milliy hisob va hisobotlar → Zaxira
+va tiklash**. Device-key-bound internal copies do not migrate between packages.
+The historical journal is never silently rewritten.
+
+Verification: 97 tests, strict formatting, static analysis and the independent
+accounting scenario. Physical Android installation remains a separate check.
+See the [accounting audit](../docs/accounting-audit-016.md) and
+[verification record](../docs/accounting-audit-016-verification.json).
+Complete employee payroll, production costing, external bank/tax filing and
+production signing are not claimed by these changes.
+
+## Previous account-free BHMS Android build — 0.15.0+15
 
 The app opens its local workspace without an account, password or server
 address. Start at **Milliy hisob va hisobotlar → Hisob siyosati**. Android 7+;

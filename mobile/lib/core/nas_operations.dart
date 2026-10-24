@@ -323,12 +323,17 @@ class NasOperationPlanner {
         quantities.add(q);
         amounts.add(value);
       }
-      final gross = amounts.fold(zero, (a, b) => a + b);
+      final purchase = NasPurchaseAmounts(
+        amounts,
+        discount: minor(payload['purchase_discount_amount'] ?? '0'),
+        acquisition: minor(payload['acquisition_cost_amount'] ?? '0'),
+      );
+      final gross = purchase.gross;
       final split = vat(gross, purchase: true);
       final deductible = BigInt.parse(split['deductible_minor'] as String);
-      final vatByLine = allocateMinor(deductible, amounts);
+      final vatByLine = allocateMinor(deductible, purchase.invoiceLines);
       for (var i = 0; i < items.length; i++) {
-        final cost = amounts[i] - vatByLine[i], s = stocks[i];
+        final cost = purchase.invoiceLines[i] - vatByLine[i], s = stocks[i];
         move(s, quantities[i], cost);
         add(
           inventoryAccount(record('products', s['product_id'])),
@@ -339,6 +344,16 @@ class NasOperationPlanner {
       }
       add('4410', deductible, zero, {'tax_type': 'VAT'});
       supplierInvoice(gross, minor(payload['paid_amount'] ?? '0'), '020');
+      entry['cost_formation'] = {
+        'goods_gross_minor': purchase.goodsGross.toString(),
+        'purchase_discount_minor': purchase.discount.toString(),
+        'acquisition_cost_minor': purchase.acquisition.toString(),
+        'invoice_gross_minor': gross.toString(),
+        'deductible_vat_minor': deductible.toString(),
+        'inventory_cost_minor': (gross - deductible).toString(),
+        'allocation': 'proportional_discounted_invoice_value',
+        'basis': 'BHMS-4/3259: 15, 16, 22, 23; same supplier, same invoice',
+      };
     } else if (kind.startsWith('STOCK_')) {
       if (!{
         'STOCK_OPENING',
@@ -513,7 +528,7 @@ class NasOperationPlanner {
           amount = target - previousTax;
       if (amount == zero) nasFail('NAS_NO_CHANGE');
       add(
-        type == 'PROFIT' ? '9810' : '9430',
+        type == 'PROFIT' ? '9810' : '9820',
         amount.isNegative ? zero : amount,
         amount.isNegative ? -amount : zero,
         {'tax_type': type},

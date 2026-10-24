@@ -198,6 +198,10 @@ class _OperationFormState extends State<OperationForm> {
     if (lines.isEmpty) lines.add(SaleLineInput());
     if (purchases.isEmpty) purchases.add(ReceiptLineInput());
     if (c.localOnly) {
+      if (kind == 'STOCK_RECEIPT' && old != null) {
+        input('receipt_paid', old['paid_amount'] as String? ?? '0');
+        selected['receipt_account'] = old['payment_account_id'] as String?;
+      }
       final accounting = old?['accounting'] as Json? ?? {};
       final openingDate = c.nasPolicies.firstOrNull?['books_start'] as String?;
       final defaultDate = {'STOCK_OPENING', 'CASH_OPENING'}.contains(kind)
@@ -361,6 +365,12 @@ class _OperationFormState extends State<OperationForm> {
           'legacy_draft_id': widget.draft!['id'],
       },
       if (kind == 'STOCK_RECEIPT') ...{
+        'purchase_discount_amount': number(
+          input('purchase_discount_amount', '0').text,
+        ),
+        'acquisition_cost_amount': number(
+          input('acquisition_cost_amount', '0').text,
+        ),
         'supplier_id': requiredId('supplier_id'),
         'paid_amount': number(input('receipt_paid', '0').text),
         'payment_account_id': selected['receipt_account'],
@@ -838,6 +848,32 @@ class _OperationFormState extends State<OperationForm> {
       icon: const Icon(Icons.add),
       label: const Text('Xarid qatori qo‘shish'),
     ),
+    ExpansionTile(
+      title: Text(
+        c.tr(
+          'Xarid chegirmasi va qo‘shimcha xarajat',
+          'Скидка закупки и дополнительные затраты',
+        ),
+      ),
+      children: [
+        amount(
+          'purchase_discount_amount',
+          'Xarid chegirmasi (UZS)',
+          'Скидка при приёмке (UZS)',
+        ),
+        amount(
+          'acquisition_cost_amount',
+          'Qo‘shimcha xarid xarajati (UZS)',
+          'Затраты сверх цены единицы (UZS)',
+        ),
+        Text(
+          c.tr(
+            'Faqat shu yetkazib beruvchining shu hujjatidagi bevosita transport va xarid xarajatlari. QQS tartibi tovarlarniki bilan bir xil bo‘lishi kerak. Summalar chegirmadan keyingi qiymatga mutanosib taqsimlanadi. Bank komissiyasi, foiz va ma’muriy xarajatlarni bu yerga kiritmang.',
+            'Только прямые затраты закупки и доставки в этом же документе этого поставщика, с тем же режимом НДС. Распределение пропорционально стоимости после скидки. Банковские комиссии, проценты и административные расходы сюда не включаются.',
+          ),
+        ),
+      ],
+    ),
     reason(),
   ];
 
@@ -1075,16 +1111,7 @@ class _OperationFormState extends State<OperationForm> {
       }
     }
     if (c.localOnly && kind == 'STOCK_RECEIPT') {
-      final total = (data['items'] as List).fold<BigInt>(
-        BigInt.zero,
-        (n, item) =>
-            n +
-            roundRatio(
-              scaled(item['quantity'] as String, 6) *
-                  scaled(item['unit_cost'] as String, 8),
-              BigInt.from(10).pow(12),
-            ),
-      );
+      final total = NasPurchaseAmounts.payload(data).gross;
       widgets.add(Text('Hujjat jami: ${decimalText(total)} UZS'));
     }
     if (kind == 'SALE') {
@@ -1176,7 +1203,7 @@ class _OperationFormState extends State<OperationForm> {
                         'Operatsiya turi: ${proposed['operation_type_name']}',
                       ),
                     nasJournalLines(entryLines(proposed)),
-                    nasReadingPanel(c.nas!.catalog, proposed),
+                    nasReadingPanel(c.nas!.catalog, proposed, locale: c.locale),
                   ],
                   const SizedBox(height: 20),
                   Text(

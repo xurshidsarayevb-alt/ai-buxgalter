@@ -320,6 +320,27 @@ class NasStore {
       }
     }
     final moves = (entry['stock_movements'] as List? ?? []).cast<Json>();
+    if (!restoring && moves.isNotEmpty) {
+      final ledger = balances(previous, (_) => true);
+      final projected = <String, BigInt>{};
+      for (final e in previous) {
+        for (final m in e['stock_movements'] as List? ?? []) {
+          final code = m['inventory_account'] as String? ?? '2910';
+          projected[code] =
+              (projected[code] ?? BigInt.zero) +
+              BigInt.parse(m['value_delta_minor'] as String);
+        }
+      }
+      for (final code
+          in moves
+              .map((m) => m['inventory_account'] as String? ?? '2910')
+              .toSet()) {
+        if (!projected.containsKey(code) &&
+            (ledger[code] ?? BigInt.zero) != BigInt.zero) {
+          nasFail('NAS_INVENTORY_OPENING');
+        }
+      }
+    }
     if (moves.isNotEmpty) {
       final products = await db.records('products');
       final expected = <String, BigInt>{}, actual = <String, BigInt>{};
@@ -364,6 +385,7 @@ class NasStore {
     }
     final next = [...previous, entry];
     _checkCashHistory(next);
+    if (!restoring) validateLedgerHistoryChange(previous, next, entry);
     final debts = NasReports(
       catalog,
       next,
@@ -703,19 +725,7 @@ class NasStore {
       reformEquity: false,
     );
     final checks = report['checks'] as Json;
-    final blockers = <String>[
-      if (pending > 0) 'NAS_PERIOD_PENDING',
-      if (checks.values.any((v) => v != '0')) 'NAS_UNBALANCED',
-      if (balances(
-        journal,
-        (e) => (e['date'] as String).compareTo(to) <= 0,
-      ).entries.any(
-        (e) =>
-            {'2510', '2610', '9210', '9220'}.contains(e.key) &&
-            e.value != BigInt.zero,
-      ))
-        'NAS_UNALLOCATED',
-    ];
+    final blockers = _closeBlockers(journal, report, queue, to);
     final seal = payloadHash({
       'journal': journal,
       'policies': policyList,
@@ -736,6 +746,40 @@ class NasStore {
       'seal': seal,
     };
   });
+
+  List<String> _closeBlockers(
+    List<Json> journal,
+    Json report,
+    List<Json> queue,
+    String to,
+  ) => [
+    if (queue.any((r) {
+      if (!{
+        'PENDING',
+        'SENDING',
+        'CONFLICT',
+        'REJECTED',
+      }.contains(r['status'])) {
+        return false;
+      }
+      final date = r['command']?['payload']?['accounting']?['date'] as String?;
+      return date == null || date.compareTo(to) <= 0;
+    }))
+      'NAS_PERIOD_PENDING',
+    if ((report['checks'] as Json).values.any((v) => v != '0'))
+      'NAS_UNBALANCED',
+    if ((report['ledger_issues'] as List? ?? []).isNotEmpty)
+      'NAS_LEDGER_HISTORY',
+    if (balances(
+      journal,
+      (e) => (e['date'] as String).compareTo(to) <= 0,
+    ).entries.any(
+      (e) =>
+          {'2510', '2610', '9210', '9220'}.contains(e.key) &&
+          e.value != BigInt.zero,
+    ))
+      'NAS_UNALLOCATED',
+  ];
 
   Future<void> closeMonth(
     String month,
@@ -802,9 +846,13 @@ class NasStore {
           journal,
           policyList,
         ).make('$year-01-01', date);
-        if ((report['checks'] as Json).values.any((v) => v != '0')) {
-          nasFail('NAS_UNBALANCED');
-        }
+        final blockers = _closeBlockers(
+          journal,
+          report,
+          await db.outbox(),
+          date,
+        );
+        if (blockers.isNotEmpty) nasFail(blockers.first);
         final closing = NasReports(
           catalog,
           journal,

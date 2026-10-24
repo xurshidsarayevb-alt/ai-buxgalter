@@ -6,7 +6,9 @@ O‘zbek va rus tilidagi veb ilova, FastAPI backend va Flutter Android/iOS klien
 
 10–11-bosqichlar amalga oshirilgan; 12-bosqich uchun HTTPS, production Compose, kunlik shifrlangan backup va yangi bazaga tekshirib tiklash paketi tayyor. **Haqiqiy public server hali ishga tushirilmagan.** Server/domen, PostgreSQL/Redis/S3 va email/SMS adapteri ulanishlari kiritilishi kerak. Android uchun test APK yig‘ilgan; release imzosi va iOS tarqatish sertifikati alohida sozlanadi.
 
-**Android BHMS 0.15.0+15:** login va serversiz mahalliy hisob. 1C foydalanuvchi qo‘llanmasi tahlilidan so‘ng o‘z operatsiya turlarini yaratish/tahrirlash, ma’lumotnoma kartochkalarini tahrirlash, tasdiqlangan oddiy hujjatni atomik almashtirish va aniq yozuvga olib boradigan faoliyat tarixi qo‘shildi. v3 zaxira yangi turlar va tarixni saqlaydi; v1/v2 bilan tiklash mavjud. [Qo‘llanma tahlili](docs/manual-history-editing-analysis.md), [0.15 qo‘llanma](docs/manual-history-editing-handoff.md), [tekshirish dalili](docs/manual-history-editing-verification.json).
+**Android BHMS 0.16.0+16:** tannarx va narx hisobi tekshirildi. Xarid chegirmasi va shu hujjatdagi bevosita xarajatni tannarxga taqsimlash, QQS va yalpi foyda izohi, tarixiy qarz/valyuta nazorati, 9820 orqali aylanma soliq, yil yopish nazorati va to‘langan xarid tahriri tuzatildi. 97 ta sinov o‘tgan. [Hisob tekshiruvi](docs/accounting-audit-016.md), [tekshirish dalili](docs/accounting-audit-016-verification.json).
+
+**Oldingi Android BHMS 0.15.0+15:** login va serversiz mahalliy hisob. 1C foydalanuvchi qo‘llanmasi tahlilidan so‘ng o‘z operatsiya turlarini yaratish/tahrirlash, ma’lumotnoma kartochkalarini tahrirlash, tasdiqlangan oddiy hujjatni atomik almashtirish va aniq yozuvga olib boradigan faoliyat tarixi qo‘shildi. v3 zaxira yangi turlar va tarixni saqlaydi; v1/v2 bilan tiklash mavjud. [Qo‘llanma tahlili](docs/manual-history-editing-analysis.md), [0.15 qo‘llanma](docs/manual-history-editing-handoff.md), [tekshirish dalili](docs/manual-history-editing-verification.json).
 
 **Tekshirilgan 0.15 APK:** [Yuklab olish sahifasi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-5c07d6c839ab578ae06e) — private draft, Android 7+, 175 MB. 79 ta sinov va Android yig‘ilishi o‘tgan. SHA-256: `8f6f311f0752eb5a0aac98c27d75c59ab8190ff109f7fac4977f64163990d291`.
 
@@ -36,7 +38,7 @@ npm test
 npm run build
 ```
 
-Backend gate izolyatsiyalangan PostgreSQL 17/Redis, RLS/grant/triggerlar, parallel so‘rov, haqiqiy HTTP, age backup va yangi bazaga restore’ni tekshiradi. Web gate real API bilan production Next va Chromium oqimlarini sinaydi. Mobile gate strict analyze/format, 79 ta test, mustaqil BHMS hisob ssenariysi va Android debug APKni tekshiradi. Dependency audit va production image yig‘ilishi alohida workflow’larda. Natijalar va cheklovlar [12-bosqich tekshirish qaydida](docs/phase-12-verification.json).
+Backend gate izolyatsiyalangan PostgreSQL 17/Redis, RLS/grant/triggerlar, parallel so‘rov, haqiqiy HTTP, age backup va yangi bazaga restore’ni tekshiradi. Web gate real API bilan production Next va Chromium oqimlarini sinaydi. Mobile gate strict analyze/format, 97 ta test, mustaqil BHMS hisob ssenariysi va Android debug APKni tekshiradi. Dependency audit va production image yig‘ilishi alohida workflow’larda. Natijalar va cheklovlar [12-bosqich tekshirish qaydida](docs/phase-12-verification.json).
 
 ## Qo‘llanmalar
 

@@ -1,4 +1,6 @@
 // National accounting rules. Pure Dart: no network, Flutter, database or doubles.
+part 'nas_health.dart';
+
 typedef NasJson = Map<String, dynamic>;
 
 Never nasFail(String code) => throw FormatException(code);
@@ -67,12 +69,19 @@ String inventoryAccount(NasJson product) {
 
 // Largest remainders preserve the invoice total exactly, including one tiyin.
 List<BigInt> allocateMinor(BigInt total, List<BigInt> weights) {
+  if (total > weights.fold(BigInt.zero, (a, b) => a + b)) {
+    nasFail('NAS_NUMBER');
+  }
+  return apportionMinor(total, weights);
+}
+
+// Acquisition costs can exceed the goods price; allocation still preserves cents.
+List<BigInt> apportionMinor(BigInt total, List<BigInt> weights) {
   final sum = weights.fold(BigInt.zero, (a, b) => a + b);
   if (weights.isEmpty ||
       weights.any((v) => v.isNegative) ||
       sum <= BigInt.zero ||
-      total.isNegative ||
-      total > sum) {
+      total.isNegative) {
     nasFail('NAS_NUMBER');
   }
   final result = [for (final w in weights) total * w ~/ sum];
@@ -88,6 +97,48 @@ List<BigInt> allocateMinor(BigInt total, List<BigInt> weights) {
     result[order[i]] += BigInt.one;
   }
   return result;
+}
+
+class NasPurchaseAmounts {
+  NasPurchaseAmounts(
+    this.goods, {
+    required this.discount,
+    required this.acquisition,
+  }) {
+    final total = goods.fold(BigInt.zero, (a, b) => a + b);
+    if (goods.isEmpty ||
+        goods.any((v) => v <= BigInt.zero) ||
+        discount.isNegative ||
+        acquisition.isNegative ||
+        discount >= total) {
+      nasFail('NAS_PURCHASE_COST');
+    }
+    final reductions = allocateMinor(discount, goods);
+    final discounted = [
+      for (var i = 0; i < goods.length; i++) goods[i] - reductions[i],
+    ];
+    final additions = apportionMinor(acquisition, discounted);
+    invoiceLines = [
+      for (var i = 0; i < goods.length; i++) discounted[i] + additions[i],
+    ];
+  }
+  factory NasPurchaseAmounts.payload(NasJson payload) => NasPurchaseAmounts(
+    [
+      for (final item in (payload['items'] as List).cast<NasJson>())
+        roundRatio(
+          scaled(item['quantity'] as String, 6) *
+              scaled(item['unit_cost'] as String, 8),
+          BigInt.from(10).pow(12),
+        ),
+    ],
+    discount: minor(payload['purchase_discount_amount'] ?? '0'),
+    acquisition: minor(payload['acquisition_cost_amount'] ?? '0'),
+  );
+  final List<BigInt> goods;
+  final BigInt discount, acquisition;
+  late final List<BigInt> invoiceLines;
+  BigInt get goodsGross => goods.fold(BigInt.zero, (a, b) => a + b);
+  BigInt get gross => goodsGross - discount + acquisition;
 }
 
 bool selects(String selector, String code) => selector.endsWith('00')
@@ -373,6 +424,40 @@ NasJson splitVat(
 
 BigInt signedLine(NasJson line) => minor(line['debit']) - minor(line['credit']);
 List<NasJson> entryLines(NasJson e) => (e['lines'] as List).cast<NasJson>();
+
+/// Derive the primary totals from journal lines, including historical documents.
+NasJson? costFormationSummary(NasJson entry) {
+  if (entry['reversal_of'] != null) return null;
+  final kind = entry['origin_kind'];
+  final lines = entryLines(entry);
+  BigInt sum(bool Function(NasJson) include) =>
+      lines.where(include).fold(BigInt.zero, (n, l) => n + signedLine(l));
+  if (kind == 'STOCK_RECEIPT') {
+    final cost = sum((l) => inventoryAccounts.containsKey(l['account']));
+    final vat = sum((l) => l['account'] == '4410' && l['tax_type'] == 'VAT');
+    return {
+      'kind': kind,
+      'gross_minor': (cost + vat).toString(),
+      'deductible_vat_minor': vat.toString(),
+      'inventory_cost_minor': cost.toString(),
+    };
+  }
+  if (kind == 'SALE') {
+    final revenue = -sum((l) => selects('9000', l['account'] as String));
+    final cost = sum((l) => selects('9100', l['account'] as String));
+    final vat = -sum((l) => l['account'] == '6410' && l['tax_type'] == 'VAT');
+    return {
+      'kind': kind,
+      'gross_minor': (revenue + vat).toString(),
+      'revenue_minor': revenue.toString(),
+      'output_vat_minor': vat.toString(),
+      'cost_minor': cost.toString(),
+      'gross_profit_minor': (revenue - cost).toString(),
+    };
+  }
+  return null;
+}
+
 bool openingAt(NasJson e, String start) =>
     (e['date'] as String).compareTo(start) < 0 ||
     (e['date'] == start && e['kind'] == 'OPENING');
@@ -566,6 +651,35 @@ class NasReports {
   NasJson make(String from, String to) {
     range(from, to);
     final policy = policyAt(policies, to), warnings = <String>[];
+    final ledgerIssues = ledgerHistoryIssues(entries, through: to);
+    for (final issue in ledgerIssues.take(10)) {
+      final explanation = switch (issue['kind']) {
+        'DEBT' => 'qarz paydo bo‘lishidan oldingi to‘lov yoki ortiqcha qoplash bor; bo‘nak hisobini tekshiring',
+        'FX_UNITS' =>
+          'asl valyuta miqdori manfiy; valyuta harakatini tekshiring',
+        _ =>
+          'valyuta miqdori nol, so‘m qiymati qolgan; kurs farqini tekshiring',
+      };
+      warnings.add('${issue['date']} · ${issue['document']}: $explanation.');
+    }
+    if (ledgerIssues.length > 10) {
+      warnings.add(
+        'Yana ${ledgerIssues.length - 10} ta tarixiy hisob nazorati bor.',
+      );
+    }
+    final reversedIds = entries.map((e) => e['reversal_of']).toSet();
+    if (entries.any(
+      (e) =>
+          e['origin_kind'] == 'TAX_ASSESSMENT' &&
+          e['tax']?['type'] == 'TURNOVER' &&
+          !reversedIds.contains(e['id']) &&
+          (e['date'] as String).compareTo(to) <= 0 &&
+          entryLines(e).any((l) => l['account'] == '9430'),
+    )) {
+      warnings.add(
+        'Oldingi aylanmadan olinadigan soliq 9430da hisoblangan. 9820 va moliyaviy natijaning 260-satriga tasniflashni tekshiring; asl jurnal o‘zgartirilmadi.',
+      );
+    }
     final start = policy['books_start'] as String;
     if (from.compareTo(start) < 0) {
       warnings.add('Davr boshidagi ma’lumotlar to‘liq kiritilmagan.');
@@ -806,6 +920,7 @@ class NasReports {
       'currency': 'UZS',
       'unit': 1000,
       'precision': 5,
+      'ledger_issues': ledgerIssues,
       'prior_available': priorAvailable,
       'policy': policy,
       'balance': rows('balance', balanceEnd, opening: balanceStart),
@@ -927,6 +1042,12 @@ String nasErrorText(String code) =>
       'NAS_PERIOD_FUTURE': 'Faqat tugagan oyni tanlang: YYYY-MM.',
       'NAS_PERIOD_YEAR': 'Dekabrni yopish uchun Yakunlangan yilni yopish amalidan foydalaning.',
       'NAS_PERIOD_REVIEW': 'Amortizatsiya, ish haqi, soliq va xarajat taqsimoti tekshirilganini tasdiqlang.',
+      'NAS_LEDGER_HISTORY': 'Tarixiy qarz yoki valyuta hisobida xato bor. Hisobotdagi sana va hujjatni tekshiring.',
+      'NAS_DEBT_DATE': 'Bu sana kesimida hujjat qarzi yetarli emas. To‘lov sanasini tekshiring; oldindan to‘lov bo‘lsa, bo‘nak hisobidan foydalaning.',
+      'NAS_INSUFFICIENT_FX': 'Hisobda shuncha asl valyuta yo‘q. Valyuta miqdori va kursni tekshiring.',
+      'NAS_FX_RESIDUAL': 'Valyuta miqdori nol bo‘lganda so‘m qiymati ham yopilishi kerak. Kurs farqini shu hujjatda yoki oldinroq alohida hisoblang.',
+      'NAS_INVENTORY_OPENING': 'Bu hisobda faqat bosh kitobga kiritilgan qoldiq bor. Miqdoriy omborga o‘tishdan oldin qoldiqni hisobchi bilan moslashtiring.',
+      'NAS_PURCHASE_COST': 'Xarid chegirmasi tovarlar jamidan kichik, qo‘shimcha xarajat esa manfiy bo‘lmasligi kerak.',
       'NAS_PERIOD_PENDING':
           'Ko‘rib chiqilmagan qoralamalar bor. Avval ularni tekshiring.',
       'NAS_PERIOD_CHANGED':

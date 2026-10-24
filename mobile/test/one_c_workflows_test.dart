@@ -256,18 +256,16 @@ void main() {
     });
     expect(await target.db.records('stocks'), isEmpty);
     await extraProducts(target);
-    await mixedReceipt(target);
-    final trackedReport = NasReports(
-      target.nas.catalog,
-      await target.nas.entries(),
-      await target.nas.policies(),
-    ).make('2025-01-01', '2025-12-31');
-    expect(
-      (trackedReport['checks'] as Json)['inventory_difference_minor'],
-      '5000',
-    );
+    // A new quantitative register must not knowingly create a 50 UZS difference.
     await expectLater(
-      target.nas.postManual({
+      mixedReceipt(target),
+      throwsA(data.nasError('NAS_INVENTORY_OPENING')),
+    );
+    expect(await target.db.records('stocks'), isEmpty);
+    await extraProducts(source);
+    await mixedReceipt(source);
+    await expectLater(
+      source.nas.postManual({
         ...entry,
         'id': 'new-material',
         'date': '2025-02-01',

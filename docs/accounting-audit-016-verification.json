@@ -1,0 +1,114 @@
+{
+  "version": "0.16.0+16",
+  "label": "AI Buxgalter BHMS 0.16",
+  "package": "uz.aibuxgalter.ai_buxgalter.nas16",
+  "base_commit": "96063d7b3ff70ea730bf1dadbb6e81a0a4d4d2bc",
+  "audit_date_tashkent": "2026-10-24",
+  "scope": "Existing local BHMS posting, cost and price formation, stock/debt/cash projections, financial reports, period close, editing, exports and backup restore. Backend pricing/report math was read; no deployed server audit is claimed.",
+  "baseline_tests": 79,
+  "new_accounting_tests": 15,
+  "new_widget_tests": 3,
+  "total_tests": 97,
+  "reproduced_before_fix": {
+    "cases": 7,
+    "result": "All seven regression cases failed against the baseline implementation."
+  },
+  "local": {
+    "format": "passed",
+    "analyze": "No issues found",
+    "tests": "97 passed",
+    "independent_golden": "passed",
+    "evidence": {
+      "baseline.log": {
+        "sha256": "74c2238520b4d92da681a401ee054bd63b981110c283d1051069861c5147e4d7",
+        "last_line": "00:18 +79: All tests passed!"
+      },
+      "reproductions.log": {
+        "sha256": "74081252313f33e7edb112d7e8adbf7764578208c4f66b4dd7b45129d2b44724",
+        "last_line": "  ... and 3 more"
+      },
+      "full-1.log": {
+        "sha256": "0e242455751d98823b1d8b672ec40b3625b322b60a28640b1a914b31408d70f9",
+        "last_line": "00:21 +97: All tests passed!"
+      },
+      "analyze-final.log": {
+        "sha256": "0087d720b3e12b822c898efee1216df5aebd6e78fe967841976b5596fb16dc07",
+        "last_line": "No issues found! (ran in 5.4s)"
+      },
+      "golden-final.log": {
+        "sha256": "88fcfc22d90330351ed4ec2daa2477972d6beafdcf99d8b6f1946cd94a85fd7c",
+        "last_line": "NAS independent golden scenario passed: entries, VAT, balance, profit, equity, cash, year close, historical chart, exact arithmetic."
+      },
+      "format-final.log": {
+        "sha256": "ea627d4c1a02a40ecd992ca82afebf6843312806cd4f29a40d5afe486ce91828",
+        "last_line": "Formatted 45 files (0 changed) in 0.53 seconds."
+      }
+    }
+  },
+  "official_sources": [
+    {
+      "name": "BHMS 4 / 3259",
+      "url": "https://lex.uz/docs/-4890446",
+      "current_revision": "2025-02-11",
+      "reviewed": "Purchase cost and accepted discounts; recoverable taxes; transport allocation; exclusions; AVECO; NRV and recovery; disposal cost recognition"
+    },
+    {
+      "name": "BHMS 21 / 3593",
+      "url": "https://lex.uz/docs/-7282737",
+      "current_revision": "2026-03-16",
+      "reviewed": "Posting accounts, employee cost functions, receivables/payables, foreign cash, 9800 tax accounts"
+    },
+    {
+      "name": "Financial reporting / 3567",
+      "url": "https://lex.uz/docs/-7194594",
+      "effective_from": "2025-01-01",
+      "reviewed": "Balance, profit, equity, cash-flow structure and report reconciliation"
+    }
+  ],
+  "tested_behaviors": [
+    "Backdated payable payment and manual settlement rejected atomically before the debt arises",
+    "Foreign units cannot be overspent despite positive UZS value; zero units cannot leave unclosed UZS value",
+    "Valid combined payment and exchange-loss entry clears both balances and cash-flow reconciliation",
+    "Legacy date error restores unchanged, is disclosed, and can be repaired by new advance classification entries",
+    "Initial general-ledger-only material balance cannot be mixed into a new quantitative register",
+    "Purchase discount and same-invoice direct cost allocated exactly with recoverable input VAT",
+    "Acquisition costs exceeding goods value retain every tiyin; bounded VAT allocation remains bounded",
+    "Fractional moving-average scenario exhausts stock with no residual cost; revenue 110.11, cost 85.00, gross profit 25.11, VAT liability 3.01",
+    "Sale below cost keeps the agreed price and shows a gross loss",
+    "Turnover tax uses 9820 and financial-results row 260",
+    "Year close rejects unresolved current-year documents and individual unallocated balances while allowing next-year drafts",
+    "Paid receipt edit preserves original paid amount and bank account",
+    "Narrow-screen receipt and sale cost explanations, existing history/edit/export/recovery workflows remain tested"
+  ],
+  "screenshots": [
+    "test-evidence/accounting-audit/purchase-cost.png",
+    "test-evidence/accounting-audit/sale-price.png"
+  ],
+  "visual_review": "Both actual-font 360 x 800 captures inspected; amounts and explanations legible with scrolling.",
+  "preserved": {
+    "catalog_sha256": "8753216fb71004951a04150d3a2c7ce54796c8ed799bfbccb66bbd68526dc262",
+    "snapshot_versions": [
+      1,
+      2,
+      3
+    ],
+    "account_free_local_mode": true,
+    "historical_journal_rewritten": false,
+    "navigation_redesigned": false
+  },
+  "limitations": [
+    "Direct acquisition field covers the same supplier and invoice with the same VAT regime, not late separate supplier freight or allocation to already sold goods.",
+    "New turnover tax uses 9820; historical 9430 entries are preserved and flagged for accountant review rather than silently restated.",
+    "Complete employee payroll and production cost calculation are not automated modules; salary templates accept a reviewed calculation.",
+    "Inventory method remains perpetual moving weighted average by product and warehouse; FIFO and periodic average are not implemented.",
+    "External bank/EHF/tax filing, full asset lifecycle, real-company transaction audit, and physical Android installation are not verified by these tests.",
+    "Debug/test package nas16; old applications must be retained until a portable .aib/JSON backup has been restored and checked."
+  ],
+  "ci": {
+    "status": "pending",
+    "workflow": ".github/workflows/mobile.yml"
+  },
+  "delivery": {
+    "status": "pending"
+  }
+}

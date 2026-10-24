@@ -106,9 +106,29 @@ class NasJournalTemplate {
 
 const nasJournalTemplates = [
   NasJournalTemplate(
-    'Ish haqi hisoblash',
+    'Boshqaruv ish haqi hisoblash',
     [NasTemplateLine('9420', 'D'), NasTemplateLine('6710', 'C')],
     'Boshqaruv ish haqi hisoblanadi. Pul to‘lovi va ushlanmalar alohida yoziladi.',
+  ),
+  NasJournalTemplate(
+    'Asosiy ishlab chiqarish ish haqi',
+    [NasTemplateLine('2010', 'D'), NasTemplateLine('6710', 'C')],
+    'Bevosita mahsulot ishlab chiqarishda bajarilgan mehnat uchun hisoblangan ish haqi. Ishlab chiqarish tannarxiga kiradi; to‘lov va ushlanmalar alohida.',
+  ),
+  NasJournalTemplate(
+    'Sexga xizmat ko‘rsatuvchi xodim ish haqi',
+    [NasTemplateLine('2510', 'D'), NasTemplateLine('6710', 'C')],
+    'Ishlab chiqarishga umumiy xizmat ko‘rsatish xarajati. Tasdiqlangan asos bo‘yicha keyin ishlab chiqarish tannarxiga taqsimlanadi.',
+  ),
+  NasJournalTemplate(
+    'Sotish xodimi ish haqi',
+    [NasTemplateLine('9410', 'D'), NasTemplateLine('6710', 'C')],
+    'Sotish va marketing ish haqi davrning sotish xarajatiga kiradi. Mahsulot ishlab chiqarish tannarxiga qo‘shilmaydi.',
+  ),
+  NasJournalTemplate(
+    'Ish haqini bankdan to‘lash',
+    [NasTemplateLine('6710', 'D'), NasTemplateLine('5110', 'C', flow: '030')],
+    'Oldin hisoblangan ish haqi qarzi to‘lanadi. Xarajat ikkinchi marta hisoblanmaydi; xodim bo‘yicha qarzni tekshiring.',
   ),
   NasJournalTemplate(
     'Ish haqidan soliq ushlash',

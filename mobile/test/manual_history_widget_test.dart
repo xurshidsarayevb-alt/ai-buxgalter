@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ai_buxgalter/core/command.dart';
 import 'package:ai_buxgalter/ui/forms.dart';
 import 'package:ai_buxgalter/ui/nas_activity_page.dart';
+import 'package:ai_buxgalter/ui/nas_widgets.dart';
 
 import 'nas_test.dart' as data;
 import 'nas_widget_test.dart' as view;
@@ -48,6 +49,7 @@ class HistoryController extends previous.TrackingController {
 Future<HistoryController> ready({
   bool manual = false,
   bool receipt = false,
+  bool receiptPaid = false,
   bool receivable = false,
 }) async {
   final f = await data.fixture();
@@ -68,7 +70,13 @@ Future<HistoryController> ready({
       ],
     });
   }
-  if (receipt) await f.command('STOCK_RECEIPT', business.receipt('P1'));
+  if (receipt) {
+    await f.command('STOCK_RECEIPT', {
+      ...business.receipt('P1'),
+      if (receiptPaid) 'paid_amount': '40',
+      if (receiptPaid) 'payment_account_id': 'bank',
+    });
+  }
   final c = HistoryController(f.db);
   await c.restore();
   c.nas = previous.TrackingStore(c.store!, c.nas!.catalog);
@@ -129,6 +137,150 @@ void main() {
     await regular.load();
     await icons.load();
   });
+  testWidgets(
+    'paid receipt correction keeps the original payment and bank account',
+    (t) async {
+      final c = (await t.runAsync(
+        () => ready(receipt: true, receiptPaid: true),
+      ))!;
+      addTearDown(() => backup.closeController(c));
+      final key = GlobalKey();
+      await launch(
+        t,
+        NasDocumentPage(c, c.nasJournal.last['id'] as String),
+        key,
+      );
+      await view.show(t, find.text('Hujjatni tahrirlash'));
+      await t.tap(find.text('Hujjatni tahrirlash'));
+      await t.pumpAndSettle();
+      await view.enter(t, 'Miqdor · 1', '20');
+      await view.enter(t, 'Asos hujjati raqami', 'PAID-P2');
+      final paid = view.textField('Shu hujjatda to‘langan summa (UZS)');
+      await view.show(t, paid);
+      expect(t.widget<TextField>(paid).controller!.text, '40');
+      await view.show(t, find.text('Ko‘rib chiqish va tasdiqlash'));
+      await t.tap(find.text('Ko‘rib chiqish va tasdiqlash'));
+      await t.pump();
+      await io.settleIO(
+        t,
+        () => find.text('Ma’lumotlarni tekshirdim').evaluate().isNotEmpty,
+      );
+      await view.show(t, find.text('Ma’lumotlarni tekshirdim'));
+      await t.tap(find.text('Ma’lumotlarni tekshirdim'));
+      await t.pumpAndSettle();
+      await view.show(t, find.text('Tasdiqlash'));
+      await t.tap(find.text('Tasdiqlash'));
+      await reason(t, c);
+      expect(
+        c
+            .rows('accounts')
+            .firstWhere((a) => a['id'] == 'bank')['current_balance'],
+        '960.00',
+      );
+      expect(c.rows('debts').single['remaining_amount'], '184.00');
+      expect(c.rows('stocks').single['quantity'], '20.000000');
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'receipt cost components are entered and reviewed on a narrow screen',
+    (t) async {
+      final c = (await t.runAsync(ready))!;
+      addTearDown(() => backup.closeController(c));
+      final key = GlobalKey();
+      await launch(t, OperationForm(c, 'STOCK_RECEIPT'), key);
+      await previous.choose(t, 'Ombor', 'Ombor');
+      await previous.choose(t, 'Xarid qatori 1', 'Tovar');
+      await view.enter(t, 'Miqdor · 1', '10');
+      await view.enter(t, 'Birlik narxi (UZS) · 1', '11.2');
+      await view.show(t, find.text('Xarid chegirmasi va qo‘shimcha xarajat'));
+      await t.tap(find.text('Xarid chegirmasi va qo‘shimcha xarajat'));
+      await t.pumpAndSettle();
+      await view.enter(t, 'Xarid chegirmasi (UZS)', '11.2');
+      await view.enter(t, 'Qo‘shimcha xarid xarajati (UZS)', '22.4');
+      await view.enter(t, 'Sabab', 'Shu hujjatdagi transport');
+      await view.enter(t, 'Hujjat sanasi (YYYY-MM-DD)', '2025-02-10');
+      await view.enter(t, 'Asos hujjati raqami', 'COST-P1');
+      await previous.choose(t, 'Yetkazib beruvchi', 'Yetkazuvchi');
+      await view.show(t, find.text('Ko‘rib chiqish va tasdiqlash'));
+      await t.runAsync(() async {
+        await t.tap(find.text('Ko‘rib chiqish va tasdiqlash'));
+        await (c.nas! as previous.TrackingStore).quoted;
+      });
+      await t.pumpAndSettle();
+      await view.show(t, find.text('Tannarx va narx hisob-kitobi'));
+      await t.tap(find.text('Tannarx va narx hisob-kitobi'));
+      await t.pumpAndSettle();
+      await view.show(t, find.text('Omborga kirgan tannarx: 123.20 UZS'));
+      expect(find.text('Omborga kirgan tannarx: 123.20 UZS'), findsOneWidget);
+      await view.capture(t, key, 'accounting-audit/purchase-cost');
+      await view.show(t, find.text('Ma’lumotlarni tekshirdim'));
+      await t.tap(find.text('Ma’lumotlarni tekshirdim'));
+      await t.pumpAndSettle();
+      await view.show(t, find.text('Tasdiqlash'));
+      await t.runAsync(() async {
+        await t.tap(find.text('Tasdiqlash'));
+        await c.submitted;
+      });
+      await t.pumpAndSettle();
+      expect(c.rows('stocks').single['value'], '123.20');
+      expect(c.rows('debts').single['remaining_amount'], '123.20');
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'sale price explanation distinguishes revenue gross profit and net profit',
+    (t) async {
+      final key = GlobalKey();
+      t.view.physicalSize = const Size(360, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: MaterialApp(
+            theme: ThemeData(fontFamily: 'ManualUzbek'),
+            home: Scaffold(
+              body: ListView(
+                children: [
+                  NasCostPanel({
+                    'origin_kind': 'SALE',
+                    'lines': <Json>[
+                      {'account': '4010', 'debit': '112', 'credit': '0'},
+                      {'account': '9020', 'debit': '0', 'credit': '100'},
+                      {
+                        'account': '6410',
+                        'debit': '0',
+                        'credit': '12',
+                        'tax_type': 'VAT',
+                      },
+                      {'account': '9120', 'debit': '70', 'credit': '0'},
+                      {'account': '2910', 'debit': '0', 'credit': '70'},
+                    ],
+                  }),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('Tannarx va narx hisob-kitobi'));
+      await t.pumpAndSettle();
+      expect(find.text('Hujjat jami: 112.00 UZS'), findsOneWidget);
+      expect(find.text('QQSsiz sof tushum: 100.00 UZS'), findsOneWidget);
+      expect(find.text('Sotilgan zaxira tannarxi: 70.00 UZS'), findsOneWidget);
+      expect(find.text('Yalpi foyda / zarar: 30.00 UZS'), findsOneWidget);
+      await view.capture(t, key, 'accounting-audit/sale-price');
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets(
     'manual correction can clear an optional due date without retaining old debt metadata',
     (t) async {

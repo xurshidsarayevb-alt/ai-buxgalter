@@ -427,7 +427,7 @@ class NasDocumentPage extends StatelessWidget {
                 'Asl obyekt topilmadi. Tarixda saqlangan nusxa ko‘rsatilmoqda.',
               ),
             NasSnapshotView(c, entry),
-            nasReadingPanel(c.nas!.catalog, entry),
+            nasReadingPanel(c.nas!.catalog, entry, locale: c.locale),
             if (entry['correction_of'] != null)
               TextButton(
                 onPressed: () => Navigator.push(

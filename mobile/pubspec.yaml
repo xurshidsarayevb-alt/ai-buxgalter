@@ -1,7 +1,7 @@
 name: ai_buxgalter
 description: AI Buxgalter offline-first mobile client
 publish_to: none
-version: 0.15.0+15
+version: 0.16.0+16
 environment:
   sdk: ^3.13.4
 dependencies:
