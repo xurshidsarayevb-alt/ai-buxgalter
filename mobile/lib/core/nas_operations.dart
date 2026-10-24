@@ -1,4 +1,5 @@
 import 'nas.dart';
+import 'nas_operation_type.dart';
 
 /// Builds a proposal only. NasStore revalidates and commits it atomically.
 class NasOperationPlanner {
@@ -31,6 +32,10 @@ class NasOperationPlanner {
           : 'NORMAL',
       'origin_kind': kind,
       'policy_from': policy['effective_from'],
+      ...operationTypeMetadata(a, kind, cache['operation_types'] ?? []),
+      if (a['correction_of'] != null) 'correction_of': a['correction_of'],
+      if (a['correction_reason'] != null)
+        'correction_reason': a['correction_reason'],
       'lines': lines,
       if (a['equity_row'] != null) 'equity_row': a['equity_row'],
     };
@@ -218,7 +223,7 @@ class NasOperationPlanner {
         final q = quantity(item['quantity']),
             discount = minor(item['discount_amount'] ?? '0');
         final amount = roundRatio(
-          q * minor(p['sale_price']),
+          q * minor(item['unit_price'] ?? p['sale_price']),
           BigInt.from(1000000),
         );
         if (discount > amount) nasFail('NAS_OVERPAYMENT');

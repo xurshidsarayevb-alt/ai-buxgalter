@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="AI Buxgalter BHMS 0.14"
+        android:label="AI Buxgalter BHMS 0.15"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:name="${applicationName}"

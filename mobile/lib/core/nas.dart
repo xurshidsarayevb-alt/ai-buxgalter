@@ -1002,6 +1002,16 @@ String nasErrorText(String code) =>
           'Aktiv chiqishi 9210/9220 bo‘yicha natijani avval taqsimlang.',
       'NAS_REVERSED':
           'Bu yozuv avval teskari yozilgan yoki davr yopilishiga tegishli.',
+      'NAS_TYPE': 'Operatsiya turi nomi, mazmuni va asosiy amalini tekshiring.',
+      'NAS_TYPE_DUPLICATE': 'Bu nomdagi operatsiya turi mavjud.',
+      'NAS_TYPE_CHANGED':
+          'Operatsiya turi o‘zgargan yoki faol emas. Uni qayta tanlang.',
+      'NAS_EDIT_CHANGED': 'Yozuv o‘zgargan. Qayta ochib tahrirlang.',
+      'NAS_EDIT_USED': 'Bu rekvizit hisobda ishlatilgan. Eski hisobni saqlash uchun yangi kartochka yarating.',
+      'NAS_EDIT_DOCUMENT': 'Bu hujjat oddiy tahrir bilan almashtirilmaydi. Bog‘langan yozuvlar va davr holatini tekshiring.',
+      'NAS_EDIT_PRICES':
+          'Asl sotuv hujjatining birlik narxlarini tekshirib belgilang.',
+      'NAS_ACTIVITY': 'Tarixning yaxlitligi yoki formati buzilgan.',
       'NAS_CATALOG': 'Tanlangan ma’lumotnoma yozuvi topilmadi yoki mos emas.',
       'NAS_DUPLICATE':
           'Hujjat identifikatori boshqa mazmun bilan avval ishlatilgan.',

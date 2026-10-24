@@ -17,6 +17,8 @@ import 'nas_period_page.dart';
 import 'app.dart';
 import 'forms.dart';
 import 'nas_widgets.dart';
+import 'nas_operation_types.dart';
+import 'nas_activity_page.dart';
 
 String _today() => DateTime.now().toIso8601String().substring(0, 10);
 String _yearStart() => '${DateTime.now().year}-01-01';
@@ -83,6 +85,16 @@ class NasAccountingPage extends StatelessWidget {
             Icons.edit_note,
             'Qo‘lda provodka',
             () => _open(context, NasManualPage(c)),
+          ),
+          _button(
+            Icons.playlist_add,
+            'Operatsiya turlari',
+            () => _open(context, NasOperationTypesPage(c)),
+          ),
+          _button(
+            Icons.history,
+            'Faoliyat tarixi',
+            () => _open(context, NasActivityPage(c)),
           ),
           _button(
             Icons.assessment_outlined,
@@ -283,6 +295,7 @@ class _NasPolicyPageState extends State<NasPolicyPage> {
 }
 
 class _ManualLine {
+  Json extra = {};
   String? code, cash, party, flow, fxRow;
   String hint = '';
   String taxType = 'OTHER';
@@ -301,8 +314,9 @@ class _ManualLine {
 }
 
 class NasManualPage extends StatefulWidget {
-  const NasManualPage(this.c, {super.key});
+  const NasManualPage(this.c, {this.correction, super.key});
   final AppController c;
+  final Json? correction;
   @override
   State<NasManualPage> createState() => _NasManualPageState();
 }
@@ -315,8 +329,44 @@ class _NasManualPageState extends State<NasManualPage> {
   final lines = [_ManualLine(), _ManualLine()];
   String kind = 'NORMAL', equity = '100';
   String? template;
+  String? operationType;
   final templates = {for (final t in nasJournalTemplates) t.name: t};
   bool saving = false;
+  @override
+  void initState() {
+    super.initState();
+    final old = widget.correction;
+    if (old == null) return;
+    date.text = old['date'] as String;
+    document.text = old['document'] as String;
+    memo.text = old['memo'] as String;
+    kind = old['kind'] as String;
+    equity = old['equity_row'] as String? ?? '100';
+    operationType = old['operation_type_id'] as String?;
+    for (final l in lines) {
+      l.dispose();
+    }
+    lines.clear();
+    for (final source in entryLines(old)) {
+      final l = _ManualLine();
+      l.extra = {...source};
+      l.code = source['account'] as String;
+      l.cash = source['cash_account_id'] as String?;
+      l.party = source['party_id'] as String?;
+      l.flow = source['cash_flow'] as String?;
+      l.fxRow = source['fx_row'] as String?;
+      l.dr.text = source['debit'] as String;
+      l.cr.text = source['credit'] as String;
+      l.due.text = source['due_date'] as String? ?? '';
+      l.taxType = source['tax_type'] as String? ?? 'OTHER';
+      l.leaseInterest = source['profit_row'] == '190';
+      l.currency.text = source['currency'] as String? ?? 'USD';
+      l.foreign.text = source['foreign_amount'] as String? ?? '0';
+      l.rate.text = source['exchange_rate'] as String? ?? '0';
+      lines.add(l);
+    }
+  }
+
   @override
   void dispose() {
     date.dispose();
@@ -330,12 +380,29 @@ class _NasManualPageState extends State<NasManualPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Qo‘lda provodka')),
+    appBar: AppBar(
+      title: Text(
+        widget.correction == null ? 'Qo‘lda provodka' : 'Hujjatni tahrirlash',
+      ),
+    ),
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
         const Text(
           'Summalar so‘mda. Ish haqi, amortizatsiya, ishlab chiqarish va boshqa hujjatlar uchun ko‘p satrli yozuv. Savdo tovari 2910 uchun ombor formalaridan foydalaning.',
+        ),
+        NasOperationTypePicker(
+          c,
+          baseKind: 'MANUAL',
+          value: operationType,
+          onChanged: (r) => setState(() {
+            operationType = r?['id'] as String?;
+            if (memo.text.trim().isEmpty && r != null) {
+              memo.text = (r['description'] as String? ?? '').isEmpty
+                  ? r['name'] as String
+                  : r['description'] as String;
+            }
+          }),
         ),
         choice(
           'Boshlang‘ich provodka namunasi (ixtiyoriy)',
@@ -344,9 +411,12 @@ class _NasManualPageState extends State<NasManualPage> {
             for (final t in templates.keys) {'id': t, 'name': t},
           ],
           (v) => setState(() {
-            for (final l in lines) {
-              l.dispose();
-            }
+            final removed = [...lines];
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              for (final l in removed) {
+                l.dispose();
+              }
+            });
             lines.clear();
             template = v;
             final selected = templates[v]!;
@@ -377,7 +447,8 @@ class _NasManualPageState extends State<NasManualPage> {
           kind,
           [
             {'id': 'NORMAL', 'name': 'Odatiy operatsiya'},
-            {'id': 'OPENING', 'name': 'Boshlang‘ich qoldiq'},
+            if (widget.correction == null)
+              {'id': 'OPENING', 'name': 'Boshlang‘ich qoldiq'},
           ],
           (v) => setState(() {
             kind = v!;
@@ -441,6 +512,7 @@ class _NasManualPageState extends State<NasManualPage> {
               accounts: _postingAccounts(c, '2026-12-31'),
               value: l.code,
               onChanged: (v) => setState(() {
+                l.extra.clear();
                 l.code = v;
                 l.cash = null;
                 l.party = null;
@@ -503,12 +575,20 @@ class _NasManualPageState extends State<NasManualPage> {
               ],
             ],
             if (party) ...[
-              choice('Kontragent', l.party, [
-                for (final p in c.rows(
-                  code == '4010' ? 'customers' : 'suppliers',
-                ))
-                  {'id': p['id'], 'name': p['name']},
-              ], (v) => setState(() => l.party = v)),
+              choice(
+                'Kontragent',
+                l.party,
+                [
+                  for (final p in c.rows(
+                    code == '4010' ? 'customers' : 'suppliers',
+                  ))
+                    {'id': p['id'], 'name': p['name']},
+                ],
+                (v) => setState(() {
+                  l.party = v;
+                  l.extra.remove('settlement_id');
+                }),
+              ),
               field(l.due, 'To‘lov muddati YYYY-MM-DD (ixtiyoriy)'),
             ],
             if ({'4410', '6410'}.contains(code))
@@ -537,9 +617,21 @@ class _NasManualPageState extends State<NasManualPage> {
         'memo': memo.text.trim(),
         'kind': kind,
         'equity_row': equity,
+        if (operationType != null) ...{
+          'operation_type_id': operationType,
+          'operation_type_name': c
+              .rows('operation_types')
+              .where((r) => r['id'] == operationType)
+              .firstOrNull?['name'],
+          'operation_type_version': c
+              .rows('operation_types')
+              .where((r) => r['id'] == operationType)
+              .firstOrNull?['version'],
+        },
         'lines': [
           for (final l in lines)
             {
+              ...l.extra,
               'account': l.code ?? '',
               'debit': number(l.dr.text),
               'credit': number(l.cr.text),
@@ -547,7 +639,7 @@ class _NasManualPageState extends State<NasManualPage> {
               if (l.flow != null) 'cash_flow': l.flow,
               if (l.party != null) ...{
                 'party_id': l.party,
-                'settlement_id': 'pending',
+                'settlement_id': l.extra['settlement_id'] ?? 'pending',
               },
               if (l.due.text.trim().isNotEmpty)
                 'due_date': nasDate(l.due.text.trim()),
@@ -571,7 +663,13 @@ class _NasManualPageState extends State<NasManualPage> {
         return;
       }
       setState(() => saving = true);
-      await c.postNasManual(entry);
+      if (widget.correction == null) {
+        await c.postNasManual(entry);
+      } else {
+        final reason = await askText(context, 'Tahrirlash sababi');
+        if (reason == null || !mounted) return;
+        await c.correctNasManual(widget.correction!, entry, reason);
+      }
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) showError(context, c, e);
@@ -596,6 +694,8 @@ Future<bool> confirmNasEntry(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('${entry['date']} · ${entry['document']}\n${entry['memo']}'),
+              if (entry['operation_type_name'] != null)
+                Text('Operatsiya turi: ${entry['operation_type_name']}'),
               nasJournalLines(entryLines(entry)),
               if (catalog != null) nasReadingPanel(catalog, entry),
               const Text(
@@ -715,6 +815,16 @@ class NasJournalPage extends StatelessWidget {
                                 .toList(),
                     ),
                     nasReadingPanel(c.nas!.catalog, e),
+                    TextButton.icon(
+                      icon: const Icon(Icons.open_in_new),
+                      label: const Text('Hujjat va tahrir tarixini ochish'),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => NasDocumentPage(c, e['id'] as String),
+                        ),
+                      ),
+                    ),
                     if (e['tax'] != null)
                       Text(
                         'Soliq: ${e['tax']['type']} · stavka ${e['tax']['rate']}%',
@@ -892,6 +1002,7 @@ class _NasReportPageState extends State<NasReportPage> {
           ),
           OutlinedButton.icon(
             onPressed: () => _saveNasFile(
+              c,
               context,
               'BHMS-hisobotlar-${report!['to']}.json',
               'application/json',
@@ -1039,6 +1150,7 @@ class _NasReportPageState extends State<NasReportPage> {
       ],
     ];
     await _saveNasFile(
+      c,
       context,
       'BHMS-$type-${report!['to']}.csv',
       'text/csv',
@@ -1355,7 +1467,7 @@ class _NasOffbalancePageState extends State<NasOffbalancePage> {
       );
       if (ok != true || !mounted) return;
       setState(() => saving = true);
-      await c.nas!.postOffbalance(item);
+      await c.postNasOffbalance(item);
       await load();
     } catch (e) {
       if (mounted) showError(context, c, e);
@@ -1366,6 +1478,7 @@ class _NasOffbalancePageState extends State<NasOffbalancePage> {
 }
 
 Future<void> _saveNasFile(
+  AppController c,
   BuildContext context,
   String name,
   String mime,
@@ -1377,6 +1490,15 @@ Future<void> _saveNasFile(
       mime,
       Uint8List.fromList(utf8.encode(content)),
     );
+    if (saved) {
+      await c.recordNasActivity(
+        'EXPORT',
+        'export',
+        name,
+        name,
+        after: {'format': name.split('.').last, 'title': name},
+      );
+    }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

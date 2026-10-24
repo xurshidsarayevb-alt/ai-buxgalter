@@ -118,6 +118,12 @@ class _NasBackupPanelState extends State<NasBackupPanel> {
                       if (c.backups!.lastError != null) {
                         throw const FormatException('NAS_BACKUP_IO');
                       }
+                      await c.recordNasActivity(
+                        'BACKUP',
+                        'backup',
+                        'copies',
+                        'Qo‘lda ichki zaxira yaratildi',
+                      );
                       message(
                         c.backups!.externalError == null
                             ? 'Nusxa tekshirildi va saqlandi.'
@@ -168,6 +174,12 @@ class _NasBackupPanelState extends State<NasBackupPanel> {
                     ? null
                     : () => run(() async {
                         await c.backups!.disableExternal();
+                        await c.recordNasActivity(
+                          'BACKUP',
+                          'backup',
+                          'external',
+                          'Tashqi nusxalash o‘chirildi',
+                        );
                         message(
                           'Kelgusi tashqi nusxalash o‘chirildi. Oldingi fayllar saqlandi.',
                         );
@@ -224,6 +236,13 @@ class _NasBackupPanelState extends State<NasBackupPanel> {
     );
     if (saved) {
       await c.backups?.exported();
+      await c.recordNasActivity(
+        'BACKUP',
+        'backup',
+        'export',
+        'To‘liq zaxira faylga saqlandi',
+        after: {'format': encrypted ? 'aib' : 'json'},
+      );
       message('To‘liq zaxira faylga saqlandi.');
     } else {
       message('Saqlash bekor qilindi.');
@@ -309,6 +328,12 @@ class _NasBackupPanelState extends State<NasBackupPanel> {
     if (c.backups!.externalError != null) {
       throw const FormatException('NAS_BACKUP_EXTERNAL');
     }
+    await c.recordNasActivity(
+      'BACKUP',
+      'backup',
+      'external',
+      'Tashqi nusxalash yoqildi',
+    );
     message('Tashqi jildga parolli nusxalash yoqildi.');
   }
 

@@ -1,0 +1,104 @@
+{
+  "version": "0.15.0+15",
+  "package": "uz.aibuxgalter.ai_buxgalter.nas15",
+  "label": "AI Buxgalter BHMS 0.15",
+  "base_commit": "61738481d985fecdbcc25f9bcca6708b313d4a41",
+  "study_date_tashkent": "2026-10-24",
+  "source_manual": {
+    "file": "instrukciya-po-ehkspluatacii-v8.pdf",
+    "sha256": "17c75fa8fd38cfd249c008b617bc242b4a2b9c41db2d8260bc7e39d517d7d4ca",
+    "pages": 312,
+    "title": "1С:Предприятие 8.3. Руководство пользователя",
+    "edition": 2020,
+    "relevant_sections": {
+      "5.2-5.3.2": [
+        57,
+        58,
+        59,
+        60
+      ],
+      "6.3": [
+        70,
+        71
+      ],
+      "6.6-6.7.6": [
+        72,
+        73,
+        74,
+        75,
+        76
+      ],
+      "7.4": [
+        86,
+        87
+      ],
+      "9.1-9.3": [
+        105,
+        106,
+        107
+      ],
+      "15.5": [
+        172
+      ]
+    }
+  },
+  "baseline_tests": 61,
+  "new_tests": 17,
+  "total_tests": 78,
+  "local": {
+    "format": "passed",
+    "analyze": "No issues found",
+    "tests": "78 passed",
+    "golden": "passed",
+    "evidence": {
+      "analyze-final": {
+        "sha256": "fd8f2a6b9fa06eac461514a0a67d24e693fcde49438e6cc10ad10135cb196cec",
+        "tail": "No issues found! (ran in 1.7s)"
+      },
+      "tests-final": {
+        "sha256": "689224160ec295e50754969547c4e8c3815f52f0115165c4b677c8b7a42e55bc",
+        "tail": "00:20 +78: All tests passed!"
+      },
+      "golden-final": {
+        "sha256": "88fcfc22d90330351ed4ec2daa2477972d6beafdcf99d8b6f1946cd94a85fd7c",
+        "tail": "NAS independent golden scenario passed: entries, VAT, balance, profit, equity, cash, year close, historical chart, exact arithmetic."
+      }
+    }
+  },
+  "test_files": [
+    "mobile/test/manual_history_test.dart",
+    "mobile/test/manual_history_widget_test.dart"
+  ],
+  "behaviors_tested": [
+    "Custom type creation, immutable historical names, inactive/stale version rejection",
+    "Catalog editing, before/after history, identity/unit constraints and stale views",
+    "Atomic manual and receipt replacement, rollback-only preview, source/replacement links",
+    "Failed correction rolls back all journal stock debt cash queue and activity changes",
+    "Explicit sale unit price survives catalog price changes",
+    "Stock valuation correction validates and rebases inventory version",
+    "Immutable activity and exclusion of password/device keys",
+    "v3 complete type/audit restore and atomic rejection of forged audit chain",
+    "v1/v2 legacy restore and source history",
+    "Closed-period correction is rejected",
+    "Real narrow-screen forms, type creation, repeat catalog editing, source document navigation",
+    "Expense meaning prefills its own field and preserves user-entered wording"
+  ],
+  "screenshots": [
+    "test-evidence/manual-history/type-picker.png",
+    "test-evidence/manual-history/catalog-edit.png",
+    "test-evidence/manual-history/corrected-document.png"
+  ],
+  "ui_visual_review": "Rendered with actual DejaVu and Material Icons; all three screens inspected at 360 x 800.",
+  "ci": {
+    "status": "pending",
+    "workflow": ".github/workflows/mobile.yml"
+  },
+  "limitations": [
+    "This is a 2020 platform user guide, not Uzbekistan tax-rate legislation. Only relevant workflow sections were studied in detail.",
+    "Opening balances, close entries and specialized tax documents do not use generic correction; policy and posted journal stay immutable.",
+    "Dependent stock movements, closed periods and cash/debt consistency can block corrections.",
+    "Old sales without a stored unit price require explicit source-price review.",
+    "Activity records committed business actions, not every keystroke.",
+    "Debug/test APK; no physical Android installation test in this environment."
+  ]
+}

@@ -72,6 +72,7 @@ class AppController extends ChangeNotifier {
   String? backupWarning;
   bool hasPreviousWorkspace = false;
   List<Json> nasJournal = [], nasPolicies = [];
+  List<Json> nasHistory = [];
   String? nasLockedThrough;
   List<Json> companies = [], queue = [];
   Map<String, List<Json>> cache = {};
@@ -309,7 +310,8 @@ class AppController extends ChangeNotifier {
           'products': (await fresh.records('products')).length,
           'accounts': (await fresh.records('accounts')).length,
           'offbalance': (await candidate.offbalance()).length,
-          'history': (await fresh.outbox()).length,
+          'history': (await candidate.history()).length,
+          'operation_types': (await fresh.records('operation_types')).length,
           'closed_through': await candidate.lockedThrough,
           'cash_balances': [
             for (final a in await fresh.records('accounts'))
@@ -356,6 +358,17 @@ class AppController extends ChangeNotifier {
       backups = null;
       store = candidate.store;
       nas = candidate.nas;
+      await nas!.activity.record(
+        'RESTORE',
+        'backup',
+        'workspace',
+        'Zaxiradan ish joyi tiklandi',
+        after: {
+          'organization':
+              candidate.summary['organization'] ?? 'Oldingi ish joyi',
+          'journal_count': (await nas!.entries()).length,
+        },
+      );
       localSlot = candidate.slot;
       hasPreviousWorkspace = true;
       status = '';
@@ -452,13 +465,26 @@ class AppController extends ChangeNotifier {
       if (unit.isEmpty || unit.length > 20) nasFail('NAS_CATALOG');
       data = {...data, 'inventory_account': code, 'unit': unit};
     }
-    await store!.saveLocalRecord(resource, {
-      ...data,
-      'id': const Uuid().v4(),
-      'company_id': store!.identity.companyId,
-      'version': 1,
-      'is_active': true,
-      if (type == 'financial-accounts') 'current_balance': '0',
+    final name = (data['name'] as String? ?? '').trim();
+    if (name.isEmpty || name.length > 200) nasFail('NAS_CATALOG');
+    await store!.transaction(() async {
+      final record = <String, dynamic>{
+        ...data,
+        'name': name,
+        'id': const Uuid().v4(),
+        'company_id': store!.identity.companyId,
+        'version': 1,
+        'is_active': true,
+        if (type == 'financial-accounts') 'current_balance': '0',
+      };
+      await store!.saveLocalRecord(resource, record);
+      await nas!.activity.record(
+        'CREATE',
+        resource,
+        record['id'] as String,
+        name,
+        after: record,
+      );
     });
     await reload();
   }
@@ -627,6 +653,7 @@ class AppController extends ChangeNotifier {
       'customers',
       'suppliers',
       'expense_categories',
+      'operation_types',
       'debts',
     ]) {
       next[resource] = await store!.records(resource);
@@ -635,6 +662,7 @@ class AppController extends ChangeNotifier {
     queue = await store!.outbox();
     if (nas != null) {
       nasJournal = await nas!.entries();
+      nasHistory = await nas!.history();
       nasPolicies = await nas!.policies();
       nasLockedThrough = await nas!.lockedThrough;
       backups?.schedule();
@@ -718,6 +746,98 @@ class AppController extends ChangeNotifier {
   Future<void> postNasManual(Json entry) async {
     await nas!.postManual(entry);
     await reload();
+  }
+
+  Future<void> postNasOffbalance(Json entry) async {
+    await nas!.postOffbalance(entry);
+    await reload();
+  }
+
+  Future<void> resolveQueuedOperation(String id, String reason) async {
+    await store!.transaction(() async {
+      final previous = (await store!.outbox())
+          .where((r) => r['id'] == id)
+          .firstOrNull;
+      await store!.resolve(id, reason);
+      if (localOnly) {
+        await nas!.activity.record(
+          'EDIT',
+          'drafts',
+          id,
+          'Qoralama sabab bilan yopildi',
+          before: {'status': previous?['status']},
+          after: {'status': 'RESOLVED', 'reason': reason},
+        );
+      }
+    });
+    await reload();
+  }
+
+  Future<Json> saveNasOperationType(
+    Json data, {
+    String? id,
+    int? expectedVersion,
+  }) async {
+    final result = await nas!.saveOperationType(
+      data,
+      id: id,
+      expectedVersion: expectedVersion,
+    );
+    await reload();
+    return result;
+  }
+
+  Future<void> updateNasCatalog(
+    String resource,
+    String id,
+    Json data,
+    int version,
+  ) async {
+    await nas!.updateCatalog(resource, id, data, version);
+    await reload();
+  }
+
+  Future<void> correctNasOperation(
+    Json original,
+    String kind,
+    Json payload,
+    String reason,
+  ) async {
+    final command = newCommand(store!.identity, deviceId, kind, payload);
+    await nas!.correctOperation(
+      original['id'] as String,
+      command,
+      payloadHash(original),
+      reason,
+    );
+    await reload();
+  }
+
+  Future<void> correctNasManual(
+    Json original,
+    Json entry,
+    String reason,
+  ) async {
+    await nas!.correctManual(
+      original['id'] as String,
+      entry,
+      payloadHash(original),
+      reason,
+    );
+    await reload();
+  }
+
+  Future<void> recordNasActivity(
+    String action,
+    String resource,
+    String id,
+    String title, {
+    Json? after,
+  }) async {
+    if (nas == null || !localOnly) return;
+    await nas!.activity.record(action, resource, id, title, after: after);
+    nasHistory = await nas!.history();
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> reverseNas(

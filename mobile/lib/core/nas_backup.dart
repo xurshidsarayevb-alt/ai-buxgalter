@@ -93,7 +93,7 @@ class NasBackupCodec {
   static void validateSnapshot(Json snapshot) {
     final body = Map<String, dynamic>.from(snapshot)..remove('checksum');
     if (snapshot['format'] != 'AI-BUXGALTER-NAS' ||
-        !{1, 2}.contains(snapshot['version']) ||
+        !{1, 2, 3}.contains(snapshot['version']) ||
         snapshot['checksum'] != payloadHash(body)) {
       nasFail('NAS_BACKUP_INVALID');
     }

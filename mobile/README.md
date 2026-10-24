@@ -1,14 +1,17 @@
 # AI Buxgalter mobile
 
-## Account-free BHMS Android build — 0.14.0+14
+## Account-free BHMS Android build — 0.15.0+15
 
 The app opens its local workspace without an account, password or server
 address. Start at **Milliy hisob va hisobotlar → Hisob siyosati**. Android 7+;
-package `uz.aibuxgalter.ai_buxgalter.nas14`, debug label **AI Buxgalter BHMS 0.14** (App info: version **0.14.0**).
+package `uz.aibuxgalter.ai_buxgalter.nas15`, debug label **AI Buxgalter BHMS 0.15** (App info: version **0.15.0**).
 It installs alongside earlier versions. Do not uninstall the old app: export a portable .aib or JSON backup and
-restore it in 0.14. Existing data is not migrated automatically.
+restore it in 0.15. Existing data is not migrated automatically.
 
-This version adds multi-line stock receipts (up to 100 distinct products),
+This version adds user-defined named operation types, version-checked catalog editing,
+atomic reverse-and-replace corrections, searchable activity history with object links,
+and v3 backups including types/history (v1/v2 remain readable).
+It retains multi-line stock receipts (up to 100 distinct products),
 material 1010 / finished-goods 2810 / merchandise 2910 classification,
 exact invoice VAT allocation, account cards and expanded analytic turnover,
 and reviewed monthly closing to 9910 with period locks. Annual reformation
@@ -22,17 +25,17 @@ PBKDF2-HMAC-SHA256 (600,000 iterations); JSON is explicitly unencrypted.
 Internal backups do not survive app-data deletion. Save an external file and
 its password before erasing storage. File limit is 64 MiB (snapshot 48 MiB).
 
-Read the [playlist analysis](../docs/one-c-playlist-analysis.md),
-[0.14 workflow guide](../docs/one-c-workflows-handoff.md),
+Read the [manual analysis](../docs/manual-history-editing-analysis.md),
+[0.15 workflow guide](../docs/manual-history-editing-handoff.md),
 [export/backup usage](../docs/exports-backup-handoff.md), and
-[verification evidence](../docs/one-c-workflows-verification.json).
+[verification evidence](../docs/manual-history-editing-verification.json).
 The versioned BHMS chart, AVECO/NRV, taxes, journal and four draft financial
 statements remain local. This journal does not synchronize with the backend.
 Reporting is a review draft, not a tax filing. Payroll and production templates
 are not complete automatic subsystems. AI and OCR remain in the web client.
 
 Flutter 3.47.5 / Dart 3.13.4. Local verification: formatting, static analysis,
-61 tests and an independent fixed-number accounting scenario. CI builds the
+78 tests and an independent fixed-number accounting scenario. CI builds the
 Android debug APK; see the evidence file for its immutable source and digest.
 
 ```bash

@@ -86,6 +86,15 @@ class _NasExportMenuState extends State<NasExportMenu> {
         mime,
         bytes,
       );
+      if (saved) {
+        await widget.c.recordNasActivity(
+          'EXPORT',
+          'export',
+          '$prefix-$day.$format',
+          doc.title,
+          after: {'title': doc.title, 'format': format, 'date': day},
+        );
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

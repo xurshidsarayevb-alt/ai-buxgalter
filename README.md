@@ -4,9 +4,9 @@ O‘zbek va rus tilidagi veb ilova, FastAPI backend va Flutter Android/iOS klien
 
 10–11-bosqichlar amalga oshirilgan; 12-bosqich uchun HTTPS, production Compose, kunlik shifrlangan backup va yangi bazaga tekshirib tiklash paketi tayyor. **Haqiqiy public server hali ishga tushirilmagan.** Server/domen, PostgreSQL/Redis/S3 va email/SMS adapteri ulanishlari kiritilishi kerak. Android uchun test APK yig‘ilgan; release imzosi va iOS tarqatish sertifikati alohida sozlanadi.
 
-**Android BHMS 0.14.0+14:** login, parol va server manzilisiz mahalliy hisob. 1C darslari tahlilidan keyin ko‘p qatorli xarid, 1010/2810/2910 bo‘yicha ombor, mos sotuv daromadi/tannarxi, hisobvaraq kartasi va analitika, tekshirilgan oy yopish qo‘shildi. PDF/Word/Excel eksporti va shifrlangan zaxira/tiklash saqlangan. Boshlash: **Milliy hisob va hisobotlar → Hisob siyosati**. [Pleylist tahlili](docs/one-c-playlist-analysis.md), [0.14 qo‘llanma](docs/one-c-workflows-handoff.md), [sinov dalili](docs/one-c-workflows-verification.json).
+**Android BHMS 0.15.0+15:** login va serversiz mahalliy hisob. 1C foydalanuvchi qo‘llanmasi tahlilidan so‘ng o‘z operatsiya turlarini yaratish/tahrirlash, ma’lumotnoma kartochkalarini tahrirlash, tasdiqlangan oddiy hujjatni atomik almashtirish va aniq yozuvga olib boradigan faoliyat tarixi qo‘shildi. v3 zaxira yangi turlar va tarixni saqlaydi; v1/v2 bilan tiklash mavjud. [Qo‘llanma tahlili](docs/manual-history-editing-analysis.md), [0.15 qo‘llanma](docs/manual-history-editing-handoff.md), [tekshirish dalili](docs/manual-history-editing-verification.json).
 
-0.14 Android test APK yig‘ildi. Format, statik tahlil, 61 ta sinov va mustaqil BHMS ssenariysi CI orqali o‘tdi. APKning versiyasi, nomi va SHA-256 yaxlitligi tekshirildi. [0.14 APKni yuklab olish](https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-de5e22208775d6090507). **Assets**dan `AI-Buxgalter-BHMS-0.14.0-test.apk`ni tanlang; private loyihani egasi yoki hamkor hisobidan oching. Yig‘ish dalili va SHA-256 tekshirish faylida. Paket `.nas14` bilan eski ilova yoniga o‘rnatiladi. Eski ilovani o‘chirmang: 0.13dan portativ `.aib` yoki JSON zaxira saqlab, 0.14da tiklang. Mahalliy BHMS jurnali backend/veb bilan avtomatik sinxronlashmaydi.
+0.14dagi ko‘p qatorli xarid, 1010/2810/2910 ombor, analitika, oy yopish va PDF/Word/Excel saqlangan. Paket `.nas15` eski ilova yoniga o‘rnatiladi. Eski ilovani o‘chirmang: avval portativ `.aib` yoki JSON zaxira olib, 0.15da tiklang. Mahalliy jurnal backend/veb bilan avtomatik sinxronlashmaydi.
 
 ## Lokal ishga tushirish
 
@@ -32,7 +32,7 @@ npm test
 npm run build
 ```
 
-Backend gate izolyatsiyalangan PostgreSQL 17/Redis, RLS/grant/triggerlar, parallel so‘rov, haqiqiy HTTP, age backup va yangi bazaga restore’ni tekshiradi. Web gate real API bilan production Next va Chromium oqimlarini sinaydi. Mobile gate strict analyze/format, 61 ta test, mustaqil BHMS hisob ssenariysi va Android debug APKni tekshiradi. Dependency audit va production image yig‘ilishi alohida workflow’larda. Natijalar va cheklovlar [12-bosqich tekshirish qaydida](docs/phase-12-verification.json).
+Backend gate izolyatsiyalangan PostgreSQL 17/Redis, RLS/grant/triggerlar, parallel so‘rov, haqiqiy HTTP, age backup va yangi bazaga restore’ni tekshiradi. Web gate real API bilan production Next va Chromium oqimlarini sinaydi. Mobile gate strict analyze/format, 78 ta test, mustaqil BHMS hisob ssenariysi va Android debug APKni tekshiradi. Dependency audit va production image yig‘ilishi alohida workflow’larda. Natijalar va cheklovlar [12-bosqich tekshirish qaydida](docs/phase-12-verification.json).
 
 ## Qo‘llanmalar
 

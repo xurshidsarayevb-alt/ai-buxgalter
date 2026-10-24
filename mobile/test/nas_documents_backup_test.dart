@@ -204,7 +204,7 @@ void main() {
     });
     await f.db.enqueue(pending);
     final snapshot = await f.nas.exportSnapshot();
-    expect(snapshot['version'], 2);
+    expect(snapshot['version'], 3);
     expect((snapshot['operation_history'] as List).length, 4);
     final restored = await emptyStore();
     addTearDown(restored.db.close);

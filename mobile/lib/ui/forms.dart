@@ -5,8 +5,11 @@ import '../core/api.dart';
 import '../core/command.dart';
 import '../core/controller.dart';
 import '../core/nas.dart';
+import '../core/nas_store.dart';
 import 'app.dart';
 import 'nas_widgets.dart';
+import 'nas_operation_types.dart';
+import 'nas_activity_page.dart';
 
 String number(String text, {int scale = 2, bool positive = false}) {
   final value = text.trim();
@@ -53,14 +56,20 @@ Widget choice(
 }
 
 class SaleLineInput {
-  SaleLineInput({this.product, String quantity = '1', String discount = '0'})
-    : quantity = TextEditingController(text: quantity),
-      discount = TextEditingController(text: discount);
+  SaleLineInput({
+    this.product,
+    String quantity = '1',
+    String discount = '0',
+    String price = '',
+  }) : quantity = TextEditingController(text: quantity),
+       discount = TextEditingController(text: discount),
+       price = TextEditingController(text: price);
   String? product;
-  final TextEditingController quantity, discount;
+  final TextEditingController quantity, discount, price;
   void dispose() {
     quantity.dispose();
     discount.dispose();
+    price.dispose();
   }
 }
 
@@ -90,12 +99,14 @@ class OperationForm extends StatefulWidget {
     this.kind, {
     this.resolves,
     this.draft,
+    this.correction,
     super.key,
   });
   final AppController c;
   final String kind;
   final Json? resolves;
   final Json? draft;
+  final Json? correction;
   @override
   State<OperationForm> createState() => _OperationFormState();
 }
@@ -108,6 +119,7 @@ class _OperationFormState extends State<OperationForm> {
   final lines = <SaleLineInput>[], payments = <PaymentInput>[];
   final purchases = <ReceiptLineInput>[];
   bool saving = false;
+  bool checkedOldPrices = false;
   String? error;
   TextEditingController input(String key, [String initial = '']) =>
       inputs.putIfAbsent(key, () => TextEditingController(text: initial));
@@ -156,6 +168,7 @@ class _OperationFormState extends State<OperationForm> {
               product: raw['product_id'] as String,
               quantity: raw['quantity'] as String,
               discount: raw['discount_amount'] as String? ?? '0',
+              price: raw['unit_price'] as String? ?? '',
             ),
           );
         } else if (c.localOnly && kind == 'STOCK_RECEIPT') {
@@ -204,6 +217,21 @@ class _OperationFormState extends State<OperationForm> {
       selected['vat_deductible'] = accounting['vat_deductible'] == true
           ? 'YES'
           : 'NO';
+      selected['operation_type_id'] =
+          accounting['operation_type_id'] as String?;
+      if (kind == 'SALE') {
+        for (final line in lines.where(
+          (l) => l.product != null && l.price.text.isEmpty,
+        )) {
+          line.price.text =
+              c
+                      .rows('products')
+                      .where((p) => p['id'] == line.product)
+                      .firstOrNull?['sale_price']
+                  as String? ??
+              '';
+        }
+      }
     }
   }
 
@@ -286,9 +314,14 @@ class _OperationFormState extends State<OperationForm> {
       final discount = c.permissions.contains('sales.discount')
           ? Decimal.parse(number(line.discount.text))
           : Decimal.zero;
-      final gross = (q * Decimal.parse(p['sale_price'] as String)).round(
-        scale: 2,
-      );
+      final gross =
+          (q *
+                  Decimal.parse(
+                    c.localOnly
+                        ? number(line.price.text, positive: true)
+                        : p['sale_price'] as String,
+                  ))
+              .round(scale: 2);
       if (discount > gross) throw const FormatException('INVALID_PAYMENT');
       total += gross - discount;
     }
@@ -310,6 +343,13 @@ class _OperationFormState extends State<OperationForm> {
         'tax_mode': selected['tax_mode'],
         'tax_basis': input('tax_basis').text.trim(),
         'vat_deductible': selected['vat_deductible'] == 'YES',
+        if (selected['operation_type_id'] != null) ...{
+          'operation_type_id': selected['operation_type_id'],
+          'operation_type_version': c
+              .rows('operation_types')
+              .where((r) => r['id'] == selected['operation_type_id'])
+              .firstOrNull?['version'],
+        },
         'vat_amount': input('vat_amount').text.trim().isEmpty
             ? ''
             : number(input('vat_amount').text),
@@ -317,7 +357,8 @@ class _OperationFormState extends State<OperationForm> {
           'counter_account': selected['counter_account'],
         if (selected['expense_account'] != null)
           'expense_account': selected['expense_account'],
-        if (widget.draft != null) 'legacy_draft_id': widget.draft!['id'],
+        if (widget.draft != null && widget.correction == null)
+          'legacy_draft_id': widget.draft!['id'],
       },
       if (kind == 'STOCK_RECEIPT') ...{
         'supplier_id': requiredId('supplier_id'),
@@ -334,6 +375,13 @@ class _OperationFormState extends State<OperationForm> {
       throw const ApiError('LOGIN_REQUIRED', 401);
     }
     if (kind == 'SALE') {
+      if (widget.correction != null &&
+          !checkedOldPrices &&
+          (widget.draft?['command']['payload']['items'] as List? ?? []).any(
+            (i) => i['unit_price'] == null,
+          )) {
+        throw const FormatException('NAS_EDIT_PRICES');
+      }
       final total = saleTotal();
       if (lines.map((l) => l.product).toSet().length != lines.length ||
           payments.map((p) => p.account).toSet().length != payments.length) {
@@ -355,6 +403,8 @@ class _OperationFormState extends State<OperationForm> {
           for (final l in lines)
             {
               'product_id': l.product,
+              if (c.localOnly)
+                'unit_price': number(l.price.text, positive: true),
               'quantity': number(l.quantity.text, scale: 6, positive: true),
               'discount_amount': c.permissions.contains('sales.discount')
                   ? number(l.discount.text)
@@ -500,15 +550,60 @@ class _OperationFormState extends State<OperationForm> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(kindName(c, kind))),
+    appBar: AppBar(
+      title: Text(
+        widget.correction == null ? kindName(c, kind) : 'Hujjatni tahrirlash',
+      ),
+    ),
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
         if (widget.kind == 'STOCK' || widget.kind == 'CASH')
-          choice(c.tr('Amal turi', 'Тип операции'), kind, [
-            for (final k in widget.kind == 'STOCK' ? stockKinds : cashKinds)
-              {'id': k, 'name': kindName(c, k)},
-          ], (value) => setState(() => kind = value!)),
+          choice(
+            c.tr('Amal turi', 'Тип операции'),
+            kind,
+            [
+              for (final k in widget.kind == 'STOCK' ? stockKinds : cashKinds)
+                {'id': k, 'name': kindName(c, k)},
+            ],
+            (value) => setState(() {
+              kind = value!;
+              selected['operation_type_id'] = null;
+            }),
+          ),
+        if (c.localOnly)
+          NasOperationTypePicker(
+            c,
+            baseKind: kind,
+            value: selected['operation_type_id'],
+            onChanged: (r) => setState(() {
+              selected['operation_type_id'] = r?['id'] as String?;
+              final target = kind == 'EXPENSE' ? 'description' : 'reason';
+              if (input(target).text.trim().isEmpty && r != null) {
+                final description = r['description'] as String? ?? '';
+                input(target).text = description.isEmpty
+                    ? r['name'] as String
+                    : description;
+              }
+            }),
+          ),
+        if (widget.correction != null)
+          const Text(
+            'Asl hujjat saqlanadi. Yangi qiymatlar hisobga qayta o‘tkazilib tekshiriladi.',
+          ),
+        if (widget.correction != null &&
+            kind == 'SALE' &&
+            (widget.draft?['command']['payload']['items'] as List? ?? []).any(
+              (i) => i['unit_price'] == null,
+            ))
+          CheckboxListTile(
+            value: checkedOldPrices,
+            title: const Text('Eski hujjatning birlik narxlarini tekshirdim'),
+            subtitle: const Text(
+              'Eski versiyada birlik narxi alohida saqlanmagan. Narxlarni asl hujjat bilan solishtirib kiriting.',
+            ),
+            onChanged: (v) => setState(() => checkedOldPrices = v!),
+          ),
         if (widget.resolves != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
@@ -569,8 +664,25 @@ class _OperationFormState extends State<OperationForm> {
                 active('products')
                     .where((p) => !c.localOnly || inventoryAccount(p) != '1010')
                     .toList(),
-                (v) => setState(() => line.product = v),
+                (v) => setState(() {
+                  line.product = v;
+                  line.price.text =
+                      c
+                              .rows('products')
+                              .where((p) => p['id'] == v)
+                              .firstOrNull?['sale_price']
+                          as String? ??
+                      '';
+                }),
               ),
+              if (c.localOnly)
+                field(
+                  line.price,
+                  'Birlik sotuv narxi (UZS)',
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                ),
               field(
                 line.quantity,
                 c.tr('Miqdor', 'Количество'),
@@ -588,7 +700,9 @@ class _OperationFormState extends State<OperationForm> {
                 TextButton(
                   onPressed: () {
                     setState(() => lines.remove(line));
-                    line.dispose();
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => line.dispose(),
+                    );
                   },
                   child: Text(c.tr('Satrni o‘chirish', 'Удалить строку')),
                 ),
@@ -776,6 +890,9 @@ class _OperationFormState extends State<OperationForm> {
         c.tr('Ochiq qarz', 'Открытый долг'),
         'debts',
         options: [
+          if (widget.correction != null &&
+              !c.rows('debts').any((d) => d['id'] == selected['debt_id']))
+            {'id': selected['debt_id'], 'name': 'Asl hujjatdagi qarz / to‘lov'},
           for (final d
               in c
                   .rows('debts')
@@ -1029,7 +1146,16 @@ class _OperationFormState extends State<OperationForm> {
   Future<void> preview() async {
     try {
       final data = payload();
-      final proposed = c.localOnly ? await c.nas!.proposal(kind, data) : null;
+      final proposed = c.localOnly
+          ? (widget.correction == null
+                ? await c.nas!.proposal(kind, data)
+                : await c.nas!.correctionProposal(
+                    widget.correction!['id'] as String,
+                    kind,
+                    data,
+                    payloadHash(widget.correction!),
+                  ))
+          : null;
       if (!mounted) return;
       setState(() => error = null);
       var accepted = false;
@@ -1045,6 +1171,10 @@ class _OperationFormState extends State<OperationForm> {
                 children: [
                   ...summary(data),
                   if (proposed != null) ...[
+                    if (proposed['operation_type_name'] != null)
+                      Text(
+                        'Operatsiya turi: ${proposed['operation_type_name']}',
+                      ),
                     nasJournalLines(entryLines(proposed)),
                     nasReadingPanel(c.nas!.catalog, proposed),
                   ],
@@ -1085,7 +1215,7 @@ class _OperationFormState extends State<OperationForm> {
       );
       if (confirmed != true || !mounted) return;
       String? reason;
-      if (widget.resolves != null) {
+      if (widget.resolves != null || widget.correction != null) {
         reason = await askText(
           context,
           c.tr('Tuzatish sababi', 'Причина исправления'),
@@ -1096,12 +1226,16 @@ class _OperationFormState extends State<OperationForm> {
         throw const ApiError('LOGIN_REQUIRED', 401);
       }
       setState(() => saving = true);
-      await c.enqueue(
-        kind,
-        data,
-        resolves: widget.resolves?['id'] as String?,
-        reason: reason,
-      );
+      if (widget.correction != null) {
+        await c.correctNasOperation(widget.correction!, kind, data, reason!);
+      } else {
+        await c.enqueue(
+          kind,
+          data,
+          resolves: widget.resolves?['id'] as String?,
+          reason: reason,
+        );
+      }
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
@@ -1184,6 +1318,26 @@ class _CatalogPageState extends State<CatalogPage> {
             ),
           ),
           const SizedBox(height: 20),
+          if (c.localOnly)
+            OutlinedButton.icon(
+              icon: const Icon(Icons.edit_note),
+              label: const Text('Mavjud yozuvlarni ochish va tahrirlash'),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => NasCatalogListPage(
+                    c,
+                    resource:
+                        {
+                          'financial-accounts': 'accounts',
+                          'expense-categories': 'expense_categories',
+                        }[type] ??
+                        type ??
+                        'products',
+                  ),
+                ),
+              ),
+            ),
           if (options.isEmpty)
             Text(
               c.tr(

@@ -7,13 +7,19 @@ import 'command.dart';
 import 'nas.dart';
 import 'nas_operations.dart';
 import 'store.dart';
+import 'nas_activity.dart';
+import 'nas_operation_type.dart';
+
+part 'nas_workspace.dart';
 
 class NasStore {
   NasStore(this.db, this.catalog);
   final OfflineStore db;
   final NasCatalog catalog;
+  NasActivity get activity => NasActivity(db);
 
   Future<void> initialize() => db.transaction(() async {
+    await activity.initialize();
     await db.customStatement(
       '''CREATE TABLE IF NOT EXISTS nas_entries(
       seq INTEGER PRIMARY KEY AUTOINCREMENT,id TEXT UNIQUE NOT NULL,
@@ -79,6 +85,7 @@ class NasStore {
       'customers',
       'suppliers',
       'expense_categories',
+      'operation_types',
       'stocks',
       'debts',
     ])
@@ -101,6 +108,13 @@ class NasStore {
     await db.customStatement(
       'INSERT INTO nas_policies(effective_from,payload) VALUES(?,?)',
       [date, canonicalJson(policy)],
+    );
+    await activity.record(
+      'POLICY',
+      'policies',
+      date,
+      policy['organization'] as String,
+      after: policy,
     );
   });
 
@@ -165,6 +179,18 @@ class NasStore {
           draftId,
         ],
       );
+      await activity.record(
+        'EDIT',
+        'drafts',
+        draftId,
+        'Qoralama tasdiqlangan hujjat bilan almashtirildi',
+        before: {'status': 'PENDING'},
+        after: {
+          'status': 'RESOLVED',
+          'replacement_id': id,
+          'document': entry['document'],
+        },
+      );
     }
   });
 
@@ -180,6 +206,19 @@ class NasStore {
     entry.remove('reversal_of');
     entry.remove('tax');
     entry['origin_kind'] = 'MANUAL';
+    final type = operationTypeMetadata(
+      entry,
+      'MANUAL',
+      await db.records('operation_types'),
+    );
+    for (final key in [
+      'operation_type_id',
+      'operation_type_name',
+      'operation_type_version',
+    ]) {
+      entry.remove(key);
+    }
+    entry.addAll(type);
     final policiesList = await policies();
     final policy = policyAt(policiesList, entry['date'] as String);
     entry['policy_from'] = policy['effective_from'];
@@ -222,6 +261,11 @@ class NasStore {
     final date = entry['date'] as String, lock = await lockedThrough;
     if (lock != null && date.compareTo(lock) <= 0) nasFail('NAS_LOCKED');
     final policy = policyAt(await policies(), date), previous = await entries();
+    if (entry['correction_of'] != null &&
+        (!previous.any((e) => e['id'] == entry['correction_of']) ||
+            !previous.any((e) => e['reversal_of'] == entry['correction_of']))) {
+      nasFail('NAS_EDIT_DOCUMENT');
+    }
     if (entry['origin_kind'] == 'TAX_ASSESSMENT') {
       final tax = entry['tax'] as Json;
       final reversed = previous.map((e) => e['reversal_of']).toSet();
@@ -343,6 +387,15 @@ class NasStore {
       [entry['id'], requestHash, canonicalJson(entry), prevHash, hash],
     );
     await _refreshBalances([...previous, entry]);
+    if (!restoring) {
+      await activity.record(
+        entry['origin_kind'] == 'REVERSAL' ? 'REVERSE' : 'POST',
+        'journal',
+        entry['id'] as String,
+        '${entry['document']} · ${entry['memo']}',
+        after: entry,
+      );
+    }
   }
 
   void _checkCashHistory(List<Json> journal) {
@@ -718,6 +771,18 @@ class NasStore {
         DateTime.now().toUtc().toIso8601String(),
       ],
     );
+    await activity.record(
+      'CLOSE',
+      'periods',
+      preview['to'] as String,
+      document,
+      after: {
+        'closed_through': preview['to'],
+        'document': document,
+        'reason': reason,
+        'entry_id': entryLines(entry).isEmpty ? null : entry['id'],
+      },
+    );
   });
 
   Future<void> closeYear(int year, String document, String reason) =>
@@ -758,35 +823,59 @@ class NasStore {
             DateTime.now().toUtc().toIso8601String(),
           ],
         );
+        await activity.record(
+          'CLOSE',
+          'periods',
+          date,
+          document,
+          after: {
+            'closed_through': date,
+            'document': document,
+            'reason': reason,
+            'entry_id': entryLines(closing).isEmpty ? null : closing['id'],
+          },
+        );
       });
 
-  Future<void> postOffbalance(Json value) => db.transaction(() async {
-    final item = jsonDecode(jsonEncode(value)) as Json;
-    final date = item['date'] as String, code = item['account'] as String;
-    if (catalog.accounts(date)[code]?['kind'] != 'BT' ||
-        (item['document'] as String? ?? '').trim().isEmpty ||
-        (item['memo'] as String? ?? '').trim().isEmpty) {
-      nasFail('NAS_DOCUMENT');
-    }
-    policyAt(await policies(), date);
-    final lock = await lockedThrough;
-    if (lock != null && date.compareTo(lock) <= 0) nasFail('NAS_LOCKED');
-    final delta = scaled(item['amount'] as String, 2, signed: true);
-    if (delta == BigInt.zero) nasFail('NAS_NUMBER');
-    final old = await offbalance();
-    var balance = BigInt.zero;
-    final ordered = [...old, item]
-      ..sort((a, b) => (a['date'] as String).compareTo(b['date'] as String));
-    for (final row in ordered.where((r) => r['account'] == code)) {
-      balance += scaled(row['amount'] as String, 2, signed: true);
-      if (balance.isNegative) nasFail('NAS_NUMBER');
-    }
-    item['posted_at'] ??= DateTime.now().toUtc().toIso8601String();
-    await db.customStatement(
-      'INSERT INTO nas_offbalance(id,payload) VALUES(?,?)',
-      [item['id'], canonicalJson(item)],
-    );
-  });
+  Future<void> postOffbalance(Json value, {bool restoring = false}) =>
+      db.transaction(() async {
+        final item = jsonDecode(jsonEncode(value)) as Json;
+        final date = item['date'] as String, code = item['account'] as String;
+        if (catalog.accounts(date)[code]?['kind'] != 'BT' ||
+            (item['document'] as String? ?? '').trim().isEmpty ||
+            (item['memo'] as String? ?? '').trim().isEmpty) {
+          nasFail('NAS_DOCUMENT');
+        }
+        policyAt(await policies(), date);
+        final lock = await lockedThrough;
+        if (lock != null && date.compareTo(lock) <= 0) nasFail('NAS_LOCKED');
+        final delta = scaled(item['amount'] as String, 2, signed: true);
+        if (delta == BigInt.zero) nasFail('NAS_NUMBER');
+        final old = await offbalance();
+        var balance = BigInt.zero;
+        final ordered = [
+          ...old,
+          item,
+        ]..sort((a, b) => (a['date'] as String).compareTo(b['date'] as String));
+        for (final row in ordered.where((r) => r['account'] == code)) {
+          balance += scaled(row['amount'] as String, 2, signed: true);
+          if (balance.isNegative) nasFail('NAS_NUMBER');
+        }
+        item['posted_at'] ??= DateTime.now().toUtc().toIso8601String();
+        await db.customStatement(
+          'INSERT INTO nas_offbalance(id,payload) VALUES(?,?)',
+          [item['id'], canonicalJson(item)],
+        );
+        if (!restoring) {
+          await activity.record(
+            'OFFBALANCE',
+            'offbalance',
+            item['id'] as String,
+            '${item['document']} · ${item['memo']}',
+            after: item,
+          );
+        }
+      });
 
   Future<Json> reports(String from, String to) async => db.transaction(
     () async =>
@@ -813,7 +902,7 @@ class NasStore {
     }
     final result = <String, dynamic>{
       'format': 'AI-BUXGALTER-NAS',
-      'version': 2,
+      'version': 3,
       'created_at': DateTime.now().toUtc().toIso8601String(),
       'catalog_hash': payloadHash(catalog.data),
       'policies': await policies(),
@@ -839,6 +928,8 @@ class NasStore {
         ])
           key: await db.records(key),
       },
+      'operation_types': await db.records('operation_types'),
+      'activity': await activity.exportRecords(),
       'legacy_drafts': (await db.outbox())
           .where((r) => r['status'] == 'PENDING')
           .map((r) => r['command'])
@@ -861,7 +952,7 @@ class NasStore {
   Future<void> importSnapshot(Json snapshot) => db.transaction(() async {
     final content = Map<String, dynamic>.from(snapshot)..remove('checksum');
     if (snapshot['format'] != 'AI-BUXGALTER-NAS' ||
-        !{1, 2}.contains(snapshot['version']) ||
+        !{1, 2, 3}.contains(snapshot['version']) ||
         snapshot['checksum'] != payloadHash(content) ||
         snapshot['catalog_hash'] != payloadHash(catalog.data)) {
       nasFail('NAS_EXPORT');
@@ -869,7 +960,9 @@ class NasStore {
     if ((await entries()).isNotEmpty ||
         (await policies()).isNotEmpty ||
         (await offbalance()).isNotEmpty ||
-        (await db.outbox()).isNotEmpty) {
+        (await db.outbox()).isNotEmpty ||
+        (await db.records('operation_types')).isNotEmpty ||
+        (await activity.events()).isNotEmpty) {
       nasFail('NAS_IMPORT_EMPTY');
     }
     for (final key in [
@@ -884,6 +977,25 @@ class NasStore {
       if ((await db.records(key)).isNotEmpty) nasFail('NAS_IMPORT_EMPTY');
       for (final item in (snapshot['catalogs'][key] as List).cast<Json>()) {
         await db.saveLocalRecord(key, item);
+      }
+    }
+    if (snapshot['version'] == 3) {
+      final names = <String>{}, ids = <String>{};
+      for (final type in (snapshot['operation_types'] as List).cast<Json>()) {
+        final name = (type['name'] as String? ?? '').trim();
+        if (name.isEmpty ||
+            name.length > 120 ||
+            !names.add(name.toLowerCase()) ||
+            type['id'] is! String ||
+            !ids.add(type['id'] as String) ||
+            !nasOperationBaseKinds.contains(type['base_kind']) ||
+            type['version'] is! int ||
+            (type['version'] as int) < 1 ||
+            type['is_active'] is! bool ||
+            (type['description'] as String? ?? '').length > 2000) {
+          nasFail('NAS_TYPE');
+        }
+        await db.saveLocalRecord('operation_types', type);
       }
     }
     for (final policy in (snapshot['policies'] as List).cast<Json>()) {
@@ -909,7 +1021,7 @@ class NasStore {
       previous = hash;
     }
     for (final row in (snapshot['offbalance'] as List).cast<Json>()) {
-      await postOffbalance(row);
+      await postOffbalance(row, restoring: true);
     }
     for (final row in (snapshot['periods'] as List).cast<Json>()) {
       catalog.requireDate(row['closed_through'] as String);
@@ -924,7 +1036,7 @@ class NasStore {
         ],
       );
     }
-    final history = snapshot['version'] == 2
+    final history = (snapshot['version'] as int) >= 2
         ? (snapshot['operation_history'] as List).cast<Json>()
         : [
             for (final draft
@@ -968,6 +1080,9 @@ class NasStore {
           command['client_operation_id'],
         ],
       );
+    }
+    if (snapshot['version'] == 3) {
+      await activity.restore((snapshot['activity'] as List).cast<Json>());
     }
   });
 }

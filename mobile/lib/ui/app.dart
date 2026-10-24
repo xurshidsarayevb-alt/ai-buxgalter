@@ -9,6 +9,7 @@ import '../core/controller.dart';
 import '../core/nas.dart';
 import 'forms.dart';
 import 'nas_accounting.dart';
+import 'nas_activity_page.dart';
 import 'recovery.dart';
 
 class Workspace extends StatefulWidget {
@@ -70,7 +71,12 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     }
     if (!c.signedIn) return LoginPage(c);
     if (c.store == null) return CompanyPage(c);
-    final pages = [home(), stocks(), outbox()];
+    final pages = [
+      home(),
+      stocks(),
+      outbox(),
+      if (c.localOnly) NasActivityPage(c, embedded: true),
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -155,6 +161,11 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
             icon: const Icon(Icons.sync_alt),
             label: c.tr('Navbat', 'Очередь'),
           ),
+          if (c.localOnly)
+            NavigationDestination(
+              icon: const Icon(Icons.history),
+              label: c.tr('Tarix', 'История'),
+            ),
         ],
       ),
     );
@@ -398,8 +409,10 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                             c.tr('Yopish sababi', 'Причина закрытия'),
                           );
                           if (reason != null) {
-                            await c.store!.resolve(row['id'] as String, reason);
-                            await c.reload();
+                            await c.resolveQueuedOperation(
+                              row['id'] as String,
+                              reason,
+                            );
                           }
                         },
                         child: Text(
@@ -808,33 +821,46 @@ String recordName(AppController c, String resource, Object? id) =>
         as String? ??
     '—';
 Future<String?> askText(BuildContext context, String title) async {
-  final controller = TextEditingController();
-  final result = await showDialog<String>(
+  return showDialog<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        maxLength: 500,
+    builder: (_) => _TextPromptDialog(title),
+  );
+}
+
+class _TextPromptDialog extends StatefulWidget {
+  const _TextPromptDialog(this.title);
+  final String title;
+  @override
+  State<_TextPromptDialog> createState() => _TextPromptDialogState();
+}
+
+class _TextPromptDialogState extends State<_TextPromptDialog> {
+  final controller = TextEditingController();
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: TextField(controller: controller, autofocus: true, maxLength: 500),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('×'),
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('×')),
-        FilledButton(
-          onPressed: () {
-            if (controller.text.trim().isNotEmpty) {
-              Navigator.pop(ctx, controller.text.trim());
-            }
-          },
-          child: const Text('OK'),
-        ),
-      ],
-    ),
+      FilledButton(
+        onPressed: () {
+          if (controller.text.trim().isNotEmpty) {
+            Navigator.pop(context, controller.text.trim());
+          }
+        },
+        child: const Text('OK'),
+      ),
+    ],
   );
-  unawaited(
-    Future<void>.delayed(const Duration(seconds: 1), controller.dispose),
-  );
-  return result;
 }
 
 void showError(BuildContext context, AppController c, Object error) =>
