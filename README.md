@@ -6,6 +6,8 @@ O‘zbek va rus tilidagi veb ilova, FastAPI backend va Flutter Android/iOS klien
 
 **Android BHMS 0.15.0+15:** login va serversiz mahalliy hisob. 1C foydalanuvchi qo‘llanmasi tahlilidan so‘ng o‘z operatsiya turlarini yaratish/tahrirlash, ma’lumotnoma kartochkalarini tahrirlash, tasdiqlangan oddiy hujjatni atomik almashtirish va aniq yozuvga olib boradigan faoliyat tarixi qo‘shildi. v3 zaxira yangi turlar va tarixni saqlaydi; v1/v2 bilan tiklash mavjud. [Qo‘llanma tahlili](docs/manual-history-editing-analysis.md), [0.15 qo‘llanma](docs/manual-history-editing-handoff.md), [tekshirish dalili](docs/manual-history-editing-verification.json).
 
+**Tekshirilgan 0.15 APK:** [Yuklab olish sahifasi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-5c07d6c839ab578ae06e) — private draft, Android 7+, 175 MB. 79 ta sinov va Android yig‘ilishi o‘tgan. SHA-256: `8f6f311f0752eb5a0aac98c27d75c59ab8190ff109f7fac4977f64163990d291`.
+
 0.14dagi ko‘p qatorli xarid, 1010/2810/2910 ombor, analitika, oy yopish va PDF/Word/Excel saqlangan. Paket `.nas15` eski ilova yoniga o‘rnatiladi. Eski ilovani o‘chirmang: avval portativ `.aib` yoki JSON zaxira olib, 0.15da tiklang. Mahalliy jurnal backend/veb bilan avtomatik sinxronlashmaydi.
 
 ## Lokal ishga tushirish

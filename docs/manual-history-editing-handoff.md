@@ -93,3 +93,16 @@ kuzatadigan xizmat emas; hisobdagi saqlangan amallarni ko‘rsatadi.
 
 APK debug/sinov yig‘ilma. Jismoniy Android qurilmada o‘rnatish va fayl
 provayderi ushbu muhitda sinovdan o‘tkazilmagan.
+
+## Tekshirilgan APK
+
+[Yuklab olish sahifasi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-5c07d6c839ab578ae06e) — repozitoriy egasiga ochiq private draft.
+
+79 ta sinov, qat’iy format, statik tahlil va mustaqil BHMS ssenariysi o‘tgan.
+CI manbasi: `262e91992c8c8e40ebdb8a89e7c5337b6f04621e`.
+APK: `AI-Buxgalter-BHMS-0.15.0-test.apk`, 174962685 bayt.
+SHA-256: `8f6f311f0752eb5a0aac98c27d75c59ab8190ff109f7fac4977f64163990d291`.
+
+Manba yig‘ilgan va APK ichidagi versiya, katalog, shriftlar, uchta Android
+arxitekturasi va ZIP yaxlitligi tekshirilgan. Jismoniy telefonda o‘rnatish
+tekshiruvi hali o‘tkazilmagan.
