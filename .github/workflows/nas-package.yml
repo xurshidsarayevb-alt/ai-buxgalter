@@ -1,7 +1,7 @@
 name: Retain verified BHMS Android package
 on:
   push:
-    branches: ['feat/one-c-workflow-014']
+    branches: ['feat/manual-types-history-015']
     paths: ['.github/workflows/nas-package.yml']
   workflow_dispatch:
 permissions:
@@ -32,16 +32,16 @@ jobs:
           import zipfile
           
           REPO = "xurshidsarayevb-alt/ai-buxgalter"
-          SOURCE = "fe7995c263a9814b4ba9a2c61d8b5d5bc91e3866"
-          RUN = 40024785767
-          ARTIFACT = 12531589877
-          ZIP_SIZE = 91310010
-          ZIP_SHA = "defdcdaa9717b81cd05f20c8985c0d07095a69262eb7b1b8c24f72408eeb90ea"
-          APK_SIZE = 174888301
-          APK_SHA = "4a600bb2aa2a217899018eb94f74c045964883c6b5b531acde033740d540726a"
+          SOURCE = "262e91992c8c8e40ebdb8a89e7c5337b6f04621e"
+          RUN = 40079362568
+          ARTIFACT = 12553889429
+          ZIP_SIZE = 91523093
+          ZIP_SHA = "9b776b7ad6f61d47ae51cb6d0cce2401942de919ae759b37a947781ddc6ef4cc"
+          APK_SIZE = 174962685
+          APK_SHA = "8f6f311f0752eb5a0aac98c27d75c59ab8190ff109f7fac4977f64163990d291"
           CATALOG_SHA = "8753216fb71004951a04150d3a2c7ce54796c8ed799bfbccb66bbd68526dc262"
-          TAG = "bhms-0.14.0-test"
-          NAME = "AI-Buxgalter-BHMS-0.14.0-test.apk"
+          TAG = "bhms-0.15.0-test"
+          NAME = "AI-Buxgalter-BHMS-0.15.0-test.apk"
           assert os.environ["GITHUB_REPOSITORY"] == REPO
           TOKEN = os.environ["GH_TOKEN"]
           PREFIX = "/repos/" + REPO
@@ -127,18 +127,18 @@ jobs:
                   release = api("POST", "/releases", {
                       "tag_name": TAG,
                       "target_commitish": SOURCE,
-                      "name": "AI Buxgalter BHMS 0.14.0 — Android test",
+                      "name": "AI Buxgalter BHMS 0.15.0 — Android test",
                       "draft": True,
                       "prerelease": True,
                       "body": (
                           "Android 7+. Login, parol va server manzilisiz mahalliy BHMS hisobi.\n\n"
                           "Boshlash: Milliy hisob va hisobotlar → Hisob siyosati.\n\n"
-                          "Ko‘p qatorli xarid, 1010/2810/2910 ombor, hisobvaraq kartasi va analitika, tekshirilgan oy yopish. PDF/Word/Excel va shifrlangan zaxira/tiklash. "
-                          "Format, statik tahlil, 61 ta sinov va mustaqil hisob ssenariysi o‘tgan.\n\n"
+                          "O‘z operatsiya turlari, kartochka va oddiy hujjatlarni tahrirlash, aniq yozuvga olib boradigan tarix. Avvalgi ombor, analitika, oy yopish va PDF/Word/Excel saqlangan. v3 zaxira turlar va tarixni ham saqlaydi. "
+                          "Format, statik tahlil, 79 ta sinov va mustaqil hisob ssenariysi o‘tgan.\n\n"
                           f"Manba: {SOURCE}\nCI: https://github.com/{REPO}/actions/runs/{RUN}\n\n"
                           f"APK SHA-256: {APK_SHA}\n\n"
                           "Debug/test APK. Hisobotlar tekshirish uchun loyiha; deklaratsiya avtomatik yuborilmaydi. "
-                          "Paket .nas14 bilan eski ilova yoniga o‘rnatiladi. Eski ilovani o‘chirmang; 0.13 portativ .aib yoki JSON faylini 0.14da tiklang. "
+                          "Paket .nas15 bilan eski ilova yoniga o‘rnatiladi. Eski ilovani o‘chirmang; 0.14 portativ .aib yoki JSON faylini 0.15da tiklang. "
                           "Zaxira: Milliy hisob va hisobotlar → Zaxira va tiklash. Xotira tozalansa tashqi .aib/JSON fayli kerak. Jurnal mahalliy; backend bilan avtomatik sinxronlashmaydi."
                       ),
                   })
