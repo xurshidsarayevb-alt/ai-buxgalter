@@ -1,5 +1,7 @@
 # AI Buxgalter + Mini ERP
 
+**Rivojlantirish talabi:** mavjud ekran va ish tartibini saqlab, korxona vazifalarini sodda va tushunarli tarzda bosqichma-bosqich kengaytirish. [Loyiha qoidalari](AGENTS.md), [joriy holat va rivojlantirish ketma-ketligi](docs/product-evolution-plan.md).
+
 O‘zbek va rus tilidagi veb ilova, FastAPI backend va Flutter Android/iOS klient loyihasi. Kompaniya/filial/RBAC, mahsulot/ombor, savdo/kassa, xarajat, qarz, hisobot, AI, OCR, shifrlangan mobil offline navbat, hisobni tasdiqlash va parolni tiklash mavjud. Server rejimida moliyaviy yozuvlar decimal qiymatlar, idempotency va tranzaksiyalar bilan yakunlanadi.
 
 10–11-bosqichlar amalga oshirilgan; 12-bosqich uchun HTTPS, production Compose, kunlik shifrlangan backup va yangi bazaga tekshirib tiklash paketi tayyor. **Haqiqiy public server hali ishga tushirilmagan.** Server/domen, PostgreSQL/Redis/S3 va email/SMS adapteri ulanishlari kiritilishi kerak. Android uchun test APK yig‘ilgan; release imzosi va iOS tarqatish sertifikati alohida sozlanadi.
