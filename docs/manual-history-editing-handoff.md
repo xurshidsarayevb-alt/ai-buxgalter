@@ -56,6 +56,9 @@ almashtirish qolmaydi. “Tuzatilgan hujjat” va “Tahrirdan oldingi hujjat”
 havolalari ikkala tomonga ishlaydi. Bir hujjatni ikki marta bir xil eski
 nusxadan tahrirlashga yo‘l qo‘yilmaydi.
 
+Qo‘lda provodkadagi ixtiyoriy to‘lov muddatini tozalash yangi hujjatda
+muddatni olib tashlaydi. Eski hujjatning oldingi muddati tarixda qoladi.
+
 Yopilgan davr, keyingi bog‘langan ombor harakati, yetishmagan kassa,
 o‘tgan bosqichdagi qarz to‘lovlari kabi holatlar tahrirni bloklashi mumkin.
 Boshlang‘ich qoldiq, oy/yil yopish va maxsus soliq hujjatlari umumiy

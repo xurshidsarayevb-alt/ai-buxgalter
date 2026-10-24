@@ -1,7 +1,8 @@
 # 1C qo‘llanmasi: operatsiya turlari, tahrirlash va tarix
 
 2026-10-24, Toshkent. Kod asosi: `61738481d985fecdbcc25f9bcca6708b313d4a41`.
-Ushbu tahlil ilovaning funksional kodi o‘zgartirilishidan oldin yozildi.
+Dastlabki tahlil ilovaning funksional kodi o‘zgartirilishidan oldin yozildi;
+sinovda aniqlangan qo‘shimcha holatlar keyin qayd etildi.
 
 ## Manba va talqin
 
@@ -40,6 +41,10 @@ matni repozitoriyga ko‘chirilmaydi.
 6. Tahrir sababini kiritish oynasida controller vaqt bo‘yicha bo‘shatilardi.
    Sekin animatsiyada maydon hali ochiq bo‘lganda controller ishlamay qolishi
    mumkin edi; endi uning umri dialogning o‘z holati bilan boshqariladi.
+7. Qo‘lda provodkani tahrirlashda ixtiyoriy to‘lov muddati tozalanganda
+   asl analitikadan qayta olinishi mumkin edi. Forma boshqaradigan maydonlar
+   endi joriy qiymatdan qayta yig‘iladi; yangi qarzning hujjat identifikatori
+   asl hujjatdan ajratiladi. Asl va teskari qarz yozuvlari o‘zaro yopiladi.
 
 ## Yechim va doira
 

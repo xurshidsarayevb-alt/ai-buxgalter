@@ -43,21 +43,21 @@
     }
   },
   "baseline_tests": 61,
-  "new_tests": 17,
-  "total_tests": 78,
+  "new_tests": 18,
+  "total_tests": 79,
   "local": {
     "format": "passed",
     "analyze": "No issues found",
-    "tests": "78 passed",
+    "tests": "79 passed",
     "golden": "passed",
     "evidence": {
       "analyze-final": {
-        "sha256": "fd8f2a6b9fa06eac461514a0a67d24e693fcde49438e6cc10ad10135cb196cec",
-        "tail": "No issues found! (ran in 1.7s)"
+        "sha256": "f2b898be98ea976f3fffb0a6ea8949d230bd87d41909c587281c90078932d9e9",
+        "tail": "No issues found! (ran in 1.5s)"
       },
       "tests-final": {
-        "sha256": "689224160ec295e50754969547c4e8c3815f52f0115165c4b677c8b7a42e55bc",
-        "tail": "00:20 +78: All tests passed!"
+        "sha256": "61c68caf80daaf544fd07b9e6250c3cc8938bb2417ab4ee0fc6d79aaa0db18a2",
+        "tail": "00:19 +79: All tests passed!"
       },
       "golden-final": {
         "sha256": "88fcfc22d90330351ed4ec2daa2477972d6beafdcf99d8b6f1946cd94a85fd7c",
@@ -81,7 +81,8 @@
     "v1/v2 legacy restore and source history",
     "Closed-period correction is rejected",
     "Real narrow-screen forms, type creation, repeat catalog editing, source document navigation",
-    "Expense meaning prefills its own field and preserves user-entered wording"
+    "Expense meaning prefills its own field and preserves user-entered wording",
+    "Manual correction can clear optional due date; original debt metadata remains only on original history"
   ],
   "screenshots": [
     "test-evidence/manual-history/type-picker.png",

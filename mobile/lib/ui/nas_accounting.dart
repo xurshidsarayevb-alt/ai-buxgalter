@@ -350,6 +350,23 @@ class _NasManualPageState extends State<NasManualPage> {
     for (final source in entryLines(old)) {
       final l = _ManualLine();
       l.extra = {...source};
+      for (final key in [
+        'account',
+        'debit',
+        'credit',
+        'cash_account_id',
+        'cash_flow',
+        'party_id',
+        'due_date',
+        'tax_type',
+        'profit_row',
+        'currency',
+        'foreign_amount',
+        'exchange_rate',
+        'fx_row',
+      ]) {
+        l.extra.remove(key);
+      }
       l.code = source['account'] as String;
       l.cash = source['cash_account_id'] as String?;
       l.party = source['party_id'] as String?;
@@ -655,7 +672,11 @@ class _NasManualPageState extends State<NasManualPage> {
         ],
       };
       for (final l in entryLines(entry)) {
-        if (l['settlement_id'] == 'pending') l['settlement_id'] = entry['id'];
+        if (l['settlement_id'] == 'pending' ||
+            widget.correction != null &&
+                l['settlement_id'] == widget.correction!['id']) {
+          l['settlement_id'] = entry['id'];
+        }
       }
       c.nas!.catalog.validateEntry(entry);
       if (!await confirmNasEntry(context, entry, catalog: c.nas!.catalog) ||

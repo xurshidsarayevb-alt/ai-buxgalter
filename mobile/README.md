@@ -35,7 +35,7 @@ Reporting is a review draft, not a tax filing. Payroll and production templates
 are not complete automatic subsystems. AI and OCR remain in the web client.
 
 Flutter 3.47.5 / Dart 3.13.4. Local verification: formatting, static analysis,
-78 tests and an independent fixed-number accounting scenario. CI builds the
+79 tests and an independent fixed-number accounting scenario. CI builds the
 Android debug APK; see the evidence file for its immutable source and digest.
 
 ```bash

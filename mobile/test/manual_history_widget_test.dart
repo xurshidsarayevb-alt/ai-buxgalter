@@ -48,10 +48,26 @@ class HistoryController extends previous.TrackingController {
 Future<HistoryController> ready({
   bool manual = false,
   bool receipt = false,
+  bool receivable = false,
 }) async {
   final f = await data.fixture();
   await data.opening(f);
   if (manual) await f.nas.postManual(business.manual('M1', '50'));
+  if (receivable) {
+    await f.nas.postManual({
+      ...business.manual('M1', '50'),
+      'lines': [
+        {
+          'account': '4010',
+          'debit': '50',
+          'credit': '0',
+          'party_id': 'c',
+          'due_date': '2025-02-28',
+        },
+        {'account': '6990', 'debit': '0', 'credit': '50'},
+      ],
+    });
+  }
   if (receipt) await f.command('STOCK_RECEIPT', business.receipt('P1'));
   final c = HistoryController(f.db);
   await c.restore();
@@ -113,6 +129,34 @@ void main() {
     await regular.load();
     await icons.load();
   });
+  testWidgets(
+    'manual correction can clear an optional due date without retaining old debt metadata',
+    (t) async {
+      final c = (await t.runAsync(() => ready(receivable: true)))!;
+      addTearDown(() => backup.closeController(c));
+      final key = GlobalKey();
+      await launch(t, NasDocumentPage(c, 'M1'), key);
+      await view.show(t, find.text('Hujjatni tahrirlash'));
+      await t.tap(find.text('Hujjatni tahrirlash'));
+      await t.pumpAndSettle();
+      await view.enter(t, 'Asos hujjati raqami', 'M2');
+      await view.enter(t, 'To‘lov muddati YYYY-MM-DD (ixtiyoriy)', '');
+      await view.show(t, find.text('Provodkani ko‘rish'));
+      await t.tap(find.text('Provodkani ko‘rish'));
+      await t.pumpAndSettle();
+      await view.show(t, find.text('Tasdiqlash'));
+      await t.tap(find.text('Tasdiqlash'));
+      await reason(t, c);
+      expect(c.rows('debts').single['due_date'], isNull);
+      expect(c.rows('debts').single['document'], 'M2');
+      expect(
+        c.nasJournal.firstWhere((e) => e['id'] == 'M1')['lines'][0]['due_date'],
+        '2025-02-28',
+      );
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets(
     'custom expense meaning fills the expense field and keeps user-entered wording',
     (t) async {
