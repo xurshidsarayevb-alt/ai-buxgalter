@@ -123,3 +123,23 @@ Paket `.nas16`, nomi **AI Buxgalter BHMS 0.16**. Eski ilovani o‘chirmang:
 0.14/0.15dan portativ `.aib` yoki JSON zaxira olib, 0.16da **Milliy hisob va
 hisobotlar → Zaxira va tiklash** orqali tiklang. Bu debug/sinov APK;
 haqiqiy telefonda o‘rnatish va fayl provayderi hali tekshirilmagan.
+
+## Android yig‘ilmasi va topshirish dalili
+
+[CI tekshiruvi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/40089884336) muvaffaqiyatli tugadi: format, statik tahlil,
+97 ta test, mustaqil hisob ssenariysi va APK yig‘ilishi o‘tdi. Tekshirilgan
+manba `01be7b039d4c4868f7909070ae169522c79b6a9d`, mobil daraxt `f8c9967bcfba6c348e41ae2b57082eeacc06233c`.
+21 ta manba fayli qo‘shilgan/o‘zgargan, 396 ta boshqa blob saqlangan;
+backend va veb manbasi bu o‘zgarishda almashtirilmagan.
+
+[0.16 APK sahifasi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-e6b07757f69faf99d4a3) — private draft,
+Android 7+, 174 989 129 bayt. APK fayli alohida ham saqlandi.
+SHA-256: `4593a09707be920fe0537fa60b5466328f190c0c69196547b843879f2ff55e1f`.
+APK versiya/paket/nomi, uchta arxitektura uchun Flutter va shifrlangan
+SQLite kutubxonalari, katalog va shriftlarning aynanligi tekshirildi.
+[Saqlash tekshiruvi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/40110650058) mavjud artefaktni qayta yig‘masdan,
+ZIP va APK hajmi/SHA qiymatlarini solishtirib private draftga saqladi;
+release va asset metama’lumotlari mustaqil ravishda yana tekshirildi.
+Bu avtomatik dalillar haqiqiy Android qurilmada o‘rnatish sinovini
+bildirmaydi. Portativ zaxirani tiklab, qoldiqlarni tekshirmaguncha eski
+ilovani o‘chirmang.

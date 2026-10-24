@@ -105,10 +105,81 @@
     "Debug/test package nas16; old applications must be retained until a portable .aib/JSON backup has been restored and checked."
   ],
   "ci": {
-    "status": "pending",
-    "workflow": ".github/workflows/mobile.yml"
+    "status": "success",
+    "workflow": ".github/workflows/mobile.yml",
+    "run_id": 40089884336,
+    "job_id": 120860226755,
+    "url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/40089884336",
+    "source_commit": "01be7b039d4c4868f7909070ae169522c79b6a9d",
+    "format": "45 files; 0 changed",
+    "analyze": "No issues found",
+    "tests": "97 passed",
+    "independent_golden": "passed",
+    "android_debug_apk": "built",
+    "completed_at_utc": "2026-10-24T11:35:30Z",
+    "downloaded_job_log_sha256": "bf7a366bc180352fcb50e4ebd72a60b4c9435a2e5d6ff1d9f398e2514cc2cb60",
+    "artifact": {
+      "id": 12558543433,
+      "name": "mobile-android-verification",
+      "size_bytes": 91649263,
+      "sha256": "e99ddcc7c964498b062ef51dc45f4d828e06b8d7ff3e605acd051aeadc887426"
+    }
   },
   "delivery": {
-    "status": "pending"
+    "status": "verified_and_saved",
+    "file_name": "AI-Buxgalter-BHMS-0.16.0-test.apk",
+    "size_bytes": 174989129,
+    "sha256": "4593a09707be920fe0537fa60b5466328f190c0c69196547b843879f2ff55e1f",
+    "android_manifest": {
+      "versionCode": 16,
+      "versionName": "0.16.0",
+      "compileSdkVersion": 36,
+      "compileSdkVersionCodename": "16",
+      "package": "uz.aibuxgalter.ai_buxgalter.nas16",
+      "platformBuildVersionCode": 36,
+      "platformBuildVersionName": 16
+    },
+    "min_sdk": 24,
+    "label": "AI Buxgalter BHMS 0.16",
+    "debuggable": true,
+    "cleartext_network_allowed": false,
+    "android_auto_backup_allowed": false,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86_64"
+    ],
+    "sqlite3mc_present_for_all_abis": true,
+    "catalog_and_fonts_match_source": true,
+    "zip_crc": "passed",
+    "private_draft_retention": {
+      "source_commit": "01be7b039d4c4868f7909070ae169522c79b6a9d",
+      "source_workflow_run_id": 40089884336,
+      "source_artifact_id": 12558543433,
+      "zip_sha256": "e99ddcc7c964498b062ef51dc45f4d828e06b8d7ff3e605acd051aeadc887426",
+      "apk_sha256": "4593a09707be920fe0537fa60b5466328f190c0c69196547b843879f2ff55e1f",
+      "apk_size_bytes": 174989129,
+      "release_id": 422838441,
+      "release_html_url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-e6b07757f69faf99d4a3",
+      "release_draft": true,
+      "asset_id": 672712865,
+      "asset_name": "AI-Buxgalter-BHMS-0.16.0-test.apk",
+      "asset_browser_download_url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/download/untagged-e6b07757f69faf99d4a3/AI-Buxgalter-BHMS-0.16.0-test.apk",
+      "asset_digest": "sha256:4593a09707be920fe0537fa60b5466328f190c0c69196547b843879f2ff55e1f",
+      "workflow_run_id": 40110650058,
+      "workflow_url": "https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/40110650058",
+      "independent_release_metadata_check": "passed"
+    },
+    "user_file_saved": true,
+    "local_file_identity_applied": true,
+    "physical_android_installation_tested": false
+  },
+  "source_commit": "01be7b039d4c4868f7909070ae169522c79b6a9d",
+  "mobile_tree_sha": "f8c9967bcfba6c348e41ae2b57082eeacc06233c",
+  "source_comparison": {
+    "changed_files": 21,
+    "unchanged_blobs": 396,
+    "deleted_files": 0,
+    "backend_and_web_unchanged": true
   }
 }

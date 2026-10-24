@@ -8,11 +8,13 @@ O‘zbek va rus tilidagi veb ilova, FastAPI backend va Flutter Android/iOS klien
 
 **Android BHMS 0.16.0+16:** tannarx va narx hisobi tekshirildi. Xarid chegirmasi va shu hujjatdagi bevosita xarajatni tannarxga taqsimlash, QQS va yalpi foyda izohi, tarixiy qarz/valyuta nazorati, 9820 orqali aylanma soliq, yil yopish nazorati va to‘langan xarid tahriri tuzatildi. 97 ta sinov o‘tgan. [Hisob tekshiruvi](docs/accounting-audit-016.md), [tekshirish dalili](docs/accounting-audit-016-verification.json).
 
+**Tekshirilgan 0.16 APK:** [Yuklab olish sahifasi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-e6b07757f69faf99d4a3) — private draft, Android 7+, 175 MB. [97 ta test va Android yig‘ilishi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/actions/runs/40089884336) o‘tgan. SHA-256: `4593a09707be920fe0537fa60b5466328f190c0c69196547b843879f2ff55e1f`. Paket `.nas16`; eski ilovani o‘chirmasdan, 0.14/0.15dan portativ `.aib` yoki JSON zaxirani 0.16da tiklang. To‘liq avtomatik payroll/ishlab chiqarish kalkulyatsiyasi va haqiqiy telefonda o‘rnatish hali tasdiqlanmagan.
+
 **Oldingi Android BHMS 0.15.0+15:** login va serversiz mahalliy hisob. 1C foydalanuvchi qo‘llanmasi tahlilidan so‘ng o‘z operatsiya turlarini yaratish/tahrirlash, ma’lumotnoma kartochkalarini tahrirlash, tasdiqlangan oddiy hujjatni atomik almashtirish va aniq yozuvga olib boradigan faoliyat tarixi qo‘shildi. v3 zaxira yangi turlar va tarixni saqlaydi; v1/v2 bilan tiklash mavjud. [Qo‘llanma tahlili](docs/manual-history-editing-analysis.md), [0.15 qo‘llanma](docs/manual-history-editing-handoff.md), [tekshirish dalili](docs/manual-history-editing-verification.json).
 
-**Tekshirilgan 0.15 APK:** [Yuklab olish sahifasi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-5c07d6c839ab578ae06e) — private draft, Android 7+, 175 MB. 79 ta sinov va Android yig‘ilishi o‘tgan. SHA-256: `8f6f311f0752eb5a0aac98c27d75c59ab8190ff109f7fac4977f64163990d291`.
+**Oldingi tekshirilgan 0.15 APK:** [Yuklab olish sahifasi](https://github.com/xurshidsarayevb-alt/ai-buxgalter/releases/tag/untagged-5c07d6c839ab578ae06e) — private draft, Android 7+, 175 MB. 79 ta sinov va Android yig‘ilishi o‘tgan. SHA-256: `8f6f311f0752eb5a0aac98c27d75c59ab8190ff109f7fac4977f64163990d291`.
 
-0.14dagi ko‘p qatorli xarid, 1010/2810/2910 ombor, analitika, oy yopish va PDF/Word/Excel saqlangan. Paket `.nas15` eski ilova yoniga o‘rnatiladi. Eski ilovani o‘chirmang: avval portativ `.aib` yoki JSON zaxira olib, 0.15da tiklang. Mahalliy jurnal backend/veb bilan avtomatik sinxronlashmaydi.
+0.15 bo‘yicha tarixiy qayd: 0.14dagi ko‘p qatorli xarid, 1010/2810/2910 ombor, analitika, oy yopish va PDF/Word/Excel saqlangan. Paket `.nas15` eski ilova yoniga o‘rnatiladi. Eski ilovani o‘chirmang: avval portativ `.aib` yoki JSON zaxira olib, 0.15da tiklang. Mahalliy jurnal backend/veb bilan avtomatik sinxronlashmaydi.
 
 ## Lokal ishga tushirish
 
