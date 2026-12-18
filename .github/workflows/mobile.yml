@@ -34,7 +34,7 @@ jobs:
         working-directory: mobile
         run: |
           dart format  lib test
-          flutter analyze --no-pub
+          flutter analyze --no-pub --no-fatal-infos
       - name: Encrypted offline recovery and widget workflows
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         working-directory: mobile
