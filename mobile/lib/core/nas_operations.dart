@@ -1,4 +1,5 @@
 import 'nas.dart';
+import 'nas_correspondence.dart';
 import 'nas_operation_type.dart';
 
 /// Builds a proposal only. NasStore revalidates and commits it atomically.
@@ -634,6 +635,17 @@ class NasOperationPlanner {
     if (tax != null) entry['tax'] = tax;
     if (moves.isNotEmpty) entry['stock_movements'] = moves;
     catalog.validateEntry(entry, generated: entry['kind'] == 'QUANTITY');
+    final corrIssues = NasCorrespondenceRules.checkEntry(catalog, entry);
+    if (corrIssues.any((i) => i.isError)) {
+      nasFail('NAS_ACCOUNT');
+    }
+    final corrWarnings = corrIssues
+        .where((i) => i.isWarning)
+        .map((i) => i.toJson())
+        .toList();
+    if (corrWarnings.isNotEmpty) {
+      entry['correspondence_warnings'] = corrWarnings;
+    }
     return entry;
   }
 }

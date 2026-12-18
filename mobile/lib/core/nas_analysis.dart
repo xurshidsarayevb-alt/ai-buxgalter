@@ -17,6 +17,15 @@ class NasAccountAnalysis {
     'contract_id': 'Shartnoma',
     'tax_type': 'Soliq turi',
     'currency': 'Valyuta',
+    // 1C (ВидыСубконтоХозрасчетные) asosida kengaytirilgan analitik o‘lchovlar
+    'asset_id': 'Asosiy vosita / NMA',
+    'cash_flow_item': 'Pul oqimi (DDS) moddasi',
+    'cost_item': 'Xarajat moddasi',
+    'deferred_expense_id': 'Kelgusi davr xarajati (RBP)',
+    'expense_detail_id': 'Xarajat tafsiloti',
+    'batch_id': 'Seriya / partiya',
+    'activity_type': 'Faoliyat turi',
+    'target_code': 'Maqsadli kod (KTsN)',
   };
 
   List<NasJson> accounts(String to) {
