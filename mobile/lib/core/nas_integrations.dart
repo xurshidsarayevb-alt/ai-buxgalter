@@ -1,3 +1,4 @@
+import 'command.dart';
 import 'nas.dart';
 
 /// Tashqi bank ko‘chirmalari va EDO (`Faktura.uz` / `E-Invoice.uz` / `Venons`)
