@@ -7,6 +7,8 @@ import '../core/api.dart';
 import '../core/command.dart';
 import '../core/controller.dart';
 import '../core/nas.dart';
+import '../core/nas_fx_revaluation.dart';
+import 'glass_dashboard.dart';
 import 'forms.dart';
 import 'nas_accounting.dart';
 import 'nas_activity_page.dart';
@@ -232,6 +234,14 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
               c.tr('Milliy hisob va hisobotlar', 'Национальный учёт и отчёты'),
             ),
           ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => _openGlassDashboard(context, balance),
+            icon: const Icon(Icons.dashboard_customize_outlined),
+            label: Text(
+              c.tr('Moliya boshqaruv paneli', 'Финансовая панель'),
+            ),
+          ),
           if (c.nasPolicies.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
@@ -427,6 +437,70 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         ),
     ],
   );
+
+  void _openGlassDashboard(BuildContext context, Decimal cashBalance) {
+    final now = DateTime.now();
+    final ym = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}';
+    final debtsTotal = c
+        .rows('debts')
+        .fold(
+          Decimal.zero,
+          (a, r) => a + Decimal.parse(r['remaining_amount'] as String? ?? '0'),
+        );
+    var revenueMinor = BigInt.zero;
+    var expenseMinor = BigInt.zero;
+    for (final entry in c.nasJournal) {
+      if (!(entry['date'] as String? ?? '').startsWith(ym)) continue;
+      for (final l in entryLines(entry)) {
+        final code = l['account'] as String? ?? '';
+        if (code.startsWith('90')) revenueMinor -= signedLine(l);
+        if (code.startsWith('91') || code.startsWith('94')) {
+          expenseMinor += signedLine(l);
+        }
+      }
+    }
+    final checklist = NasFxRevaluation.buildMonthCloseChecklist(
+      c.nasJournal,
+      ym,
+    );
+    final recent = c.nasJournal.reversed.take(6).map((e) {
+      return <String, dynamic>{
+        'number': (e['document'] as String?)?.isNotEmpty == true
+            ? e['document']
+            : e['id'],
+        'party': e['memo'] ?? '',
+        'amount': e['total_amount'] ?? '0.00',
+        'status': e['status'] ?? 'POSTED',
+      };
+    }).toList();
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => GlassDashboardView(
+          data: GlassDashboardData(
+            organization:
+                c.company?['name'] as String? ?? c.tr('Kompaniya', 'Компания'),
+            periodLabel: ym,
+            revenueText: '${decimalText(revenueMinor)} UZS',
+            cashText: '$cashBalance UZS',
+            profitText: '${decimalText(revenueMinor - expenseMinor)} UZS',
+            debtsText: '$debtsTotal UZS',
+            closeSteps: (checklist['steps'] as List)
+                .cast<Map<String, dynamic>>(),
+            recentDocuments: recent,
+          ),
+          onOpenCloseChecklist: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => NasAccountingPage(c)),
+          ),
+          onOpenDocuments: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => NasAccountingPage(c)),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class LoginPage extends StatefulWidget {
